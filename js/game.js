@@ -2628,7 +2628,7 @@ class Game {
   }
   // 무기 강화: 성공하면 +1 (실패해도 단계 유지, 비용만 듦)
   upgradeCost(w, discount = 1) { const U = BALANCE.upgrade; return Math.round(U.base * (w.lv + 1) * U.rarityMult[w.def.rarity] * (1 + BALANCE.shopInflate * this.stageIndex) * discount * (1 - (this.player.hero.upgradeDiscount || 0))); }
-  upgradeChance(w, bonus = 0) { const C = BALANCE.upgrade.chance, base = C[Math.min(w.lv, C.length - 1)] - Math.max(0, w.lv - (C.length - 1)) * 0.01; return Math.min(1, Math.max(0.01, base + bonus)); }
+  upgradeChance(w, bonus = 0) { const C = BALANCE.upgrade.chance, base = C[Math.min(w.lv, C.length - 1)] - Math.max(0, w.lv - (C.length - 1)) * 0.01; return Math.min(1, Math.max(0.01, base) + bonus); }
   tryUpgrade(discount = 1, bonus = 0, at) {
     const p = this.player, w = p.weapon, U = BALANCE.upgrade;
     if (!w) return;
