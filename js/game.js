@@ -368,8 +368,8 @@ class Game {
       this.portals.push(new Portal(c.x, c.y + 24, () => this.endRun(true), '원래 세계로 — 귀환', [255, 216, 74]));
       this.effects.rays(c.x, c.y, '#ffd84a', 20, 120, 1.2); this.screenFlash = 0.25; this.flashColor = '255,216,74'; SFX.play('gate', 0.6);
       this.playCutscene(GILGAMESH_UNDER_WIN_LINES, { id: 'gilgamesh_under_win', always: true, focus: { x: c.x, y: c.y }, done: () => { /* 왕의 하사품: 하늘의 황소의 뿔 */
-        const T = DATA_TREASURES.find((t) => t.id === 'treasure_bull_horn'); if (T && !this.save.treasures.includes(T.id)) { this.save.treasures.push(T.id); writeSave(this.save); this.treasureToast = { T, start: performance.now() }; }
-        this.showBanner('왕의 하사품 — 하늘의 황소의 뿔', '로비의 보구 보관대에서 장착할 수 있어요', '#ff8a5a'); } });
+        for (const id of ['treasure_bull_horn', 'treasure_gate_of_babylon']) { const T = DATA_TREASURES.find((t) => t.id === id); if (T && !this.save.treasures.includes(T.id)) { this.save.treasures.push(T.id); this.treasureToast = { T, start: performance.now() }; } } writeSave(this.save); /* [사용자 결정] 게이트 오브 바빌론도 바빌로니아 보상 */
+        this.showBanner('왕의 하사품 — 하늘의 황소의 뿔 · 게이트 오브 바빌론', '로비의 보구 보관대에서 장착할 수 있어요', '#ff8a5a'); } });
       return; }
     this.grantZoneRight(this.zoneField + 1); /* 층 보스를 꺾음: 빼앗긴 권리 하나를 되찾음 */
     if (W.boss === 'boss_bull_of_heaven' || W.boss === 'boss_clay_enkidu') { this.babylonCp = { field: this.zoneField + 1, rights: this.zoneRights }; this.showBanner('세이브 포인트', `${W.name} 격파 — 여기서부터 다시 시작합니다`, '#9ae8d8'); } /* [사용자 결정] 하늘의 황소·엔키두·(길가메시)는 세이브 포인트 */
@@ -838,6 +838,7 @@ class Game {
   // ── 로비
   enterLobby(fromVault) {
     if (fromVault) this.keepLobbyWeapons();
+    { const sv = this.save; if (sv && sv.babylon && sv.babylon.gilgameshDown && Array.isArray(sv.treasures) && !sv.treasures.includes('treasure_gate_of_babylon')) { sv.treasures.push('treasure_gate_of_babylon'); writeSave(sv); } } // 바빌로니아를 이미 깬 저장: 게이트 오브 바빌론 소급 지급
     Net.wake(); // 로비에 오면 서버를 미리 깨움 (10분에 한 번까지)
     SFX.stopMusic(); this.cinematic = null; this.slowMo = null; this.trialW = null; this.areaId = null;
     this.mode = 'lobby'; this.overlay = null;
