@@ -55,7 +55,7 @@ const GATEKEEPER_FALL_LINES = [
 //  기원의 성역에서 처음 받는 보구는 이 3종 중 하나를 직접 고름. 추가 보구 획득 방법은 미정
 //  [사용자 결정] 보구는 신의 것이면 안 됨 — 주인은 최대 반신, 보통은 인간 (영웅의 도구)
 const DATA_TREASURES = [
-  { id: 'treasure_gate_of_babylon', name: '게이트 오브 바빌론', origin: '길가메시', use: 'chains', cooldown: 60, sfx: 'gate', icon: 'gate',
+  { id: 'treasure_gate_of_babylon', name: '게이트 오브 바빌론', origin: '길가메시', use: 'chains', cooldown: 60, sfx: 'gate', icon: 'gate', noFirstPick: true, /* 무명의 문지기 보상(첫 보구 고르기)에서 빠짐 */
     radius: 92, range: 200, duration: 6, damage: 280, weak: 1.7, color: '#ffd84a',
     desc: '전방의 아주 넓은 원형 범위에 황금 사슬을 소환해 적을 6초간 묶고 큰 피해, 묶인 적은 받는 피해 +70% (행동 방해 면역인 적도 절반 시간)' },
   { id: 'treasure_excalibur', name: '엑스칼리버', origin: '아서왕', use: 'beam', cooldown: 70, sfx: 'excal', icon: 'excalibur',
@@ -81,7 +81,7 @@ const DATA_TREASURES = [
     desc: '가장 강한 적(보스 우선)에게 절대 빗나가지 않는 창을 던져 큰 피해, 꿰뚫린 자리에서 가시가 터져 주변 적을 찌르고, 맞은 적은 5초간 출혈' },
   // [사용자 결정] 아킬레우스(반신)의 방패: 4초간 피해 없음 + 닿는 적 탄을 그대로 반사 · 이아손의 황금 양털: 체력 50% 회복 + 버티기(한 판 2번)
   //  얻는 법(심층 보스 전리품 heroDrop)·쿨타임·반사 피해 수치는 Claude가 정한 [제안]
-  { id: 'treasure_shield_of_achilles', name: '아킬레우스의 방패', origin: '아킬레우스', use: 'reflect', cooldown: 60, sfx: 'solomon', icon: 'achilles', questOnly: true, heroDrop: true,
+  { id: 'treasure_shield_of_achilles', name: '아킬레우스의 방패', origin: '아킬레우스', use: 'reflect', cooldown: 60, sfx: 'solomon', icon: 'achilles', questOnly: true, heroDrop: true, firstPick: true, /* 무명의 문지기 보상에서도 고를 수 있음 */
     duration: 4, reach: 10, damage: 45, mult: 2, color: '#ffc850', // reach: 몸 바깥으로 탄을 받아 내는 거리, 반사 피해 = damage + 탄 피해 × mult
     desc: '4초간 방패를 둘러 어떤 피해도 받지 않고, 몸에 닿는 적 탄을 쏜 쪽으로 그대로 되돌려 보냄 (되돌린 탄은 적에게 큰 피해)' },
   { id: 'treasure_golden_fleece', name: '황금 양털', origin: '이아손', use: 'fleece', cooldown: 70, sfx: 'solomon', icon: 'fleece', questOnly: true, heroDrop: true,
@@ -854,4 +854,4 @@ function merlinGateToDeep(M, save) {
 }
 const MERLIN_CHATTER = ['「꽃은 금방 시든다. 그래서 아름답지.」', '「탑 위에서 보면, 이 던전도 꽤 볼만하다네.」', '「왕은 잘 지내려나… 아니, 혼잣말일세.」'];
 // 성역에서 고르는 첫 보구 목록: 시련 보상(questOnly)·심층 보스 전리품(heroDrop)은 제외
-function treasurePickList() { return DATA_TREASURES.filter((t) => !t.questOnly && !t.heroDrop); }
+function treasurePickList() { return DATA_TREASURES.filter((t) => t.firstPick || (!t.questOnly && !t.heroDrop && !t.noFirstPick)); } // [사용자 결정] 문지기 보상: 게이트 오브 바빌론 빼고 아킬레우스의 방패
