@@ -1897,7 +1897,8 @@ class Game {
       const mw = this.mouseWorld(); this.zones.push(new TwinDragonCombo(p, Math.atan2(mw.y - p.y, mw.x - p.x), T));
     } else if (T.use === 'banner') { // 잔 다르크의 깃발: 꽂은 자리 둘레 안에서 공격력·방어·회복
       this.zones = this.zones.filter((z) => !(z instanceof JeanneBanner && z.owner === p)); this.zones.push(new JeanneBanner(p, T));
-      this.effects.skyBeam(p.x, p.y, '#fff4c0', 0, 8); this.effects.ring(p.x, p.y, T.r, '#ffe9a0'); this.addShake(0.15, 3);
+      this.explodeAt(p.x, p.y, T.r * 0.7, { color: '#fff4c0', hurtEnemies: true, src: { damage: T.plantDmg * this.scale.hp, mods: p.mods, knockback: 14, treasure: true } }); /* 꽂는 순간 성스러운 충격파 */
+      this.effects.skyBeam(p.x, p.y, '#fff4c0', 0, 10); this.effects.ring(p.x, p.y, T.r, '#ffe9a0'); this.effects.ring(p.x, p.y, T.r * 0.6, '#ffffff'); this.effects.rays(p.x, p.y, '#ffe9a0', 14, 90, 0.6); this.screenFlash = 0.15; this.flashColor = '255,240,200'; this.addShake(0.2, 4);
     } else if (T.use === 'orion') { // 오리온의 활: 하늘로 쏜 화살 → 조준 지점에 별의 화살비 → 오리온자리 일곱 별 폭발
       const mw = this.mouseWorld(), dx = mw.x - p.x, dy = mw.y - p.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, T.range / d);
       this.zones.push(new OrionVolley(p.x + dx * k, p.y + dy * k, T, p)); this.effects.skyBeam(p.x, p.y - 6, '#cfeaff', 0, 6); this.effects.ring(p.x, p.y, 26, '#9fd8ff'); SFX.play('bow');
