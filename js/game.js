@@ -1202,6 +1202,7 @@ class Game {
     if (W.town && !W.trial) this.playCutscene(TOWN_ARRIVAL_LINES, { id: 'town_arrival', focus: null }); // 개척자의 마을에 처음 도착
     if (W.bossOnly && !W.town && !W.trial) this.playCutscene(ELDER_ARRIVAL_LINES, { id: 'elder_arrival', focus: null }); // 태고룡의 둥지에 처음 도착
     if (this.coop && this.coop.host) { this.coopOnStage(); this.coopSaveRun(); } // 멀티: 동료 배치·부활 + 파티 진행 저장·새 맵 보내기
+    if (W.trial && this.trialDef.setup) this.trialDef.setup(this); /* 검 던전: 보스방 장치 (파프니르: 시구르드의 구덩이) */
     if (W.trial) { this.showBanner(W.name, this.trialDef.intro, this.trialDef.color); return; }
     if (W.town) { this.showBanner(`${this.stageName()}  ${W.name}`, '몬스터가 없는 마을 — 쉬어 가세요', '#ffd080'); return; }
     this.showBanner(`${this.stageName()}  ${W.name}`, this.isBossStage ? '보스가 기다리고 있습니다' : W.deep && this.levelIdx === 0 ? `심층 ${W.depth}번째 필드 — 던전은 더 깊은 곳으로 이어진다` : '출구 포탈을 찾으세요', W.deep ? '#9ad8ff' : undefined);
@@ -2779,6 +2780,7 @@ class Game {
     if (enemy.def.colossal) { const own = src.owner instanceof Player ? src.owner : this.player; if (own && COLOSSAL_MELEE.heroes.includes(own.hero.id)) { base *= COLOSSAL_MELEE.dmg; if (!(enemy.weakMsgT > this.time)) { enemy.weakMsgT = this.time + 2.5; this.effects.text(enemy.x, enemy.y - 34, '약점 강타', '#ffd84a'); } } } // 근접 직업: 태고룡에게 주는 피해 증가
     { const wid = src.weaponId || (src.wdef && src.wdef.id) || (src.srcId && String(src.srcId).startsWith('weapon_') ? src.srcId : null); if (wid) enemy.lastWeapon = wid; } /* 마지막으로 때린 무기 (칭호 '근본' 집계) */
     if (src.trap) { if (enemy.preyT > 0 && !src.corpse && !src.pct) base *= 1 + BALANCE.TRAP.prey.bonus; if (enemy.def.boss) base *= src.equip ? BALANCE.TRAP.equipBossMult : BALANCE.TRAP.bossMult; } /* 덫 장비·망자의 파수기: 사냥터 각인 +20% · 보스에게는 배율 (보스전 최강 방지) */
+    if (enemy.def.fafnir && !src.belly && !(enemy.fafStunUntil > this.time)) { base *= FAFNIR_ARMOR; if (!(enemy.fafArmorMsg > this.time)) { enemy.fafArmorMsg = this.time + 0.8; this.effects.text(enemy.x, enemy.y - 30, '황금 비늘', '#ffd84a'); } } /* [사용자 요청] 파프니르: 황금 비늘 — 구덩이에서 배를 찔러 쓰러뜨려야 제대로 들어감 */
     if (src.treasure && !src.holy) base *= this.treasureBossMult(enemy); /* 공격형 보구: 심층 보스는 절반 (롱기누스의 창 holy는 무시) */
     if (src.dragonMult && (enemy.def.boss || enemy.radius >= 18)) base *= src.dragonMult; /* 발뭉: 용을 벤 검 — 보스·거대한 적 추가 피해 */
     { const wd = src.wdef || this.data.weapons.get(src.weaponId || src.srcId), K = wd && wd.kingSlayer; /* 벗의 맹약: 길가메시 사냥 특화 */

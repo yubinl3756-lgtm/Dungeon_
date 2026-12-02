@@ -19,6 +19,21 @@ const SWORD_DUNGEONS = { // 검 → 던전 (웨일랜드 창에서 고름) · lo
   treasure_arondight: { name: '호수의 기사의 성', lock: () => '해금 조건 준비 중' },
   treasure_durandal: { name: '론세스바예스 고개' }, treasure_twin_dragon: { name: '명량 해협' }, treasure_muramasa: { name: '요도의 대장간' }
 };
+// [사용자 요청] 파프니르 보스전 패러다임 — 시구르드의 구덩이: 황금 비늘 때문에 평소엔 피해가 30%만 들어감.
+//  파프니르가 보스방을 가로질러 '기어갈' 때 그 길목의 구덩이 안에 숨어 있으면 배를 찔러 큰 피해 + 3.5초 쓰러뜨림 (그동안 비늘 없이 온전한 피해)
+const FAFNIR_ARMOR = 0.3, FAFNIR_BELLY = 0.07, FAFNIR_STUN = 3.5;
+class SiegfriedPit { // 시구르드의 구덩이: 나무 버팀목을 댄 좁은 구덩이 (들어가 있으면 기어가는 파프니르의 배를 찌름)
+  constructor(x, y) { this.x = x; this.y = y; this.radius = 18; this.hot = 0; }
+  contains(q) { return Math.abs(q.x - this.x) < 15 && Math.abs(q.y - this.y) < 10; }
+  label() { return '시구르드의 구덩이'; } // (설명은 첫 기어가기 때 배너로)
+  get labelColor() { return '#ffc860'; }
+  interact() {}
+  render(ctx, game) { const x = Math.round(this.x), y = Math.round(this.y), t = game ? game.time : 0, hot = this.hot > (game ? game.time : 0);
+    ctx.fillStyle = '#120c08'; ctx.fillRect(x - 15, y - 8, 30, 17); ctx.fillStyle = '#0a0604'; ctx.fillRect(x - 13, y - 5, 26, 12); // 깊은 구덩이
+    ctx.fillStyle = '#6a4a28'; ctx.fillRect(x - 16, y - 9, 32, 2); ctx.fillRect(x - 16, y + 8, 32, 2); ctx.fillRect(x - 16, y - 9, 2, 19); ctx.fillRect(x + 14, y - 9, 2, 19); // 나무 버팀목
+    ctx.fillStyle = '#8a6a3a'; for (let i = -1; i <= 1; i++) ctx.fillRect(x + i * 9 - 1, y - 9, 2, 2);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = hot ? 0.55 + 0.35 * Math.sin(t * 12) : 0.18 + 0.08 * Math.sin(t * 2); ctx.strokeStyle = hot ? '#ffd84a' : '#c8a060'; ctx.lineWidth = 1; ctx.strokeRect(x - 16.5, y - 9.5, 33, 20); ctx.restore(); } // 길목이 되면 금빛으로 깜박임
+}
 TRIALS.fafnir = {
   id: 'fafnir', title: '파프니르의 동굴', color: '#9ae84a', intro: '황금 더미 위에서 독룡이 눈을 뜬다', sword: 'treasure_balmung', reward: 0, againReward: 300,
   confirm: ['황금을 품은 독룡 파프니르의 동굴 — 보물더미 꼭대기에 용을 벤 검이 꽂혀 있다고 합니다', '고른 진화 단계·축복을 받고, 도감의 무기 중 2개를 골라 +3 강화해 들고 갑니다 · 파프니르를 쓰러뜨리면 검을 뽑을 수 있습니다'],
@@ -28,11 +43,29 @@ TRIALS.fafnir = {
   W: { name: '파프니르의 동굴', boss: 'boss_fafnir', trial: true, rooms: 3, waves: 1, sanctum: false, deep: false, bossRoom: [25, 19],
     enemies: [['enemy_bat_001', 3], ['enemy_mole_001', 2], ['enemy_cgolem_001', 1]],
     palette: { style: 'cave', accent: '#ffd84a', floor: ['#3a2e1e', '#3d3120'], corridor: ['#2a2218', '#2c241a'], wall: '#3a3020', wallTop: '#4e4228', wallFace: '#6a5a30', faceLine: '#5a4a28', deco: 'rgba(255,216,74,0.35)' } },
-  kit: { hp: 130, rarity: ['legendary', 'epic'], lv: 3, buffs: 4 }
+  kit: { hp: 130, rarity: ['legendary', 'epic'], lv: 3, buffs: 4 },
+  setup(game) { const br = game.map.rooms.find((r) => r.type === 'boss'); if (!br) return; game.fafPits = []; // 보스방 가운데 줄에 구덩이 셋
+    for (const dx of [-7, 0, 7]) { const c = game.map.tileCenter(br.cx + dx, br.cy + 1); const P = new SiegfriedPit(c.x, c.y); game.props.push(P); game.fafPits.push(P); } }
 };
 
 // ── 파프니르 전용 패턴
 Object.assign(BOSS_PATTERNS, {
+  // 기어가기 (패러다임): 내가 있는 쪽의 구덩이를 지나는 길을 예고 → 아주 빠르게 기어서 가로지름 — 길 위에 있으면 깔리고, 그 길목 구덩이 안이면 배를 찌름
+  crawl: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player, pits = world.fafPits || []; d.t = (d.t || 0) + dt;
+    if (!d.st) { const pit = pits.slice().sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+      const tx = pit ? pit.x : p.x, ty = pit ? pit.y : p.y; d.ang = Math.atan2(ty - e.y, tx - e.x); d.len = Math.min(Math.hypot(tx - e.x, ty - e.y) + P.over, (typeof beamLength === 'function' ? beamLength(e, d.ang, world.map) : 400) - 10);
+      d.st = 'warn'; d.t = 0; e.fafWarn = { kind: 'path', ang: d.ang, len: d.len, w: P.w, k: 0 }; for (const q of pits) { const ex = q.x - e.x, ey = q.y - e.y, al = ex * Math.cos(d.ang) + ey * Math.sin(d.ang), sd = Math.abs(ex * Math.sin(d.ang) - ey * Math.cos(d.ang)); if (al > 0 && al < d.len && sd < P.w + 10) q.hot = world.time + (P.tele + 1.2) / spd; }
+      if (!world.fafTip) { world.fafTip = true; world.showBanner('파프니르가 기어간다!', '길목의 구덩이에 숨어 있다가 배를 찔러라 — 길 위에 서 있으면 깔린다', '#ffc860'); } SFX.play('heavy', 0.05); }
+    if (d.st === 'warn') { e.fafWarn.k = Math.min(1, d.t / (P.tele / spd)); if (d.t >= P.tele / spd) { d.st = 'go'; d.t = 0; d.went = 0; e.fafWarn = null; e.hits = null; e.fafCrawl = true; } return false; }
+    if (d.st === 'go') { const mv = P.speed * spd * dt, x0 = e.x, y0 = e.y; const hit = moveAndCollide(e, Math.cos(d.ang) * mv, Math.sin(d.ang) * mv, world.map); d.went += mv;
+      world.eachTarget((q) => { if (segmentCircleHit(x0, y0, e.x, e.y, q.x, q.y, P.w + q.half) < 0) return; const pit = pits.find((t) => t.contains(q));
+        if (pit) world.hitOnce(e, 'hits', q, () => { const dmg = e.maxHp * FAFNIR_BELLY; world.damageEnemy(e, { damage: dmg, mods: { attackBonus: 0, critChance: 0, critMultiplier: 1 }, knockback: 0, belly: true }, 0, -1);
+            e.fafStunUntil = world.time + FAFNIR_STUN; e.stunT = FAFNIR_STUN; e.fafCrawl = false; world.effects.text(e.x, e.y - 34, '배를 찔렀다! — 쓰러짐', '#ffd84a', true); world.effects.burst(q.x, q.y - 6, '#d03a2a', 24); world.effects.rays(q.x, q.y, '#ffc860', 16, 70, 0.6);
+            world.screenFlash = 0.3; world.flashColor = '255,200,96'; world.addShake(0.4, 7); world.hitStop && world.hitStop(0.12); SFX.play('excal', 0.2); d.stop = true; });
+        else world.hitOnce(e, 'hits', q, () => world.damagePlayer(Math.round(e.damage * P.mult))); });
+      if (Math.random() < 0.8) world.effects.part(e.x + randInt(-10, 10), e.y + 6, randInt(-20, 20), -20, { color: Math.random() < 0.5 ? '#ffd84a' : '#5a4a28', life: 0.5, size: 2, size2: 0, drag: 2, grav: 120 });
+      if (d.stop || hit.x || hit.y || d.went >= d.len) { e.fafCrawl = false; if (!d.stop) world.addShake(0.15, 3); return true; } return false; }
+    return true; } },
   // 독의 숨결: 부채꼴 예고 → 입을 벌려 독 탄을 부채꼴로 내뿜음 → 끝에 독이 튄 자리마다 독 웅덩이가 터짐
   venomBreath: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 0) + dt;
     if (!d.st) { d.st = 'warn'; d.t = 0; d.ang = Math.atan2(p.y - e.y, p.x - e.x); e.fafWarn = { kind: 'cone', ang: d.ang, arc: P.arc, len: P.len, k: 0 }; SFX.play('heavy', 0.05); }
@@ -108,6 +141,9 @@ function drawFafnirWarn(ctx, e) { const W = e.fafWarn; ctx.save();
     ctx.globalAlpha = 0.8; ctx.strokeStyle = '#e8ff9a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(e.x, e.y, W.len * W.k, W.ang - W.arc / 2, W.ang + W.arc / 2); ctx.stroke(); }
   if (W && W.kind === 'ring') { ctx.globalAlpha = 0.15 + 0.3 * W.k; ctx.fillStyle = '#ff5a3a'; ctx.beginPath(); ctx.arc(e.x, e.y, W.r1, 0, TAU); ctx.arc(e.x, e.y, W.r0, 0, TAU, true); ctx.fill('evenodd');
     ctx.globalAlpha = 0.9; ctx.strokeStyle = '#ffd84a'; ctx.beginPath(); ctx.arc(e.x, e.y, W.r0 + (W.r1 - W.r0) * W.k, 0, TAU); ctx.stroke(); ctx.strokeStyle = '#9fe89f'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(e.x, e.y, W.r0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); } // 초록 점선 안쪽은 안전
+  if (W && W.kind === 'path') { ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(W.ang); ctx.globalAlpha = 0.16 + 0.3 * W.k; ctx.fillStyle = '#ff5a3a'; ctx.fillRect(0, -W.w, W.len, W.w * 2); // 기어갈 길 (구덩이 칸은 금빛으로 깜박임)
+    ctx.globalAlpha = 0.9; ctx.fillStyle = '#ffd84a'; ctx.fillRect(0, -1, W.len * W.k, 2); for (let x = 20; x < W.len * W.k; x += 18) { ctx.beginPath(); ctx.moveTo(x, -5); ctx.lineTo(x + 6, 0); ctx.lineTo(x, 5); ctx.fill(); } ctx.restore(); }
+  if (e.fafStunUntil > (typeof game !== 'undefined' ? game.time : 0) && e.state !== 'DEAD') { const t = performance.now() / 1000; ctx.globalAlpha = 1; for (let i = 0; i < 3; i++) { const a = t * 4 + i * 2.1; ctx.fillStyle = '#ffd84a'; ctx.fillRect(Math.round(e.x + Math.cos(a) * 14) - 1, Math.round(e.y - 30 + Math.sin(a) * 4) - 1, 3, 3); } hudText(ctx, '약점 노출!', e.x, e.y - 44, '#ffd84a', 'center', 8); } // 쓰러진 동안: 빙빙 도는 별 + 약점 노출
   if (e.fafMound) { const M = e.fafMound; ctx.globalAlpha = 0.2 + 0.35 * M.k; ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.arc(M.x, M.y, M.r, 0, TAU); ctx.fill(); ctx.globalAlpha = 0.9; ctx.strokeStyle = '#ff5a3a'; ctx.beginPath(); ctx.arc(M.x, M.y, M.r * M.k, 0, TAU); ctx.stroke(); }
   if (typeof game !== 'undefined' && game.fafCoins) { game.fafCoins = game.fafCoins.filter((c) => (c.t += 1 / 60) < c.T + 0.05); for (const c of game.fafCoins) { const u = Math.min(1, c.t / c.T), yy = c.y - 150 * (1 - u); ctx.globalAlpha = 1; ctx.fillStyle = '#ffd84a'; ctx.fillRect(Math.round(c.x) - 2, Math.round(yy) - 2, 4, 4); ctx.fillStyle = '#fff4c0'; ctx.fillRect(Math.round(c.x) - 1, Math.round(yy) - 2, 1, 1); } } // 떨어지는 금덩이
   ctx.restore(); ctx.globalAlpha = 1; }

@@ -962,13 +962,15 @@ const DATA_ENEMIES = [
   //  정오(noon): 3페이즈에 들어서면 해가 가장 높이 떠 공격력 +15% (전승: 해가 높을수록 힘이 세짐)
   // [사용자 결정] 검 전용 던전 ① 파프니르의 동굴 — 황금을 품은 독룡 파프니르 (새 보스, 전용 그림 drawFafnir · 전용 패턴은 js/systems/sword_dungeons.js) · 수치는 [제안]
   { id: 'boss_fafnir', name: '파프니르', title: '황금을 품은 독룡', sprite: 'abzuserpent', fafnir: true, color: '#2a4a2a', phaseColors: ['#2a4a2a', '#3a6a2a', '#6a8a1a'],
-    boss: true, aiType: 'boss', health: 6200, damage: 34, moveSpeed: 58, hitboxHalf: 16, knockbackResist: 1, attackCooldown: 0.55, bulletSpeed: 160,
+    boss: true, aiType: 'boss', health: 4000, damage: 34, moveSpeed: 58, hitboxHalf: 16, /* 황금 비늘(피해 30%)을 감안해 6200 → 4000 */ knockbackResist: 1, attackCooldown: 0.55, bulletSpeed: 160,
     rewardGold: 0, ultFrom: 2, ultCd: 18, patterns: [
+      { type: 'crawl', name: '기어가기', tele: 1.15, speed: 300, w: 18, over: 90, mult: 1.4 }, { type: 'crawl', name: '기어가기', tele: 1.15, speed: 300, w: 18, over: 90, mult: 1.4 }, /* [사용자 요청] 패러다임: 시구르드의 구덩이 */
       { type: 'venomBreath', name: '독의 숨결', tele: 0.75, duration: 1.5, arc: 1.0, len: 210, interval: 0.05, speed: 200, splashes: 5, color: '#9ae84a' },
       { type: 'goldRain', name: '무너지는 보물더미', waves: 3, count: 7, radius: 22, delay: 0.85, spread: 130, color: '#ffd84a' },
       { type: 'tailSweep', name: '꼬리 휩쓸기', r0: 34, r1: 104, tele: 0.8, bullets: 14, color: '#c8e070' },
       { type: 'aimed', volleys: 3, count: 5, spread: 0.18, color: '#9ae84a' }],
     phase2Patterns: [
+      { type: 'crawl', name: '기어가기', tele: 0.95, speed: 340, w: 20, over: 90, mult: 1.5 }, { type: 'crawl', name: '기어가기', tele: 0.95, speed: 340, w: 20, over: 90, mult: 1.5 },
       { type: 'hoardBurrow', name: '황금 속으로', times: 3, tele: 0.85, radius: 40, bullets: 12, color: '#ffd84a' },
       { type: 'venomBreath', name: '독의 숨결', tele: 0.6, duration: 1.8, arc: 1.3, len: 230, interval: 0.04, speed: 210, splashes: 7, color: '#9ae84a' },
       { type: 'goldRain', name: '무너지는 보물더미', waves: 4, count: 9, radius: 24, delay: 0.75, spread: 150, color: '#ffd84a' },
