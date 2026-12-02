@@ -369,10 +369,12 @@ function vaultLayout() { // 진열 위치 (타일 좌표) — 맵과 소품 배�
 }
 function buildVault() {
   const L = vaultLayout(), H = L.h + 2;
-  const map = new DungeonMap(42, H, VAULT_PALETTE);
+  const map = new DungeonMap(55, H, VAULT_PALETTE); // [사용자 결정] 오른쪽에 대장간 방을 붙이려고 넓힘 (무기고 쪽 x 40~)
   const room = { type: 'lobby', gx: 0, gy: 0, x0: 2, y0: 2, w: 38, h: H - 4, cx: 20, cy: 6, doors: [], state: 'cleared', visited: true, wavesLeft: 0 };
   map.carveRoom(room.x0, room.y0, room.w, room.h);
   for (const [x, y] of [[3, 3], [38, 3], [3, H - 4], [38, H - 4]]) map.set(x, y, T_WALL); // 모서리 기둥
+  map.carveRoom(42, 2, 11, 8); for (let y = 4; y <= 6; y++) for (const x of [40, 41]) map.set(x, y, T_FLOOR); // 대장간 방 + 무기고 옆으로 이어지는 통로
+  map.forge = { x0: 42, y0: 2, w: 11, h: 8 };
   map.rooms.push(room); map.startRoom = room;
   map.decorate = (g) => {
     // 입구 홀 카펫
@@ -388,6 +390,10 @@ function buildVault() {
         g.fillStyle = 'rgba(90,70,120,0.25)'; g.fillRect(4 * TILE, ry - 10, 34 * TILE, 1); }
     }
   };
+  const deco0 = map.decorate; map.decorate = (g) => { deco0(g); // 대장간 바닥: 그을린 돌판 + 화덕 앞 붉은 빛 + 입구 문틀
+    g.fillStyle = '#2a2224'; g.fillRect(42 * TILE, 2 * TILE, 11 * TILE, 8 * TILE); for (let ty = 2; ty < 10; ty++) for (let tx = 42; tx < 53; tx++) { g.fillStyle = (tx + ty) % 2 ? '#342a2a' : '#30262a'; g.fillRect(tx * TILE + 1, ty * TILE + 1, TILE - 2, TILE - 2); }
+    const gr = g.createRadialGradient(47.5 * TILE, 3 * TILE, 4, 47.5 * TILE, 3 * TILE, 5 * TILE); gr.addColorStop(0, 'rgba(255,120,40,0.28)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = gr; g.fillRect(42 * TILE, 2 * TILE, 11 * TILE, 8 * TILE);
+    g.fillStyle = '#5a3a20'; g.fillRect(40 * TILE, 4 * TILE - 3, 2 * TILE, 3); g.fillRect(40 * TILE, 7 * TILE, 2 * TILE, 3); g.fillStyle = '#c89a40'; g.fillRect(40 * TILE, 4 * TILE - 3, 2 * TILE, 1); };
   map.vault = L;
   return map;
 }

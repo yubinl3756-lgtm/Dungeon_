@@ -581,7 +581,8 @@ class LightPillar {
 
 // ── 탐험가 길드 (로비 아래쪽) ─ 제안 단계의 임시 디자인
 const GUILD_NPC_LOOK = { // 길드 사람들 외형 (기존 캐릭터 그림에 다른 옷색)
-  wayland: { id: 'npc_wayland', look: { sprite: 'berserker', body: '#5a3a28', accent: '#c87a30' } }, // 대장장이 웨일랜드
+  wayland: { id: 'npc_wayland', look: { sprite: 'berserker', body: '#3a2420', accent: '#ffd84a' } }, // 대장장이 웨일랜드 (검붉은 옷에 금빛 장식 — 다른 대장장이들과 다르게)
+  smith1: { id: 'npc_smith1', look: { sprite: 'engineer', body: '#6a4a30', accent: '#a07a50' } }, smith2: { id: 'npc_smith2', look: { sprite: 'gunner', body: '#5a4a3a', accent: '#8a6a4a' } }, smith3: { id: 'npc_smith3', look: { sprite: 'swordsman', body: '#5a3a2a', accent: '#9a7a5a' } }, // 대장간 일꾼들 (가죽 앞치마 빛깔)
   reception: { id: 'npc_reception', look: { sprite: 'priest', body: '#3a5a8a', accent: '#ffd84a' } },
   trader: { id: 'npc_trader', look: { sprite: 'engineer', body: '#7a5a3a', accent: '#c8a050' } },
   dealer: { id: 'npc_dealer', look: { sprite: 'assassin', body: '#5a2a4a', accent: '#ffd84a' } },
@@ -757,32 +758,48 @@ class GuildTable {
 }
 
 // 오른쪽 구석의 탁자: 후드를 쓴 백발의 젊은 마법사 (멀린). 보구가 없으면 말풍선에 '…'만
-// 대장장이 웨일랜드의 대장간 (로비 길드 아래 가운데): 돌 화덕·모루·검 거치대 — 말을 걸면 검 보구 6종의 전승 퀘스트
-class WaylandForge {
-  constructor(x, y) { this.x = x; this.y = y; this.radius = 26; }
+// [사용자 결정] 지하 무기고 옆 대장간: 화덕·모루·검 거치대·담금질 통 + 일하는 대장장이들, 그중 돋보이는 한 명이 웨일랜드
+function drawFurnace(ctx, x, y, t) { const fl = 0.75 + 0.25 * Math.sin(t * 9 + x) * Math.sin(t * 5.3);
+  ctx.fillStyle = '#3a3440'; ctx.fillRect(x - 12, y - 22, 24, 28); ctx.fillStyle = '#4e4656'; for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) ctx.fillRect(x - 11 + j * 12 + (i % 2) * 5, y - 21 + i * 7, 10, 6);
+  ctx.fillStyle = '#2a2430'; ctx.fillRect(x - 5, y - 36, 10, 14); ctx.fillStyle = '#1a1018'; ctx.fillRect(x - 8, y - 6, 16, 11);
+  ctx.fillStyle = `rgba(255,${Math.round(120 + 60 * fl)},40,1)`; ctx.fillRect(x - 7, y - 4, 14, 8); ctx.fillStyle = '#fff0a0'; ctx.fillRect(x - 4, y - 1, 8, 3);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.25 * fl; ctx.fillStyle = '#ff8a3a'; ctx.beginPath(); ctx.arc(x, y, 20, 0, TAU); ctx.fill(); ctx.restore();
+  if (Math.sin(t * 3 + x) > 0.5) { ctx.fillStyle = '#ffd84a'; ctx.fillRect(x - 2 + Math.round(Math.sin(t * 13 + x) * 4), y - 10 - Math.round((t * 22 + x) % 10), 1, 1); }
+  ctx.fillStyle = 'rgba(120,110,120,0.35)'; ctx.fillRect(x - 3 + Math.round(Math.sin(t + x) * 2), y - 42 - Math.round((t * 8) % 10), 4, 3); } // 굴뚝 연기
+function drawAnvil(ctx, x, y, hot, big) { const k = big ? 1.4 : 1, R = (dx, dy, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + dx * k), Math.round(y + dy * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))); };
+  R(-9, 0, 18, 4, '#2a2a32'); R(-4, 4, 8, 4, '#2a2a32'); R(-7, 8, 14, 2, '#2a2a32'); R(-9, 0, 18, 1, '#5a5a68'); R(9, 1, 3, 2, '#2a2a32'); if (hot) R(-5, -1, 10, 1, hot); }
+class ForgeFurnace { constructor(x, y) { this.x = x; this.y = y; this.radius = 0; } label() { return null; } render(ctx, game) { drawFurnace(ctx, Math.round(this.x), Math.round(this.y), game ? game.time : 0); } }
+class ForgeRack { constructor(x, y) { this.x = x; this.y = y; this.radius = 0; } label() { return null; } // 검 거치대 + 담금질 통
+  render(ctx) { const x = Math.round(this.x), y = Math.round(this.y); ctx.fillStyle = '#5a3a20'; ctx.fillRect(x - 14, y - 22, 28, 3); ctx.fillRect(x - 14, y - 4, 28, 3);
+    for (let i = 0; i < 6; i++) { const sx = x - 12 + i * 5; ctx.fillStyle = i % 3 ? '#c8d0e0' : '#a0a8b8'; ctx.fillRect(sx, y - 30, 1, 22); ctx.fillStyle = '#ffffff'; ctx.fillRect(sx, y - 30, 1, 2); ctx.fillStyle = i % 2 ? '#ffd84a' : '#a07a40'; ctx.fillRect(sx - 1, y - 9, 3, 1); }
+    ctx.fillStyle = '#4a3020'; ctx.fillRect(x + 18, y - 8, 12, 12); ctx.fillStyle = '#2a4a6a'; ctx.fillRect(x + 19, y - 7, 10, 3); ctx.fillStyle = '#6a8aaa'; ctx.fillRect(x + 20, y - 7, 4, 1); } } // 물 담긴 통
+class ForgeSmith { // 망치질하는 대장간 일꾼 (말을 걸면 한마디)
+  constructor(x, y, look, ph, line) { this.x = x; this.y = y; this.look = look; this.ph = ph; this.line = line; this.radius = 14; this.bubble = null; }
+  label() { return '[E] 대장장이'; } get labelColor() { return '#c8a080'; }
+  interact(game) { this.bubble = { text: this.line, t: 2.5 }; SFX.play('ui'); }
+  render(ctx, game) { const x = Math.round(this.x), y = Math.round(this.y), t = (game ? game.time : 0) + this.ph, sw = (t * 1.6) % 1 < 0.25;
+    drawAnvil(ctx, x + 12, y + 2, '#ff9a4a'); npcDraw(ctx, this.look, x, y + 2, 1, game);
+    ctx.fillStyle = '#6a4a2a'; ctx.fillRect(x + 5, y - (sw ? 6 : 12), 2, 8); ctx.fillStyle = '#7a7a88'; ctx.fillRect(x + 3, y - (sw ? 8 : 14), 6, 3); // 망치
+    if (sw) { ctx.fillStyle = '#ffd84a'; for (let i = 0; i < 2; i++) ctx.fillRect(x + 12 + randInt(-4, 4), y - randInt(1, 5), 1, 1); }
+    if (this.bubble && this.bubble.t > 0) { this.bubble.t -= 1 / 60; hudText(ctx, this.bubble.text, x, y - 30, '#ffe9c8', 'center', 7); } }
+}
+class WaylandForge { // 대장장이 웨일랜드: 대장간 한가운데 커다란 모루 앞 — 금빛 기운·이름패로 돋보임
+  constructor(x, y) { this.x = x; this.y = y; this.radius = 22; }
   label() { return '[E] 대장장이 웨일랜드'; }
-  get labelColor() { return '#ff9a4a'; }
+  get labelColor() { return '#ffd84a'; }
   interact(game) { const sv = game.save; sv.wayland = sv.wayland || {};
     if (!sv.wayland.met) { game.playCutscene(WAYLAND_MEET_LINES, { always: true, force: true, focus: { x: this.x, y: this.y - 10 }, done: () => { sv.wayland.met = true; writeSave(sv); game.overlay = { type: 'wayland', msg: null }; } }); return; }
     game.overlay = { type: 'wayland', msg: null }; }
-  render(ctx, game) { const x = Math.round(this.x), y = Math.round(this.y), t = game ? game.time : 0, fl = 0.75 + 0.25 * Math.sin(t * 9) * Math.sin(t * 5.3);
-    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x - 34, y + 8, 68, 4);
-    // 돌 화덕 (왼쪽): 쌓은 돌 + 아궁이 불빛 + 굴뚝
-    ctx.fillStyle = '#3a3440'; ctx.fillRect(x - 34, y - 18, 22, 26); ctx.fillStyle = '#4e4656'; for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) ctx.fillRect(x - 33 + j * 11 + (i % 2) * 5, y - 17 + i * 6, 9, 5);
-    ctx.fillStyle = '#2a2430'; ctx.fillRect(x - 30, y - 30, 8, 12); ctx.fillStyle = '#1a1018'; ctx.fillRect(x - 30, y - 6, 14, 10);
-    ctx.fillStyle = `rgba(255,${Math.round(120 + 60 * fl)},40,1)`; ctx.fillRect(x - 29, y - 4, 12, 7); ctx.fillStyle = '#fff0a0'; ctx.fillRect(x - 26, y - 1, 6, 3);
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.25 * fl; ctx.fillStyle = '#ff8a3a'; ctx.beginPath(); ctx.arc(x - 23, y, 18, 0, TAU); ctx.fill(); ctx.restore();
-    if (Math.sin(t * 3) > 0.6) { ctx.fillStyle = '#ffd84a'; ctx.fillRect(x - 26 + Math.round(Math.sin(t * 13) * 3), y - 9 - Math.round((t * 20) % 8), 1, 1); } // 튀는 불티
-    // 검 거치대 (뒤): 꽂힌 검 다섯 자루
-    ctx.fillStyle = '#5a3a20'; ctx.fillRect(x + 8, y - 22, 26, 3); ctx.fillRect(x + 8, y - 4, 26, 3);
-    for (let i = 0; i < 5; i++) { const sx = x + 11 + i * 5; ctx.fillStyle = '#c8d0e0'; ctx.fillRect(sx, y - 30, 1, 22); ctx.fillStyle = '#ffffff'; ctx.fillRect(sx, y - 30, 1, 2); ctx.fillStyle = i % 2 ? '#ffd84a' : '#a07a40'; ctx.fillRect(sx - 1, y - 9, 3, 1); }
-    // 모루 (앞)
-    ctx.fillStyle = '#2a2a32'; ctx.fillRect(x + 4, y + 1, 18, 4); ctx.fillRect(x + 9, y + 5, 8, 4); ctx.fillRect(x + 6, y + 8, 14, 2); ctx.fillStyle = '#5a5a68'; ctx.fillRect(x + 4, y + 1, 18, 1); ctx.fillRect(x + 22, y + 2, 3, 2);
-    ctx.fillStyle = '#ff9a4a'; ctx.fillRect(x + 8, y, 10, 1); // 모루 위 달군 쇠
-    npcDraw(ctx, 'wayland', x - 4, y + 2, 1, game); // 웨일랜드
-    const sw = Math.sin(t * 2.2) > 0.85; ctx.fillStyle = '#6a4a2a'; ctx.fillRect(x + 2, y - (sw ? 12 : 6), 2, 8); ctx.fillStyle = '#7a7a88'; ctx.fillRect(x, y - (sw ? 14 : 8), 6, 3); // 망치질
-    if (sw && Math.random() < 0.5) { ctx.fillStyle = '#ffd84a'; ctx.fillRect(x + 10 + randInt(-3, 3), y - 2 - randInt(0, 4), 1, 1); }
-    hudText(ctx, '대장장이 웨일랜드', x, y + 12, '#ff9a4a', 'center', 7); }
+  render(ctx, game) { const x = Math.round(this.x), y = Math.round(this.y), t = game ? game.time : 0, sw = (t * 0.9) % 1 < 0.18;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.22 + 0.08 * Math.sin(t * 2); const g = ctx.createRadialGradient(x, y - 4, 2, x, y - 4, 26); g.addColorStop(0, '#ffd84a'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 4, 26, 0, TAU); ctx.fill(); ctx.restore(); // 금빛 기운
+    ctx.fillStyle = 'rgba(255,216,74,0.35)'; ctx.beginPath(); ctx.ellipse(x, y + 7, 14, 4, 0, 0, TAU); ctx.fill();
+    drawAnvil(ctx, x + 16, y + 2, null, true); // 커다란 모루 위의 빛나는 검
+    ctx.fillStyle = '#e8f0ff'; ctx.fillRect(x + 8, y, 18, 2); ctx.fillStyle = '#ffd84a'; ctx.fillRect(x + 6, y - 1, 2, 4); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.4 + 0.3 * Math.sin(t * 4); ctx.fillStyle = '#fff4c0'; ctx.fillRect(x + 8, y - 1, 18, 4); ctx.restore();
+    npcDraw(ctx, 'wayland', x, y + 2, 1, game);
+    ctx.fillStyle = '#ffd84a'; ctx.fillRect(x - 4, y - 16, 8, 1); ctx.fillRect(x - 1, y - 18, 2, 2); // 금빛 머리띠
+    ctx.fillStyle = '#5a3a20'; ctx.fillRect(x + 6, y - (sw ? 8 : 15), 2, 10); ctx.fillStyle = '#c8c8d8'; ctx.fillRect(x + 3, y - (sw ? 10 : 17), 8, 4); ctx.fillStyle = '#ffd84a'; ctx.fillRect(x + 3, y - (sw ? 10 : 17), 8, 1); // 금테 두른 망치
+    if (sw) { ctx.fillStyle = '#fff4c0'; for (let i = 0; i < 4; i++) ctx.fillRect(x + 16 + randInt(-8, 8), y - randInt(2, 8), 1, 1); }
+    ctx.fillStyle = 'rgba(20,14,10,0.85)'; ctx.fillRect(x - 30, y + 11, 60, 10); ctx.strokeStyle = '#ffd84a'; ctx.strokeRect(x - 29.5, y + 11.5, 59, 9); hudText(ctx, '대장장이 웨일랜드', x, y + 12, '#ffd84a', 'center', 7); } // 이름패
 }
 class MerlinTable {
   constructor(x, y) { this.x = x; this.y = y; this.radius = 30; this.bubble = null; }

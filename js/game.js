@@ -867,7 +867,6 @@ class Game {
     tbl(20, 31, [[-22, 'f'], [22, 'dealer']], { gamble: true });
     tbl(10, 34, [[-22, 'b'], [22, 'a']], { line: GUILD_CHATTER[2] });
     { const t = new MerlinTable(24 * TILE, 34 * TILE + 8); this.props.push(t); } // 오른쪽 구석: 후드를 쓴 마법사
-    this.props.push(new WaylandForge(16.5 * TILE, 33.5 * TILE)); // [사용자 결정] 아래 가운데: 대장장이 웨일랜드 (검 보구 전승 퀘스트)
     this.props.push(new StoryShelf(3 * TILE + 8, 30 * TILE)); // 왼쪽 벽: 이야기 기록 책장
     this.guild(); // 오늘의 퀘스트·의뢰·진열 준비
     const pc = this.map.tileCenter(17, 18);
@@ -897,6 +896,11 @@ class Game {
     { const c = tc(12, 6); this.props.push(new GachaShrine(c.x, c.y)); } // 스킨 소환 제단
     { const c = tc(29, 6); this.props.push(new Armory(c.x, c.y)); } // 무기고 (시작 무기 선택)
     for (const S of L.secs) { const c = tc(20, S.y); this.props.push(new VaultSign(c.x + 8, c.y + 8, S.ti)); for (const it of S.items) { const p = tc(it.tx, it.ty); this.props.push(new WeaponDisplay(p.x, p.y, it.d)); } }
+    { const F = this.map.forge; if (F) { const fc = (x, y) => this.map.tileCenter(x, y); // [사용자 결정] 무기고 옆 대장간: 화덕 셋 · 거치대 · 일꾼 셋 · 가운데 웨일랜드
+      for (const fx of [44, 47.5, 51]) { const c = fc(fx, 2); this.props.push(new ForgeFurnace(c.x, c.y + 10)); }
+      { const c = fc(51, 8); this.props.push(new ForgeRack(c.x - 10, c.y)); }
+      [[43, 5, 'smith1', 0, '「쇠는 뜨거울 때 두드려야지!」'], [43, 8, 'smith2', 0.4, '「웨일랜드 어르신의 검은 차원이 달라.」'], [51, 5, 'smith3', 0.7, '「명검이 필요하면 어르신께 여쭤 봐.」']].forEach(([x, y, look, ph, line]) => { const c = fc(x, y); this.props.push(new ForgeSmith(c.x, c.y, look, ph, line)); });
+      { const c = fc(47, 6); this.props.push(new WaylandForge(c.x, c.y + 4)); } } }
     { const c = tc(35, 6); this.enemies.push(new Enemy(c.x, c.y, this.data.enemies.get('dummy_001'), { hp: 1, dmg: 1 }, this.map.startRoom)); } // 시험용 허수아비
     const sp = tc(20, 6); this.player = this.makePlayer(sp.x + 8, sp.y + 8); this.restoreLobbyWeapons();
     this.snapCamera();
