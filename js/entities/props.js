@@ -775,8 +775,8 @@ class ForgeRack { constructor(x, y) { this.x = x; this.y = y; this.radius = 0; }
     ctx.fillStyle = '#4a3020'; ctx.fillRect(x + 18, y - 8, 12, 12); ctx.fillStyle = '#2a4a6a'; ctx.fillRect(x + 19, y - 7, 10, 3); ctx.fillStyle = '#6a8aaa'; ctx.fillRect(x + 20, y - 7, 4, 1); } } // 물 담긴 통
 class ForgeSmith { // 망치질하는 대장간 일꾼 (말을 걸면 한마디)
   constructor(x, y, look, ph, line) { this.x = x; this.y = y; this.look = look; this.ph = ph; this.line = line; this.radius = 14; this.bubble = null; }
-  label() { return '[E] 대장장이'; } get labelColor() { return '#c8a080'; }
-  interact(game) { this.bubble = { text: this.line, t: 2.5 }; SFX.play('ui'); }
+  label() { return '[E] 대장간 (영구 연구)'; } get labelColor() { return '#ff9a4a'; }
+  interact(game) { this.bubble = { text: this.line, t: 2.5 }; game.overlay = { type: 'forge', msg: null }; game.input.mouse.down = false; SFX.play('ui'); } // 대장간 기능: 시작 무기 강화·강화 성공률·강화 비용
   render(ctx, game) { const x = Math.round(this.x), y = Math.round(this.y), t = (game ? game.time : 0) + this.ph, sw = (t * 1.6) % 1 < 0.25;
     drawAnvil(ctx, x + 12, y + 2, '#ff9a4a'); npcDraw(ctx, this.look, x, y + 2, 1, game);
     ctx.fillStyle = '#6a4a2a'; ctx.fillRect(x + 5, y - (sw ? 6 : 12), 2, 8); ctx.fillStyle = '#7a7a88'; ctx.fillRect(x + 3, y - (sw ? 8 : 14), 6, 3); // 망치
@@ -785,9 +785,9 @@ class ForgeSmith { // 망치질하는 대장간 일꾼 (말을 걸면 한마디)
 }
 class WaylandForge { // 대장장이 웨일랜드: 대장간 한가운데 커다란 모루 앞 — 금빛 기운·이름패로 돋보임
   constructor(x, y) { this.x = x; this.y = y; this.radius = 22; }
-  label() { return '[E] 대장장이 웨일랜드'; }
+  label(game) { return game && game.save.sanctumReached ? '[E] 대장장이 웨일랜드' : '[E] 말없는 대장장이'; } // [사용자 결정] 멀린처럼: 무명의 문지기를 쓰러뜨리기 전에는 정체를 밝히지 않음
   get labelColor() { return '#ffd84a'; }
-  interact(game) { const sv = game.save; sv.wayland = sv.wayland || {};
+  interact(game) { const sv = game.save; sv.wayland = sv.wayland || {}; if (!sv.sanctumReached) { this.bubble = { text: '…(망치질에만 몰두해 있다)', t: 2.5 }; SFX.play('ui'); return; }
     if (!sv.wayland.met) { game.playCutscene(WAYLAND_MEET_LINES, { always: true, force: true, focus: { x: this.x, y: this.y - 10 }, done: () => { sv.wayland.met = true; writeSave(sv); game.overlay = { type: 'wayland', msg: null }; } }); return; }
     game.overlay = { type: 'wayland', msg: null }; }
   render(ctx, game) { const x = Math.round(this.x), y = Math.round(this.y), t = game ? game.time : 0, sw = (t * 0.9) % 1 < 0.18;
@@ -799,7 +799,8 @@ class WaylandForge { // 대장장이 웨일랜드: 대장간 한가운데 커다
     ctx.fillStyle = '#ffd84a'; ctx.fillRect(x - 4, y - 16, 8, 1); ctx.fillRect(x - 1, y - 18, 2, 2); // 금빛 머리띠
     ctx.fillStyle = '#5a3a20'; ctx.fillRect(x + 6, y - (sw ? 8 : 15), 2, 10); ctx.fillStyle = '#c8c8d8'; ctx.fillRect(x + 3, y - (sw ? 10 : 17), 8, 4); ctx.fillStyle = '#ffd84a'; ctx.fillRect(x + 3, y - (sw ? 10 : 17), 8, 1); // 금테 두른 망치
     if (sw) { ctx.fillStyle = '#fff4c0'; for (let i = 0; i < 4; i++) ctx.fillRect(x + 16 + randInt(-8, 8), y - randInt(2, 8), 1, 1); }
-    ctx.fillStyle = 'rgba(20,14,10,0.85)'; ctx.fillRect(x - 30, y + 11, 60, 10); ctx.strokeStyle = '#ffd84a'; ctx.strokeRect(x - 29.5, y + 11.5, 59, 9); hudText(ctx, '대장장이 웨일랜드', x, y + 12, '#ffd84a', 'center', 7); } // 이름패
+    const known = game && game.save.sanctumReached; ctx.fillStyle = 'rgba(20,14,10,0.85)'; ctx.fillRect(x - 30, y + 11, 60, 10); ctx.strokeStyle = '#ffd84a'; ctx.strokeRect(x - 29.5, y + 11.5, 59, 9); hudText(ctx, known ? '대장장이 웨일랜드' : '???', x, y + 12, '#ffd84a', 'center', 7); // 이름패 (문지기 전에는 ???)
+    if (this.bubble && this.bubble.t > 0) { this.bubble.t -= 1 / 60; hudText(ctx, this.bubble.text, x, y - 30, '#ffe9c8', 'center', 7); } }
 }
 class MerlinTable {
   constructor(x, y) { this.x = x; this.y = y; this.radius = 30; this.bubble = null; }

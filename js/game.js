@@ -1053,6 +1053,7 @@ class Game {
     const cp = deep && this.deepCheckpoint(this.save.selected);
     if (cp) { this.player = this.playerFromSnapshot(this.player.hero, cp); this.gold = cp.gold || 0; this.useCheckpoint(this.player, cp, tr); }
     else if (tr) { this.player.treasure = tr; if (tr.apply) tr.apply(this.player); }
+    if (!cp && this.forgeLv('start')) for (const w of this.player.weapons) w.lv = Math.max(w.lv || 0, this.forgeLv('start')); /* 대장간 시작 무기 사전 강화 */
     this.guild(); this.applySupplies();
     this.runStart.gold0 = this.gold; // 10-4 기록 · 심층 기본 장비로 들고 시작한 골드는 결정석 보너스에서 뺌
     this.loadStage();
@@ -1605,6 +1606,15 @@ class Game {
     } else if (o.type === 'touch_guide') { // 모바일 조작 안내: 아무 곳이나 터치하면 닫힘
       if (input.wasPressed('Mouse0') || input.wasPressed('Escape') || input.wasPressed('Enter')) { this.overlay = null; this.input.mouse.down = false; }
       return;
+    } else if (o.type === 'forge') { // 대장간: 결정석으로 영구 연구 (시작 무기 강화 · 강화 성공률 · 강화 비용)
+      if (o.msg) o.msg.t -= STEP; if (input.wasPressed('Escape') || input.wasPressed('KeyE')) { this.overlay = null; return; }
+      let ch = -1; ['Digit1', 'Digit2', 'Digit3'].forEach((k, i) => { if (input.wasPressed(k)) ch = i; });
+      if (input.wasPressed('Mouse0')) { const m = input.mouse; for (let i = 0; i < 3; i++) { const r = HUD.forgeRow(i); if (m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h) ch = i; } this.input.mouse.down = false; }
+      if (ch >= 0) { const k = FORGE_ROWS[ch][0], F = BALANCE.forge[k], sv = this.save; sv.forge = sv.forge || {}; const lv = sv.forge[k] || 0;
+        if (lv >= F.max) o.msg = { text: '이미 최고 단계입니다', color: '#9fe89f', t: 2 };
+        else if ((sv.bank || 0) < F.cost[lv]) { o.msg = { text: `${CUR.name}이 부족합니다 (${F.cost[lv]} 필요)`, color: '#ff9a9a', t: 2 }; SFX.play('deny'); }
+        else { sv.bank -= F.cost[lv]; sv.forge[k] = lv + 1; writeSave(sv); SFX.play('buy'); o.msg = { text: `${FORGE_ROWS[ch][1]} ${lv + 1}단계!`, color: '#ffd84a', t: 2 }; } }
+      return;
     } else if (o.type === 'wayland') { // 대장장이 웨일랜드: 검 보구 6종 전승 퀘스트
       if (o.msg) o.msg.t -= STEP; if (input.wasPressed('Escape') || input.wasPressed('KeyE')) { this.overlay = null; return; }
       let ch = -1; WAYLAND_SWORDS.forEach((_, i) => { if (input.wasPressed('Digit' + (i + 1))) ch = i; });
@@ -2021,7 +2031,7 @@ class Game {
   applyVariant(line) {
     const p = this.player;
     this.setJob(p, line, 0);
-    if (line.startWeapon && this.data.weapons.get(line.startWeapon)) { p.weapons[0] = new WeaponInstance(this.data.weapons.get(line.startWeapon)); this.discover(line.startWeapon); }
+    if (line.startWeapon && this.data.weapons.get(line.startWeapon)) { p.weapons[0] = new WeaponInstance(this.data.weapons.get(line.startWeapon), (p.weapons[0] && p.weapons[0].lv) || 0); /* 강화 단계는 유지 (대장간 시작 무기 사전 강화) */ this.discover(line.startWeapon); }
     if (line.moveSpeed) p.moveSpeed += line.moveSpeed;
   }
   evolve(hybrid, branch) {
@@ -2707,8 +2717,9 @@ class Game {
     }
   }
   // 무기 강화: 성공하면 +1 (실패해도 단계 유지, 비용만 듦)
-  upgradeCost(w, discount = 1) { const U = BALANCE.upgrade; return Math.round(U.base * (w.lv + 1) * U.rarityMult[w.def.rarity] * (1 + BALANCE.shopInflate * this.stageIndex) * discount * (1 - (this.player.hero.upgradeDiscount || 0))); }
-  upgradeChance(w, bonus = 0) { const C = BALANCE.upgrade.chance, base = C[Math.min(w.lv, C.length - 1)] - Math.max(0, w.lv - (C.length - 1)) * 0.01; return Math.min(1, Math.max(0.01, base) + bonus); }
+  upgradeCost(w, discount = 1) { const U = BALANCE.upgrade; return Math.round(U.base * (w.lv + 1) * U.rarityMult[w.def.rarity] * (1 + BALANCE.shopInflate * this.stageIndex) * discount * (1 - (this.player.hero.upgradeDiscount || 0)) * (1 - this.forgeLv('discount') * BALANCE.forge.discount.per)); } /* + 대장간 강화 비용 할인 */
+  upgradeChance(w, bonus = 0) { const C = BALANCE.upgrade.chance, base = C[Math.min(w.lv, C.length - 1)] - Math.max(0, w.lv - (C.length - 1)) * 0.01; return Math.min(1, Math.max(0.01, base) + bonus + this.forgeLv('rate') * BALANCE.forge.rate.per); } /* + 대장간 강화 성공률 연구 */
+  forgeLv(k) { const F = this.save && this.save.forge; return F ? Math.min(BALANCE.forge[k].max, F[k] || 0) : 0; }
   tryUpgrade(discount = 1, bonus = 0, at) {
     const p = this.player, w = p.weapon, U = BALANCE.upgrade;
     if (!w) return;

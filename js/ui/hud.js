@@ -274,7 +274,7 @@ class HUD {
   }
   overlay(ctx, game) {
     const o = game.overlay;
-    ctx.fillStyle = o.type === 'story' || o.type === 'treasure_pick' ? '#06050a' : o.type === 'codex' || o.type === 'armory' || o.type === 'treasures' || o.type === 'joblevel' || o.type === 'hero_info' || o.type === 'skins' || o.type === 'travel' || o.type === 'deep_saves' || o.type === 'explorer_talk' || o.type === 'wayland' || o.type === 'archive' || o.type === 'guild' || o.type === 'hunt' || o.type === 'trade' || o.type === 'gamble' || o.type === 'trial_confirm' || o.type === 'trial_weapons' || o.type === 'admin' || o.type === 'details' || o.type === 'quests' || o.type === 'multi' || o.type === 'rank' ? 'rgba(8,6,14,0.99)' : 'rgba(0,0,0,0.78)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); // 뒤 화면 글씨가 비쳐 겹쳐 보이지 않게
+    ctx.fillStyle = o.type === 'story' || o.type === 'treasure_pick' ? '#06050a' : o.type === 'codex' || o.type === 'armory' || o.type === 'treasures' || o.type === 'joblevel' || o.type === 'hero_info' || o.type === 'skins' || o.type === 'travel' || o.type === 'deep_saves' || o.type === 'explorer_talk' || o.type === 'wayland' || o.type === 'forge' || o.type === 'archive' || o.type === 'guild' || o.type === 'hunt' || o.type === 'trade' || o.type === 'gamble' || o.type === 'trial_confirm' || o.type === 'trial_weapons' || o.type === 'admin' || o.type === 'details' || o.type === 'quests' || o.type === 'multi' || o.type === 'rank' ? 'rgba(8,6,14,0.99)' : 'rgba(0,0,0,0.78)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); // 뒤 화면 글씨가 비쳐 겹쳐 보이지 않게
     if (o.type === 'pause') { drawPauseMenu(ctx, game); // Esc 메뉴 (js/ui/pause_menu.js)
     } else if (o.type === 'keys') { /* 조작키 설정 */
       hudText(ctx, '조작키 설정', VIEW_W / 2, 20, '#fff', 'center', 14);
@@ -300,6 +300,16 @@ class HUD {
         hudText(ctx, townS ? `${i + 1}. 심층 ${S.depth} 개척자의 마을부터` : `${i + 1}. 심층 ${S.depth + 1}부터 — 심층 ${S.depth} 세이브`, r.x + 10, r.y + 5, townS ? '#ffd080' : col, 'left', 9);
         hudText(ctx, `${H ? H.name : ''}${ln ? ' · ' + ln.name : ''} · 무기 ${(S.p.weapons || []).length}개 · 축복 ${(S.p.buffs || []).length}개 · 골드 ${S.gold || 0}`, r.x + 10, r.y + 18, '#aaa', 'left', 7); });
       hudText(ctx, '번호 키 / 클릭: 선택   ·   Esc: 닫기', VIEW_W / 2, VIEW_H - 14, '#888', 'center', 7);
+    } else if (o.type === 'forge') { /* 대장간: 결정석 영구 연구 */
+      const m = game.input.mouse, sv = game.save, F0 = sv.forge || {};
+      hudText(ctx, '대장간', VIEW_W / 2, 24, '#ff9a4a', 'center', 14); hudText(ctx, `${CUR.name}으로 영구히 연구합니다   ·   보유 ${CUR.name} ${sv.bank || 0}`, VIEW_W / 2, 44, CUR.color, 'center', 8);
+      FORGE_ROWS.forEach(([k, name, eff], i) => { const F = BALANCE.forge[k], lv = Math.min(F.max, F0[k] || 0), r = HUD.forgeRow(i), hov = m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h, maxed = lv >= F.max, can = !maxed && (sv.bank || 0) >= F.cost[lv];
+        ctx.fillStyle = maxed ? 'rgba(159,232,159,0.1)' : hov ? 'rgba(255,154,74,0.18)' : 'rgba(255,255,255,0.06)'; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.strokeStyle = maxed ? '#9fe89f' : '#ff9a4a'; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
+        hudText(ctx, `${i + 1}. ${name}`, r.x + 10, r.y + 5, '#ffe9a0', 'left', 10); hudText(ctx, eff(lv), r.x + 10, r.y + 22, '#c8c0d8', 'left', 7, r.w - 120);
+        for (let j = 0; j < F.max; j++) { ctx.fillStyle = j < lv ? '#ffd84a' : 'rgba(255,255,255,0.15)'; ctx.fillRect(r.x + r.w - 100 + j * 12, r.y + 7, 9, 5); } // 단계 칸
+        hudText(ctx, maxed ? '최고 단계' : `${F.cost[lv]} ${CUR.name}`, r.x + r.w - 10, r.y + 22, maxed ? '#9fe89f' : can ? CUR.color : '#888', 'right', 8); });
+      if (o.msg && o.msg.t > 0) hudText(ctx, o.msg.text, VIEW_W / 2, VIEW_H - 32, o.msg.color, 'center', 9);
+      hudText(ctx, '번호 키 / 클릭: 연구하기   ·   Esc: 닫기', VIEW_W / 2, VIEW_H - 14, '#888', 'center', 7);
     } else if (o.type === 'wayland') { /* 대장장이 웨일랜드: 검 보구 6종 */
       const m = game.input.mouse, own = game.save.treasures || [];
       hudText(ctx, '대장장이 웨일랜드', VIEW_W / 2, 26, '#ff9a4a', 'center', 14);
@@ -925,6 +935,7 @@ class HUD {
   static jobRowRect(i) { return { x: 36, y: 36 + i * 27, w: VIEW_W - 72, h: 24 }; }
   static jobLineRowRect(i) { return { x: 12 + (i % 2) * 246, y: 47 + Math.floor(i / 2) * 25, w: 240, h: 23 }; }
   static jobLinePageRect(i, n) { const w = 58, gap = 8, total = n * w + (n - 1) * gap; return { x: (VIEW_W - total) / 2 + i * (w + gap), y: 250, w, h: 13 }; }
+  static forgeRow(i) { const w = 340, h = 40; return { x: (VIEW_W - w) / 2, y: 70 + i * 48, w, h }; } // 대장간 연구 3줄
   static talkRect(i) { const w = 300, h = 26; return { x: (VIEW_W - w) / 2, y: 64 + i * 30, w, h }; } // 최초의 탐험가에게 묻기 (질문 6개)
   static travelRect(i, n) { const w = 300, h = 30, x = (VIEW_W - w) / 2, y0 = 70; return { x, y: y0 + i * (h + 6), w, h }; }
   static skinHeroArrow(d) { return { x: d ? VIEW_W - 34 : 10, y: 6, w: 24, h: 20 }; } // 스킨창 직업 바꾸기

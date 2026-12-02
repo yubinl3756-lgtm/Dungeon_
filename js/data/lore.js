@@ -905,6 +905,11 @@ function merlinGateToDeep(M, save) {
 const MERLIN_CHATTER = ['「꽃은 금방 시든다. 그래서 아름답지.」', '「탑 위에서 보면, 이 던전도 꽤 볼만하다네.」', '「왕은 잘 지내려나… 아니, 혼잣말일세.」'];
 // 성역에서 고르는 첫 보구 목록: 시련 보상(questOnly)·심층 보스 전리품(heroDrop)은 제외
 // [사용자 결정] 대장장이 웨일랜드(로비): 검 보구 6종은 그의 전승 퀘스트로만 얻음 — 퀘스트 내용은 사용자가 정할 예정 (그전까지 '준비 중')
+const FORGE_ROWS = [ // [키, 이름, 지금 단계 효과 설명] — 수치는 balance.js forge
+  ['start', '시작 무기 사전 강화', (lv) => `탐험을 시작할 때 무기 +${lv}${lv < BALANCE.forge.start.max ? ` → 다음 +${lv + 1}` : ''}`],
+  ['rate', '강화 성공률 연구', (lv) => `던전 강화 성공률 +${Math.round(lv * BALANCE.forge.rate.per * 100)}%p${lv < BALANCE.forge.rate.max ? ` → 다음 +${Math.round((lv + 1) * BALANCE.forge.rate.per * 100)}%p` : ''}`],
+  ['discount', '강화 비용 할인', (lv) => `던전 강화 골드 -${Math.round(lv * BALANCE.forge.discount.per * 100)}%${lv < BALANCE.forge.discount.max ? ` → 다음 -${Math.round((lv + 1) * BALANCE.forge.discount.per * 100)}%` : ''}`]
+];
 const WAYLAND_SWORDS = ['treasure_excalibur', 'treasure_durandal', 'treasure_balmung', 'treasure_twin_dragon', 'treasure_arondight', 'treasure_muramasa'];
 const WAYLAND_QUESTS = {}; // 예: { treasure_durandal: { desc: '…', done: (sv) => … } } — [사용자 결정 대기]
 const WAYLAND_MEET_LINES = [ // [임시] 첫 만남 — 사용자가 대사를 정하면 바꿈
