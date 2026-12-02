@@ -1666,6 +1666,7 @@ class AriadneThread {
   render(ctx) { const p = this.owner, left = 1 - this.t / this.T.keep, blink = left < 0.25 && Math.sin(this.t * 14) > 0;
     ctx.save(); ctx.globalAlpha = blink ? 0.35 : 0.85; ctx.strokeStyle = '#ff6a7a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(this.x, this.y - 3);
     const mx = (this.x + p.x) / 2, my = (this.y + p.y) / 2 + 10 + Math.sin(this.t * 3) * 3; ctx.quadraticCurveTo(mx, my, p.x, p.y - 3); ctx.stroke(); // 늘어진 실
+    tfxLabyrinth(ctx, this.x, this.y, 20, '#ff6a7a', blink ? 0.25 : 0.55, this.t); // 실을 묶은 자리의 미궁 문양
     ctx.globalAlpha = 1; ctx.fillStyle = '#c03a4a'; ctx.beginPath(); ctx.arc(this.x, this.y - 3, 3.5, 0, TAU); ctx.fill(); ctx.fillStyle = '#ff9aa8'; ctx.fillRect(Math.round(this.x) - 2, Math.round(this.y) - 5, 2, 1); ctx.fillRect(Math.round(this.x), Math.round(this.y) - 3, 2, 1); // 실타래
     ctx.strokeStyle = '#ff6a7a'; ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.arc(this.x, this.y - 3, 7, -Math.PI / 2, -Math.PI / 2 + TAU * left); ctx.stroke(); // 남은 시간
     ctx.restore(); }
@@ -1678,8 +1679,11 @@ class BalmungWave {
       if (along < this.d + 6 && along > this.d - 26 && side < T.width + e.radius) { this.hit.add(e); world.damageEnemy(e, { damage: T.damage * world.scale.hp, mods: this.owner.mods, knockback: 10, treasure: true, dragonMult: T.dragon }, ux, uy); world.effects.burst(e.x, e.y, '#ffc860', 8); } }
     for (let i = 0; i < 3; i++) { const s = (Math.random() - 0.5) * 2 * T.width; world.effects.part(this.x - uy * s, this.y + ux * s, -ux * 40, -uy * 40, { color: Math.random() < 0.5 ? '#ffc860' : '#ff8a4a', life: 0.4, size: 2, size2: 0, drag: 2, add: true }); }
     if (this.d >= T.reach) { this.alive = false; world.effects.ring(this.x, this.y, 30, '#ffc860'); } }
-  render(ctx) { const T = this.T, k = Math.min(1, this.t / 0.08), fade = Math.min(1, (T.reach - this.d) / 60); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(this.x, this.y); ctx.rotate(this.ang);
-    for (const [w, c, a] of [[T.width * 1.15, '#ff8a4a', 0.35], [T.width, '#ffc860', 0.7], [T.width * 0.7, '#fff4d0', 0.9]]) { ctx.globalAlpha = a * k * fade; ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(0, 0, w * 0.45, w, 0, -Math.PI / 2, Math.PI / 2); ctx.ellipse(-w * 0.25, 0, w * 0.32, w * 0.85, 0, Math.PI / 2, -Math.PI / 2, true); ctx.fill(); }
+  render(ctx) { const T = this.T, k = Math.min(1, this.t / 0.08), fade = Math.min(1, (T.reach - this.d) / 60), ux = Math.cos(this.ang), uy = Math.sin(this.ang); ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let j = 3; j >= 0; j--) { const back = j * 16, sc = 1.5 - j * 0.12, al = j ? 0.22 / j : 1; ctx.save(); ctx.translate(this.x - ux * back, this.y - uy * back); ctx.rotate(this.ang); // [사용자 요청] 더 크게 + 잔상 셋
+      for (const [w, c, a] of [[T.width * 1.25 * sc, '#ff6a3a', 0.35], [T.width * sc, '#ffc860', 0.7], [T.width * 0.7 * sc, '#fff4d0', 0.95]]) { ctx.globalAlpha = a * k * fade * al; ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(0, 0, w * 0.45, w, 0, -Math.PI / 2, Math.PI / 2); ctx.ellipse(-w * 0.25, 0, w * 0.32, w * 0.85, 0, Math.PI / 2, -Math.PI / 2, true); ctx.fill(); }
+      if (!j) { ctx.globalAlpha = k * fade; ctx.fillStyle = '#ffffff'; for (let i = -3; i <= 3; i++) ctx.fillRect(Math.round(T.width * 0.5 * Math.cos(i * 0.4)), Math.round(i * T.width * 0.4) - 1, 2, 2); } // 날 끝의 용비늘 반짝임
+      ctx.restore(); }
     ctx.restore(); ctx.globalAlpha = 1; }
 }
 // 쌍룡검 (이순신): 조준 방향으로 좌우를 번갈아 베는 연속 베기 → 마지막에 두 갈래 물결 검기 (Projectile wave)
@@ -1689,9 +1693,9 @@ class TwinDragonCombo {
     while (this.next <= 0 && this.n < T.hits) { this.next += T.every; const side = this.n % 2 ? 1 : -1, a = this.ang + side * 0.25; this.n++;
       for (const e of world.enemies) { if (!e.targetable) continue; const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy); if (d - e.radius > T.reach || (d > 8 && angleDiff(Math.atan2(dy, dx), a) > T.arc / 2)) continue;
         world.damageEnemy(e, { damage: T.damage * world.scale.hp, mods: p.mods, knockback: 3, treasure: true }, dx / (d || 1), dy / (d || 1)); }
-      world.effects.slash(p.x, p.y - 2, a, T.reach, T.arc, side > 0 ? '#7ac8ff' : '#e8f4ff'); world.effects.slash(p.x, p.y - 2, a, T.reach * 0.7, T.arc * 0.8, '#ffffff'); SFX.play('melee', 0.05);
+      world.effects.slash(p.x, p.y - 2, a, T.reach, T.arc, side > 0 ? '#7ac8ff' : '#e8f4ff'); world.effects.slash(p.x, p.y - 2, a, T.reach * 0.7, T.arc * 0.8, '#ffffff'); SFX.play('melee', 0.05); world.zones.push(new TreasureFx('crescent', p, { ang: a, T, color: side > 0 ? '#7ac8ff' : '#e8f4ff' }));
       if (this.n === T.hits) { for (const s of [-0.18, 0.18]) { const b = this.ang + s; world.projectiles.push(new Projectile({ x: p.x, y: p.y, dx: Math.cos(b), dy: Math.sin(b), speed: 300, range: 220, damage: T.waveDmg * world.scale.hp, pierce: 99, knockback: 6, mods: p.mods, color: '#7ac8ff', size: 4, wave: true, treasure: true })); }
-        world.effects.ring(p.x, p.y, 28, '#7ac8ff'); world.addShake && world.addShake(0.2, 4); this.alive = false; } } }
+        world.effects.ring(p.x, p.y, 28, '#7ac8ff'); world.addShake && world.addShake(0.2, 4); world.zones.push(new TreasureFx('twindragon', p, { x: p.x, y: p.y, ang: this.ang, T })); this.alive = false; } } }
   render() {}
 }
 // 잔 다르크의 깃발: 꽂은 자리에 펄럭이는 깃발 + 금빛 둘레 — 주인이 둘레 안에 있으면 flagT를 채워 공격력·방어·회복
@@ -1736,7 +1740,11 @@ class BrahmastraShot {
       world.screenFlash = Math.max(world.screenFlash || 0, 0.45); world.flashColor = '255,210,140'; if (world.addShake) world.addShake(0.5, 8); SFX.play('excal', 0.3); }
     if (this.fired && this.t > this.fx + 0.5) this.alive = false; }
   render(ctx) { const T = this.T; ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    if (!this.fired) { const k = Math.min(1, this.t / T.charge); ctx.globalAlpha = 0.5 * k; ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(this.x, this.y - 4, 30 * (1 - k) + 8, 0, TAU); ctx.stroke();
+    if (!this.fired) { const k = Math.min(1, this.t / T.charge); ctx.save(); ctx.translate(this.x, this.y - 6); // [사용자 요청] 모으는 동안 등 뒤에 태양 만다라가 피어남
+        const R = 14 + k * 22; ctx.globalAlpha = 0.35 * k; const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 1.4); g.addColorStop(0, '#fff4c0'); g.addColorStop(0.5, '#ffb84a'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R * 1.4, 0, TAU); ctx.fill();
+        ctx.globalAlpha = 0.85 * k; ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 1; for (let i = 0; i < 12; i++) { const q = this.t * 1.5 + i / 12 * TAU; ctx.beginPath(); ctx.moveTo(Math.cos(q) * R * 0.5, Math.sin(q) * R * 0.5); ctx.lineTo(Math.cos(q + 0.13) * R, Math.sin(q + 0.13) * R); ctx.lineTo(Math.cos(q + 0.26) * R * 0.5, Math.sin(q + 0.26) * R * 0.5); ctx.stroke(); } // 연꽃잎 같은 빛살
+        ctx.strokeStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, R * 0.45, 0, TAU); ctx.stroke(); ctx.strokeStyle = '#ff8a3a'; ctx.beginPath(); ctx.arc(0, 0, R * 1.05, -this.t * 2, -this.t * 2 + TAU * 0.8); ctx.stroke(); ctx.restore();
+      ctx.globalAlpha = 0.5 * k; ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(this.x, this.y - 4, 30 * (1 - k) + 8, 0, TAU); ctx.stroke();
       ctx.globalAlpha = 0.35 * k; ctx.lineWidth = 1; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(this.x, this.y - 4); ctx.lineTo(this.x + Math.cos(this.ang) * T.reach, this.y - 4 + Math.sin(this.ang) * T.reach); ctx.stroke(); ctx.setLineDash([]); } // 조준선
     else { const u = (this.t - this.fx) / 0.5, ex = this.sx + Math.cos(this.ang) * this.L, ey = this.sy + Math.sin(this.ang) * this.L;
       for (const [w, c, a] of [[10, '#ff8a3a', 0.5], [5, '#ffd84a', 0.8], [2, '#ffffff', 1]]) { ctx.globalAlpha = a * (1 - u); ctx.strokeStyle = c; ctx.lineWidth = w * (1 - u * 0.5); ctx.beginPath(); ctx.moveTo(this.sx, this.sy); ctx.lineTo(ex, ey); ctx.stroke(); } }

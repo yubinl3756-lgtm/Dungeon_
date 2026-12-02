@@ -1823,7 +1823,8 @@ class Game {
     p.treasureCd = T.cooldown;
     this.effects.text(p.x, p.y - 24, T.name + '!', T.color, true); SFX.play(T.sfx || 'react', 0.3);
     this.cutin = { kind: 'treasure', name: T.name, sub: `${T.origin}의 보구`, color: T.color, T, start: performance.now() }; // 보구 컷인
-    if (T.use !== 'beam' && T.use !== 'spear' && T.use !== 'thorn' && T.use !== 'invis') { this.effects.rays(p.x, p.y, T.color, 18, 100, 0.8); this.effects.rays(p.x, p.y, '#ffffff', 9, 60, 0.5); this.effects.goldBurst(p.x, p.y, 20); } // 엑스칼리버는 빛줄기 하나에 집중
+    const ownFx = ['reflect', 'scabbard', 'fleece', 'gorgon', 'thread', 'durandal', 'balmung', 'guandao', 'twindragon', 'lake', 'muramasa', 'terracotta', 'brahma', 'moses', 'orion', 'longinus'].includes(T.use); /* 고유 연출이 있는 보구는 공통 빛살을 약하게 (고유 연출이 가려지지 않게) */
+    if (T.use !== 'beam' && T.use !== 'spear' && T.use !== 'thorn' && T.use !== 'invis') { if (ownFx) this.effects.rays(p.x, p.y, T.color, 8, 46, 0.4); else { this.effects.rays(p.x, p.y, T.color, 18, 100, 0.8); this.effects.rays(p.x, p.y, '#ffffff', 9, 60, 0.5); } this.effects.goldBurst(p.x, p.y, 20); } // 엑스칼리버는 빛줄기 하나에 집중
     if (T.use === 'chains') { // 우루크의 금쇄: 조준 지점(최대 사거리)에 원형 범위 → 황금 사슬로 묶음
       const mw = this.mouseWorld(), dx = mw.x - p.x, dy = mw.y - p.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, T.range / d);
       const cx = p.x + dx * k, cy = p.y + dy * k;
@@ -1847,24 +1848,24 @@ class Game {
       this.zones.push(new RhongoTower(p, p.x + dx * k, p.y + dy * k, T));
       this.effects.rays(p.x, p.y, '#bfe6ff', 12, 60, 0.5); SFX.play('skill');
     } else if (T.use === 'reflect') { /* 아킬레우스의 방패: 피해 없음 + 닿는 적 탄 반사 */
-      p.aegisT = T.duration;
+      p.aegisT = T.duration; this.zones.push(new TreasureFx('reflect', p, { T, life: T.duration }));
       this.effects.ring(p.x, p.y, 18, T.color); this.effects.ring(p.x, p.y, 30, '#ffffff'); this.addShake(0.15, 3); this.screenFlash = 0.1; this.flashColor = '255,200,80';
     } else if (T.use === 'scabbard') { /* 성검의 칼집: 체력 전부 회복 + 무적 → 이어서 피해 감소 */
-      const h = p.maxHp - p.hp; p.hp = p.maxHp; p.scabbardT = T.invuln; p.scabGuardT = T.guardDur; this.effects.heal(p.x, p.y);
+      const h = p.maxHp - p.hp; p.hp = p.maxHp; p.scabbardT = T.invuln; p.scabGuardT = T.guardDur; this.effects.heal(p.x, p.y); this.zones.push(new TreasureFx('scabbard', p, { T, life: T.invuln }));
       this.effects.text(p.x, p.y - 34, `+${Math.round(h)}  ·  무적 ${T.invuln}초`, T.color); this.effects.skyBeam(p.x, p.y, '#fff4c0', 0, 10);
       this.effects.ring(p.x, p.y, 30, '#ffffff'); this.effects.ring(p.x, p.y, 20, T.color); this.screenFlash = 0.15; this.flashColor = '255,240,190';
     } else if (T.use === 'fleece') { /* 황금 양털: 체력 회복 + 잠시 동안 버티기 */
-      const h = Math.min(p.maxHp - p.hp, Math.round(p.maxHp * T.heal)); p.hp += h; p.fleeceT = T.guardDur; this.effects.heal(p.x, p.y);
+      const h = Math.min(p.maxHp - p.hp, Math.round(p.maxHp * T.heal)); p.hp += h; p.fleeceT = T.guardDur; this.effects.heal(p.x, p.y); this.zones.push(new TreasureFx('fleece', p, { T }));
       const left = T.endureMax - (p.fleeceUsed || 0);
       this.effects.text(p.x, p.y - 34, `+${h}  ·  ${left > 0 ? `버티기 ${T.guardDur}초 (남은 ${left}번)` : '버티기는 모두 썼음'}`, '#ffd870');
       this.effects.ring(p.x, p.y, 26, T.color); this.screenFlash = 0.1; this.flashColor = '255,216,112';
     } else if (T.use === 'invis') { // 하데스의 투구: 모습을 감춤
-      p.hadesT = T.duration;
+      p.hadesT = T.duration; this.zones.push(new TreasureFx('invis', p, { T, life: T.duration }));
       for (let i = 0; i < 26; i++) { const a = Math.random() * TAU, s = 20 + Math.random() * 50; this.effects.part(p.x, p.y - 4, Math.cos(a) * s, Math.sin(a) * s * 0.6 - 10, { color: i % 2 ? '#3a3a4a' : '#9aa8c8', life: 0.7, size: 2.5, size2: 0, drag: 2 }); }
       this.effects.ring(p.x, p.y, 26, '#9aa8c8'); this.screenFlash = 0.12; this.flashColor = '60,60,80';
       for (const e of this.enemies) if (e.alive && (e.state === 'CHASE' || e.state === 'TELEGRAPH') && !e.def.boss) e.setState('IDLE'); // 하던 공격을 놓침
     } else if (T.use === 'gorgon') { // 메두사의 머리: 앞쪽 부채꼴 석화 + 받는 피해 증가
-      const mw = this.mouseWorld(), A = Math.atan2(mw.y - p.y, mw.x - p.x);
+      const mw = this.mouseWorld(), A = Math.atan2(mw.y - p.y, mw.x - p.x); this.zones.push(new TreasureFx('gorgon', p, { x: p.x, y: p.y, ang: A, T }));
       for (const e of this.enemies) { if (!e.targetable) continue; const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy); if (d - e.radius > T.range || (d > 8 && angleDiff(Math.atan2(dy, dx), A) > T.arc / 2)) continue;
         const dur = e.def.boss || e.def.ccImmune ? T.bossStone : T.stone; e.stunT = Math.max(e.stunT || 0, dur); e.stoneT = this.time + dur;
         this.damageEnemy(e, { damage: T.damage * this.scale.hp, mods: p.mods, knockback: 0, treasure: true, mark: { mult: T.weak, dur } }, 0, 0);
@@ -1872,22 +1873,22 @@ class Game {
       this.effects.slash(p.x, p.y - 2, A, T.range, T.arc, '#9ae87a'); this.effects.slash(p.x, p.y - 2, A, T.range * 0.7, T.arc * 0.8, '#d8ffc8'); this.screenFlash = 0.15; this.flashColor = '170,230,140'; this.addShake(0.15, 3);
     } else if (T.use === 'thread') { // 아리아드네의 실: 처음엔 실을 묶고, 다시 쓰면 되돌아감
       const old = this.zones.find((z) => z instanceof AriadneThread && z.owner === p && z.alive);
-      if (old) { old.alive = false; this.effects.burst(p.x, p.y, '#ff6a7a', 14); p.x = old.x; p.y = old.y; p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * T.heal)); p.blinkInv = Math.max(p.blinkInv || 0, T.inv); this.snapCamera();
+      if (old) { old.alive = false; this.effects.burst(p.x, p.y, '#ff6a7a', 14); this.zones.push(new TreasureFx('threadPull', p, { x: old.x, y: old.y, fx: p.x, fy: p.y })); p.x = old.x; p.y = old.y; p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * T.heal)); p.blinkInv = Math.max(p.blinkInv || 0, T.inv); this.snapCamera();
         this.effects.ring(p.x, p.y, 30, '#ff6a7a'); this.effects.ring(p.x, p.y, 18, '#ffffff'); this.effects.heal(p.x, p.y); SFX.play('dash'); }
-      else { this.zones.push(new AriadneThread(p, T, this)); p.treasureCd = 0.4; this.effects.text(p.x, p.y - 34, '실을 묶었다 — 다시 쓰면 돌아옴', '#ffb0b8'); }
+      else { this.zones.push(new AriadneThread(p, T, this)); this.zones.push(new TreasureFx('threadTie', p, { x: p.x, y: p.y })); p.treasureCd = 0.4; this.effects.text(p.x, p.y - 34, '실을 묶었다 — 다시 쓰면 돌아옴', '#ffb0b8'); }
     } else if (T.use === 'durandal') { // 뒤랑달: 조준 지점 내려치기 — 갈라지는 땅 + 충격
       const mw = this.mouseWorld(), dx = mw.x - p.x, dy = mw.y - p.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, T.range / d), cx = p.x + dx * k, cy = p.y + dy * k, ux = dx / d, uy = dy / d;
       for (const e of this.enemies) { if (!e.targetable) continue; const ex = e.x - p.x, ey = e.y - p.y, along = ex * ux + ey * uy, side = Math.abs(ex * uy - ey * ux);
         if (along > 0 && along < T.range * k + 8 && side < 14 + e.radius) this.damageEnemy(e, { damage: T.lineDmg * this.scale.hp, mods: p.mods, knockback: 3, treasure: true }, uy, -ux); }
-      this.explodeAt(cx, cy, T.impactR, { color: '#e8f0ff', hurtEnemies: true, src: { damage: T.impact * this.scale.hp, mods: p.mods, knockback: 12, treasure: true } });
+      this.explodeAt(cx, cy, T.impactR, { color: '#e8f0ff', hurtEnemies: true, src: { damage: T.impact * this.scale.hp, mods: p.mods, knockback: 12, treasure: true } }); this.zones.push(new TreasureFx('durandal', p, { x: cx, y: cy, fx: p.x, fy: p.y, T }));
       for (let i = 0; i <= 10; i++) { const t = i / 10; this.effects.burst(p.x + (cx - p.x) * t, p.y + (cy - p.y) * t, i % 2 ? '#a0a8b8' : '#e8f0ff', 4); }
       this.effects.skyBeam(cx, cy, '#ffffff', 0, 10); this.effects.ring(cx, cy, T.impactR, '#ffffff'); this.effects.ring(cx, cy, T.impactR * 0.6, '#c8d8ff'); this.effects.rays(cx, cy, '#e8f0ff', 14, 80, 0.6);
       for (let i = 0; i < 14; i++) { const a = Math.random() * TAU, s = 60 + Math.random() * 100; this.effects.part(cx, cy, Math.cos(a) * s, Math.sin(a) * s * 0.7 - 50, { color: '#8a8070', life: 0.8, size: 2, size2: 1, drag: 2, grav: 180 }); } // 튀는 돌
       this.screenFlash = 0.2; this.flashColor = '230,240,255'; this.addShake(0.35, 6);
     } else if (T.use === 'balmung') { // 발뭉: 커다란 황혼빛 검기 (보스·거대한 적 ×2.5)
-      const mw = this.mouseWorld(); this.zones.push(new BalmungWave(p, Math.atan2(mw.y - p.y, mw.x - p.x), T)); this.addShake(0.2, 4);
+      const mw = this.mouseWorld(), A = Math.atan2(mw.y - p.y, mw.x - p.x); this.zones.push(new BalmungWave(p, A, T)); this.zones.push(new TreasureFx('balmungCast', p, { ang: A, T })); this.addShake(0.2, 4);
     } else if (T.use === 'guandao') { // 청룡언월도: 앞쪽 아주 넓은 부채꼴 일격
-      const mw = this.mouseWorld(), A = Math.atan2(mw.y - p.y, mw.x - p.x);
+      const mw = this.mouseWorld(), A = Math.atan2(mw.y - p.y, mw.x - p.x); this.zones.push(new TreasureFx('guandao', p, { ang: A, T }));
       for (const e of this.enemies) { if (!e.targetable) continue; const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy); if (d - e.radius > T.reach || (d > 8 && angleDiff(Math.atan2(dy, dx), A) > T.arc / 2)) continue;
         this.damageEnemy(e, { damage: T.damage * this.scale.hp, mods: p.mods, knockback: 18, treasure: true }, dx / (d || 1), dy / (d || 1)); }
       for (let i = 0; i < 3; i++) this.effects.slash(p.x, p.y - 2, A + (i - 1) * 0.08, T.reach * (1 - i * 0.18), T.arc * (1 - i * 0.12), i ? '#a8ffd0' : '#5ae8a0');
@@ -1900,7 +1901,7 @@ class Game {
       this.explodeAt(p.x, p.y, T.r * 0.7, { color: '#fff4c0', hurtEnemies: true, src: { damage: T.plantDmg * this.scale.hp, mods: p.mods, knockback: 14, treasure: true } }); /* 꽂는 순간 성스러운 충격파 */
       this.effects.skyBeam(p.x, p.y, '#fff4c0', 0, 10); this.effects.ring(p.x, p.y, T.r, '#ffe9a0'); this.effects.ring(p.x, p.y, T.r * 0.6, '#ffffff'); this.effects.rays(p.x, p.y, '#ffe9a0', 14, 90, 0.6); this.screenFlash = 0.15; this.flashColor = '255,240,200'; this.addShake(0.2, 4);
     } else if (T.use === 'lake') { // 아론다이트: 호수의 검 상태 (공격력·이동 속도 + 공격할 때 푸른 검기)
-      p.lakeT = T.duration; p.lakeAtk = T.atk; p.lakeSpeed = T.speed; this.zones = this.zones.filter((z) => !(z instanceof ArondightAura && z.owner === p)); this.zones.push(new ArondightAura(p, T));
+      p.lakeT = T.duration; p.lakeAtk = T.atk; p.lakeSpeed = T.speed; this.zones.push(new TreasureFx('lake', p, { x: p.x, y: p.y, T })); this.zones = this.zones.filter((z) => !(z instanceof ArondightAura && z.owner === p)); this.zones.push(new ArondightAura(p, T));
       this.effects.ring(p.x, p.y, 34, '#6ac8ff'); this.effects.ring(p.x, p.y, 20, '#ffffff'); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; this.effects.part(p.x + Math.cos(a) * 30, p.y + Math.sin(a) * 20, -Math.cos(a) * 30, -20, { color: '#9ad8ff', life: 0.6, size: 2, size2: 0, drag: 2, add: true }); }
     } else if (T.use === 'brahma') { // 브라흐마스트라: 모았다가 일직선 관통 → 끝에서 거대 폭발
       const mw = this.mouseWorld(); this.zones.push(new BrahmastraShot(p, Math.atan2(mw.y - p.y, mw.x - p.x), T));
@@ -1911,12 +1912,12 @@ class Game {
       const mw = this.mouseWorld(); this.zones.push(new LonginusSpear(p, Math.atan2(mw.y - p.y, mw.x - p.x), T)); SFX.play('skill');
     } else if (T.use === 'muramasa') { // 무라마사: 체력을 대가로 공격력·치명타 + 뽑는 순간 주위 베기
       const cost = Math.max(1, Math.round(p.hp * T.cost)); p.hp = Math.max(1, p.hp - cost); this.effects.text(p.x, p.y - 30, '-' + cost, '#ff3a4a');
-      p.muraT = T.duration; p.muraAtk = T.atk; p.muraCrit = T.crit;
+      p.muraT = T.duration; p.muraAtk = T.atk; p.muraCrit = T.crit; this.zones = this.zones.filter((z) => !(z instanceof TreasureFx && z.kind === 'muramasa' && z.owner === p)); this.zones.push(new TreasureFx('muramasa', p, { T, life: T.duration + 0.6 }));
       this.explodeAt(p.x, p.y, T.slashR, { color: '#ff3a4a', hurtEnemies: true, src: { damage: T.slashDmg * this.scale.hp, mods: p.mods, knockback: 8, treasure: true } });
       for (let i = 0; i < 3; i++) this.effects.slash(p.x, p.y - 2, i * 2.1, T.slashR, 2.4, i % 2 ? '#1a0a10' : '#ff3a4a');
       this.effects.ring(p.x, p.y, T.slashR, '#ff3a4a'); this.screenFlash = 0.18; this.flashColor = '200,30,50'; this.addShake(0.25, 4);
     } else if (T.use === 'terracotta') { // 병마용: 흙 군대 소환 (창병·궁수)
-      const mw = this.mouseWorld(), A = Math.atan2(mw.y - p.y, mw.x - p.x), fx = Math.cos(A), fy = Math.sin(A);
+      const mw = this.mouseWorld(), A = Math.atan2(mw.y - p.y, mw.x - p.x), fx = Math.cos(A), fy = Math.sin(A); this.zones.push(new TreasureFx('terracotta', p, { x: p.x, y: p.y, ang: A, T }));
       for (let i = 0; i < T.spear; i++) { const s = (i - (T.spear - 1) / 2) * 16; this.allies.push(new Terracotta(p.x + fx * 26 - fy * s, p.y + fy * 26 + fx * s, p, T, 'spear')); }
       for (let i = 0; i < T.archer; i++) { const s = (i - (T.archer - 1) / 2) * 20; this.allies.push(new Terracotta(p.x - fx * 8 - fy * s, p.y - fy * 8 + fx * s, p, T, 'archer')); }
       this.effects.ring(p.x, p.y, 50, '#d8a070'); for (let i = 0; i < 20; i++) { const a = Math.random() * TAU, s = 40 + Math.random() * 60; this.effects.part(p.x, p.y, Math.cos(a) * s, Math.sin(a) * s * 0.6 - 30, { color: '#a07850', life: 0.7, size: 2, size2: 1, drag: 2, grav: 120 }); } this.addShake(0.2, 3);
