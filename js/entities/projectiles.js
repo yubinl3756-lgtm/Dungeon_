@@ -1776,15 +1776,28 @@ class MosesSea {
         if (along > -10 && along < T.length && Math.abs(side) < T.half + e.radius) { const s = side >= 0 ? 1 : -1; world.damageEnemy(e, { damage: T.damage * world.scale.hp, mods: this.owner.mods, knockback: 22, treasure: true, status: { type: 'freeze', chance: 1, duration: T.slowDur, slow: 0.45 } }, -uy * s, ux * s); } }
       for (let i = 0; i < 40; i++) { const a = Math.random() * T.length, s = (Math.random() < 0.5 ? -1 : 1) * T.half; world.effects.part(this.x + ux * a - uy * s, this.y + uy * a + ux * s, -uy * s * 1.5, ux * s * 1.5 - 30, { color: Math.random() < 0.5 ? '#bfe8ff' : '#ffffff', life: 0.7, size: 2, size2: 0, drag: 2, grav: 100, add: true }); } // 물보라
       world.screenFlash = Math.max(world.screenFlash || 0, 0.15); world.flashColor = '160,210,255'; }
-    if (this.t > 2.4) this.alive = false; }
-  render(ctx) { const T = this.T, k = Math.min(1, this.t / 0.35), fade = Math.max(0, Math.min(1, (2.4 - this.t) / 0.8)), H = 26 * k;
-    ctx.save(); ctx.translate(this.x, this.y); ctx.rotate(this.ang); ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = 0.18 * fade; ctx.fillStyle = '#e8f8ff'; ctx.fillRect(0, -T.half, T.length, T.half * 2); // 드러난 바닥 길
-    for (const s of [-1, 1]) { const y0 = s * T.half; // 양쪽 물벽: 위로 솟은 파도 + 일렁이는 물마루
-      ctx.globalAlpha = 0.55 * fade; ctx.fillStyle = '#3a7ac8'; ctx.fillRect(0, s < 0 ? y0 - H : y0, T.length, H);
-      ctx.globalAlpha = 0.8 * fade; ctx.strokeStyle = '#bfe8ff'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let x = 0; x <= T.length; x += 6) { const yy = y0 + (s < 0 ? -H : H) * (0.85 + 0.15 * Math.sin(x * 0.2 + this.t * 8)); x ? ctx.lineTo(x, yy) : ctx.moveTo(x, yy); } ctx.stroke();
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, y0); ctx.lineTo(T.length, y0); ctx.stroke(); }
-    ctx.restore(); ctx.lineWidth = 1; ctx.globalAlpha = 1; }
+    if (!this.closed && this.t >= 1.9) { this.closed = true; // 갈라졌던 바다가 다시 덮침: 길 한가운데를 따라 물보라
+      for (let i = 0; i < 50; i++) { const a = Math.random() * T.length; world.effects.part(this.x + ux * a, this.y + uy * a, randInt(-40, 40), -40 - Math.random() * 70, { color: Math.random() < 0.5 ? '#bfe8ff' : '#ffffff', life: 0.8, size: 2.5, size2: 0, drag: 1.5, grav: 180, add: true }); }
+      if (world.addShake) world.addShake(0.25, 4); }
+    if (this.t > 0.35 && this.t < 1.9 && Math.random() < 0.9) { const a = Math.random() * T.length, sd = Math.random() < 0.5 ? -1 : 1; world.effects.part(this.x + ux * a - uy * sd * T.half, this.y + uy * a + ux * sd * T.half - 30, randInt(-10, 10), -20 - Math.random() * 20, { color: '#e0f4ff', life: 0.5, size: 1.5, size2: 0, drag: 1, grav: 80, add: true }); } // 물벽 위로 튀는 물방울
+    if (this.t > 2.5) this.alive = false; }
+  wallH(i, n) { const T = this.T, t = this.t, rise = Math.min(1, Math.max(0, (t - 0.12 - i / n * 0.25) / 0.22)), fall = this.t > 1.9 ? Math.max(0, 1 - (this.t - 1.9) / 0.35) : 1; return 34 * rise * fall; } // 길을 따라 차례로 솟았다가 마지막에 무너짐
+  drawWall(ctx, sd, alpha) { const T = this.T, ux = Math.cos(this.ang), uy = Math.sin(this.ang), n = Math.ceil(T.length / 5), t = this.t;
+    for (let i = 0; i <= n; i++) { const d = i * 5, bx = this.x + ux * d - uy * sd * T.half, by = this.y + uy * d + ux * sd * T.half, H = this.wallH(i, n); if (H < 1) continue;
+      const g = ctx.createLinearGradient(0, by, 0, by - H); g.addColorStop(0, 'rgba(20,60,130,0.9)'); g.addColorStop(0.6, 'rgba(50,120,200,0.85)'); g.addColorStop(1, 'rgba(150,210,255,0.9)'); // 물기둥: 아래는 깊은 바다색, 위로 갈수록 밝게
+      ctx.globalAlpha = alpha; ctx.fillStyle = g; ctx.fillRect(Math.round(bx) - 3, Math.round(by - H), 6, Math.round(H));
+      const wob = Math.sin(d * 0.15 + t * 7) * 2; ctx.fillStyle = '#e8f8ff'; ctx.fillRect(Math.round(bx) - 3, Math.round(by - H + wob) - 2, 6, 3); // 물마루 거품
+      if (i % 3 === 0) { ctx.fillStyle = 'rgba(200,235,255,0.6)'; ctx.fillRect(Math.round(bx) - 1, Math.round(by - H * (0.3 + 0.4 * ((i * 7 + Math.floor(t * 6)) % 5) / 5)), 1, 4); } } } // 물속을 흐르는 빛줄기
+  render(ctx) { const T = this.T, t = this.t, ux = Math.cos(this.ang), uy = Math.sin(this.ang), open = Math.min(1, Math.max(0, (t - 0.1) / 0.3)), fade = t > 1.9 ? Math.max(0, 1 - (t - 1.9) / 0.4) : 1;
+    ctx.save(); // 드러난 바닷속 길: 젖은 모래 + 물결무늬 + 조개
+    const P = (d, sd) => [this.x + ux * d - uy * sd * T.half, this.y + uy * d + ux * sd * T.half];
+    ctx.globalAlpha = 0.75 * open * fade; ctx.fillStyle = '#c8b080'; ctx.beginPath(); let q = P(0, -1); ctx.moveTo(q[0], q[1]); q = P(T.length, -1); ctx.lineTo(q[0], q[1]); q = P(T.length, 1); ctx.lineTo(q[0], q[1]); q = P(0, 1); ctx.lineTo(q[0], q[1]); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#a89060'; ctx.lineWidth = 1; for (let d = 12; d < T.length; d += 14) { const a = P(d, -0.8), b = P(d + 6, 0), c = P(d, 0.8); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(b[0], b[1], c[0], c[1]); ctx.stroke(); } // 모래 물결무늬
+    for (let i = 0; i < 6; i++) { const [sx, sy] = P(30 + i * 45, ((i * 37) % 10) / 10 * 1.4 - 0.7); ctx.fillStyle = i % 2 ? '#f0d8c8' : '#e8b8a8'; ctx.fillRect(Math.round(sx) - 1, Math.round(sy) - 1, 3, 2); ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(sx), Math.round(sy) - 1, 1, 1); } // 조개
+    if (t < 0.5) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1 - t / 0.5; ctx.fillStyle = '#e0f4ff'; ctx.fillRect(Math.round(this.x) - 2, Math.round(this.y) - 120, 4, 120); ctx.strokeStyle = '#bfe8ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(this.x, this.y, 10 + t * 60, (10 + t * 60) * 0.45, 0, 0, TAU); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; } // 지팡이로 땅을 친 빛기둥
+    const far = (ux * 1 + 0) * 0, nearSide = uy * 0 + ux >= 0 ? 1 : -1; this.near = nearSide; // 화면 아래쪽(가까운) 물벽은 캐릭터 위에 반투명으로
+    this.drawWall(ctx, -nearSide, 0.95); ctx.restore(); ctx.globalAlpha = 1; ctx.lineWidth = 1; }
+  renderTop(ctx) { ctx.save(); this.drawWall(ctx, this.near || 1, 0.55); ctx.restore(); ctx.globalAlpha = 1; }
 }
 // 병마용: 흙으로 빚은 병사 — 창병은 다가가 찌르고, 궁수는 멀리서 쏨 (땅 위를 걸음)
 class Terracotta {
