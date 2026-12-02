@@ -61,7 +61,7 @@ const DATA_TREASURES = [
   { id: 'treasure_excalibur', name: '엑스칼리버', origin: '아서왕', use: 'beam', cooldown: 70, sfx: 'excal', icon: 'excalibur',
     damage: 950, width: 28, range: 300, blast: 86, blastRatio: 0.3, stun: 1, color: '#ffe9a0', // blast: 끝 폭발 반경, blastRatio: 폭발 추가 피해 비율 · [사용자 결정] 너프하되 보구 중 가장 강한 한 방은 유지 (예전: 피해 1050 · 폭발 35% · 경직 1.5초 · 쿨 65초)
     desc: '검을 들어 빛기둥을 세운 뒤 조준 방향으로 내려꽂아 일직선에 압도적인 피해(벽 관통), 조준한 지점에서 폭발, 맞은 적은 1초 경직 — 보구 중 가장 강한 한 방' },
-  { id: 'treasure_ring_of_solomon', name: '솔로몬의 반지', origin: '솔로몬', use: 'blessing', cooldown: 68, sfx: 'solomon', icon: 'ring',
+  { id: 'treasure_ring_of_solomon', name: '솔로몬의 7번째 반지', origin: '솔로몬', use: 'blessing', cooldown: 68, sfx: 'solomon', icon: 'ring',
     duration: 12, atk: 0.6, rate: 0.45, speed: 0.3, guard: 0.4, heal: 0.3, skillHaste: 1.5, color: '#c8a0ff', // [사용자 결정] 너프 (예전: 15초 · 공격력 +90% · 공속 +70% · 이동 +35% · 피해 -60% · 체력 50% · 스킬 2배)
     desc: '12초간 공격력 +60%·공격 속도 +45%·이동 속도 +30%·받는 피해 -40%·스킬 쿨타임 1.5배 빨리 회복, 체력 30%·에너지·보호막 회복, 스킬 쿨타임 초기화' },
   // [사용자 결정] 탐험가 길드의 멀린이 주는 시련을 마치면 얻는 보구 (성역의 보구 선택지에는 나오지 않음). 수치는 Claude가 정한 값
@@ -110,6 +110,13 @@ const DATA_TREASURES = [
   { id: 'treasure_jeanne_banner', name: '잔 다르크의 깃발', origin: '잔 다르크', use: 'banner', cooldown: 60, sfx: 'solomon', icon: 'banner', questOnly: true, heroDrop: true,
     r: 100, life: 12, atk: 0.5, guard: 0.35, regen: 0.035, plantDmg: 160, color: '#ffe9a0', /* [사용자 요청] 버프: 범위 84→100·지속 9→12초·공격력 35→50%·피해 감소 25→35%·회복 2.5→3.5% + 꽂을 때 성스러운 충격파 */
     desc: '그 자리에 성스러운 깃발을 꽂아 충격파로 주변 적을 밀쳐 냄 — 12초간 깃발 둘레 안에 있으면 공격력 +50%·받는 피해 -35%·초당 체력 3.5% 회복' },
+  // [사용자 결정] 아론다이트(호수의 기사 랜슬롯) · 브라흐마스트라(아르주나가 쓴 궁극의 화살) — 심층 보스 전리품 · 수치는 [제안]
+  { id: 'treasure_arondight', name: '아론다이트', origin: '랜슬롯', use: 'lake', cooldown: 60, sfx: 'excal', icon: 'arondight', questOnly: true, heroDrop: true,
+    duration: 9, atk: 0.4, speed: 0.15, every: 0.4, waveDmg: 80, color: '#6ac8ff',
+    desc: '호수의 빛을 머금은 검을 뽑음 — 9초간 공격력 +40%·이동 속도 +15%, 공격하는 동안 푸른 검기가 계속 함께 날아감' },
+  { id: 'treasure_brahmastra', name: '브라흐마스트라', origin: '아르주나', use: 'brahma', cooldown: 70, sfx: 'excal', icon: 'brahmastra', questOnly: true, heroDrop: true,
+    charge: 0.8, reach: 440, width: 20, lineDmg: 700, blastR: 96, blast: 640, color: '#ffb84a',
+    desc: '잠시 힘을 모아 궁극의 화살을 쏨 — 조준 방향 일직선의 적을 모두 꿰뚫고, 화살이 닿은 끝에서 거대한 폭발' },
   { id: 'treasure_golden_fleece', name: '황금 양털', origin: '이아손', use: 'fleece', cooldown: 70, sfx: 'solomon', icon: 'fleece', questOnly: true, heroDrop: true,
     heal: 0.5, guardDur: 20, endureHp: 0.3, endureMax: 2, color: '#ffd870',
     desc: '체력 50% 회복, 그 뒤 20초 안에 쓰러질 피해를 받으면 체력 30%로 버팀 (버티기는 한 판에 2번까지)' },

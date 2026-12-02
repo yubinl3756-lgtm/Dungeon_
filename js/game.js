@@ -1899,6 +1899,11 @@ class Game {
       this.zones = this.zones.filter((z) => !(z instanceof JeanneBanner && z.owner === p)); this.zones.push(new JeanneBanner(p, T));
       this.explodeAt(p.x, p.y, T.r * 0.7, { color: '#fff4c0', hurtEnemies: true, src: { damage: T.plantDmg * this.scale.hp, mods: p.mods, knockback: 14, treasure: true } }); /* 꽂는 순간 성스러운 충격파 */
       this.effects.skyBeam(p.x, p.y, '#fff4c0', 0, 10); this.effects.ring(p.x, p.y, T.r, '#ffe9a0'); this.effects.ring(p.x, p.y, T.r * 0.6, '#ffffff'); this.effects.rays(p.x, p.y, '#ffe9a0', 14, 90, 0.6); this.screenFlash = 0.15; this.flashColor = '255,240,200'; this.addShake(0.2, 4);
+    } else if (T.use === 'lake') { // 아론다이트: 호수의 검 상태 (공격력·이동 속도 + 공격할 때 푸른 검기)
+      p.lakeT = T.duration; p.lakeAtk = T.atk; p.lakeSpeed = T.speed; this.zones = this.zones.filter((z) => !(z instanceof ArondightAura && z.owner === p)); this.zones.push(new ArondightAura(p, T));
+      this.effects.ring(p.x, p.y, 34, '#6ac8ff'); this.effects.ring(p.x, p.y, 20, '#ffffff'); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; this.effects.part(p.x + Math.cos(a) * 30, p.y + Math.sin(a) * 20, -Math.cos(a) * 30, -20, { color: '#9ad8ff', life: 0.6, size: 2, size2: 0, drag: 2, add: true }); }
+    } else if (T.use === 'brahma') { // 브라흐마스트라: 모았다가 일직선 관통 → 끝에서 거대 폭발
+      const mw = this.mouseWorld(); this.zones.push(new BrahmastraShot(p, Math.atan2(mw.y - p.y, mw.x - p.x), T));
     } else if (T.use === 'orion') { // 오리온의 활: 하늘로 쏜 화살 → 조준 지점에 별의 화살비 → 오리온자리 일곱 별 폭발
       const mw = this.mouseWorld(), dx = mw.x - p.x, dy = mw.y - p.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, T.range / d);
       this.zones.push(new OrionVolley(p.x + dx * k, p.y + dy * k, T, p)); this.effects.skyBeam(p.x, p.y - 6, '#cfeaff', 0, 6); this.effects.ring(p.x, p.y, 26, '#9fd8ff'); SFX.play('bow');
@@ -1912,7 +1917,7 @@ class Game {
       this.zones.push(new AvalonGarden(c.x, c.y, r, T, p));
       this.effects.skyBeam(c.x, c.y, '#ffd8ec', 0, 18); this.effects.rays(c.x, c.y, '#ffb0d8', 20, 140, 1); this.effects.ring(c.x, c.y, 80, '#ffffff');
       this.addShake(0.25, 4); this.screenFlash = 0.18; this.flashColor = '255,200,230';
-    } else if (T.use === 'blessing') { // 솔로몬의 반지: 각종 버프
+    } else if (T.use === 'blessing') { // 솔로몬의 7번째 반지: 각종 버프
       p.solomon = T.duration; p.shield = p.maxShield; p.energy = p.maxEnergy; p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * T.heal)); p.skillCooldown = 0; this.effects.heal(p.x, p.y);
       this.effects.solomonSeal(p.x, p.y); this.effects.ring(p.x, p.y, 40, '#ffd84a'); this.effects.ring(p.x, p.y, 70, '#c8a0ff'); this.effects.solomonSeal(p.x, p.y, 1.8); this.addShake(0.2, 3);
       this.screenFlash = 0.12; this.flashColor = '210,180,255';

@@ -1683,6 +1683,39 @@ class JeanneBanner {
     ctx.fillStyle = '#ffd84a'; ctx.fillRect(x + 8, y - 29 + Math.round(w), 2, 6); ctx.fillRect(x + 6, y - 27 + Math.round(w), 6, 2); // 금빛 십자 (백합 대신 간단히)
     ctx.restore(); }
 }
+// 아론다이트: 호수의 검 상태 — 주인 발밑 물결 고리, 공격(마우스) 중이면 every초마다 조준 방향으로 푸른 검기
+class ArondightAura {
+  constructor(owner, T) { this.owner = owner; this.T = T; this.x = owner.x; this.y = owner.y; this.t = 0; this.next = 0; this.alive = true; }
+  update(dt, world) { const p = this.owner, T = this.T; this.t += dt; this.next -= dt; this.x = p.x; this.y = p.y; if (this.t >= T.duration || p.state === 'DEAD' || !(p.lakeT > 0)) { this.alive = false; return; }
+    const attacking = p === world.player && world.input && world.input.mouse.down;
+    if (attacking && this.next <= 0) { this.next = T.every; const a = Math.atan2(p.aim.y, p.aim.x);
+      world.projectiles.push(new Projectile({ x: p.x, y: p.y, dx: Math.cos(a), dy: Math.sin(a), speed: 300, range: 180, damage: T.waveDmg * world.scale.hp, pierce: 99, knockback: 3, mods: p.mods, color: '#6ac8ff', size: 3, wave: true, treasure: true, owner: p })); }
+    if (Math.random() < 0.4) world.effects.part(p.x + randInt(-8, 8), p.y + 4, 0, -16, { color: '#9ad8ff', life: 0.5, size: 1.5, size2: 0, drag: 1, add: true }); }
+  render(ctx) { const k = Math.min(1, this.t / 0.2, (this.T.duration - this.t) / 0.4); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(Math.round(this.x), Math.round(this.y) + 5); ctx.scale(1, 0.4);
+    for (let i = 0; i < 3; i++) { const u = (this.t * 0.8 + i / 3) % 1; ctx.globalAlpha = (1 - u) * 0.7 * k; ctx.strokeStyle = i ? '#6ac8ff' : '#e0f4ff'; ctx.beginPath(); ctx.arc(0, 0, 8 + u * 22, 0, TAU); ctx.stroke(); } // 호수의 물결
+    ctx.restore(); ctx.globalAlpha = 1; }
+}
+// 브라흐마스트라: 주인에게 빛이 모임(charge) → 일직선으로 궁극의 화살 (관통 피해) → 끝에서 거대 폭발
+class BrahmastraShot {
+  constructor(owner, ang, T) { this.owner = owner; this.ang = ang; this.T = T; this.t = 0; this.alive = true; this.fired = false; this.x = owner.x; this.y = owner.y; owner.castLock = T.charge; }
+  update(dt, world) { const p = this.owner, T = this.T; this.t += dt; if (p.state === 'DEAD') { this.alive = false; return; }
+    if (!this.fired) { this.x = p.x; this.y = p.y; const a = Math.atan2(p.aim.y, p.aim.x); if (p === world.player) this.ang = a; // 모으는 동안 조준 따라감
+      for (let i = 0; i < 3; i++) { const q = Math.random() * TAU, d = 40 + Math.random() * 30; world.effects.part(p.x + Math.cos(q) * d, p.y + Math.sin(q) * d * 0.7, -Math.cos(q) * d * 2.2, -Math.sin(q) * d * 1.6, { color: Math.random() < 0.5 ? '#ffd84a' : '#ff8a3a', life: 0.4, size: 2, size2: 0, drag: 0.5, add: true }); } }
+    if (!this.fired && this.t >= T.charge) { this.fired = true; this.fx = this.t; const ux = Math.cos(this.ang), uy = Math.sin(this.ang);
+      let L = T.reach; for (let d = 8; d < T.reach; d += 6) if (world.map.isSolidAt(p.x + ux * d, p.y + uy * d)) { L = d; break; } /* 벽에 닿으면 거기서 폭발 */ this.L = L; this.sx = p.x; this.sy = p.y - 4;
+      for (const e of world.enemies) { if (!e.targetable) continue; const ex = e.x - p.x, ey = e.y - p.y, along = ex * ux + ey * uy, side = Math.abs(ex * uy - ey * ux);
+        if (along > 0 && along < L + 8 && side < T.width + e.radius) world.damageEnemy(e, { damage: T.lineDmg * world.scale.hp, mods: p.mods, knockback: 8, treasure: true }, ux, uy); }
+      const bx = p.x + ux * L, by = p.y + uy * L; world.explodeAt(bx, by, T.blastR, { color: '#ffb84a', hurtEnemies: true, src: { damage: T.blast * world.scale.hp, mods: p.mods, knockback: 14, treasure: true } });
+      world.effects.explosion(bx, by, T.blastR, '#ffd84a'); world.effects.ring(bx, by, T.blastR * 1.2, '#ffffff'); world.effects.rays(bx, by, '#ffb84a', 22, T.blastR + 40, 0.9); world.effects.skyBeam(bx, by, '#ffffff', 0, 18);
+      world.screenFlash = Math.max(world.screenFlash || 0, 0.45); world.flashColor = '255,210,140'; if (world.addShake) world.addShake(0.5, 8); SFX.play('excal', 0.3); }
+    if (this.fired && this.t > this.fx + 0.5) this.alive = false; }
+  render(ctx) { const T = this.T; ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    if (!this.fired) { const k = Math.min(1, this.t / T.charge); ctx.globalAlpha = 0.5 * k; ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(this.x, this.y - 4, 30 * (1 - k) + 8, 0, TAU); ctx.stroke();
+      ctx.globalAlpha = 0.35 * k; ctx.lineWidth = 1; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(this.x, this.y - 4); ctx.lineTo(this.x + Math.cos(this.ang) * T.reach, this.y - 4 + Math.sin(this.ang) * T.reach); ctx.stroke(); ctx.setLineDash([]); } // 조준선
+    else { const u = (this.t - this.fx) / 0.5, ex = this.sx + Math.cos(this.ang) * this.L, ey = this.sy + Math.sin(this.ang) * this.L;
+      for (const [w, c, a] of [[10, '#ff8a3a', 0.5], [5, '#ffd84a', 0.8], [2, '#ffffff', 1]]) { ctx.globalAlpha = a * (1 - u); ctx.strokeStyle = c; ctx.lineWidth = w * (1 - u * 0.5); ctx.beginPath(); ctx.moveTo(this.sx, this.sy); ctx.lineTo(ex, ey); ctx.stroke(); } }
+    ctx.restore(); ctx.lineWidth = 1; ctx.globalAlpha = 1; }
+}
 class GaeBolgThrow {
   constructor(owner, tgt, T, aim) {
     this.owner = owner; this.tgt = tgt; this.T = T; this.x = owner.x; this.y = owner.y - 6; this.alive = true; this.t = 0; this.trail = [];
