@@ -274,7 +274,7 @@ class HUD {
   }
   overlay(ctx, game) {
     const o = game.overlay;
-    ctx.fillStyle = o.type === 'story' || o.type === 'treasure_pick' ? '#06050a' : o.type === 'codex' || o.type === 'armory' || o.type === 'treasures' || o.type === 'joblevel' || o.type === 'hero_info' || o.type === 'skins' || o.type === 'travel' || o.type === 'deep_saves' || o.type === 'explorer_talk' || o.type === 'archive' || o.type === 'guild' || o.type === 'hunt' || o.type === 'trade' || o.type === 'gamble' || o.type === 'trial_confirm' || o.type === 'trial_weapons' || o.type === 'admin' || o.type === 'details' || o.type === 'quests' || o.type === 'multi' || o.type === 'rank' ? 'rgba(8,6,14,0.99)' : 'rgba(0,0,0,0.78)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); // 뒤 화면 글씨가 비쳐 겹쳐 보이지 않게
+    ctx.fillStyle = o.type === 'story' || o.type === 'treasure_pick' ? '#06050a' : o.type === 'codex' || o.type === 'armory' || o.type === 'treasures' || o.type === 'joblevel' || o.type === 'hero_info' || o.type === 'skins' || o.type === 'travel' || o.type === 'deep_saves' || o.type === 'explorer_talk' || o.type === 'wayland' || o.type === 'archive' || o.type === 'guild' || o.type === 'hunt' || o.type === 'trade' || o.type === 'gamble' || o.type === 'trial_confirm' || o.type === 'trial_weapons' || o.type === 'admin' || o.type === 'details' || o.type === 'quests' || o.type === 'multi' || o.type === 'rank' ? 'rgba(8,6,14,0.99)' : 'rgba(0,0,0,0.78)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); // 뒤 화면 글씨가 비쳐 겹쳐 보이지 않게
     if (o.type === 'pause') { drawPauseMenu(ctx, game); // Esc 메뉴 (js/ui/pause_menu.js)
     } else if (o.type === 'keys') { /* 조작키 설정 */
       hudText(ctx, '조작키 설정', VIEW_W / 2, 20, '#fff', 'center', 14);
@@ -300,6 +300,16 @@ class HUD {
         hudText(ctx, townS ? `${i + 1}. 심층 ${S.depth} 개척자의 마을부터` : `${i + 1}. 심층 ${S.depth + 1}부터 — 심층 ${S.depth} 세이브`, r.x + 10, r.y + 5, townS ? '#ffd080' : col, 'left', 9);
         hudText(ctx, `${H ? H.name : ''}${ln ? ' · ' + ln.name : ''} · 무기 ${(S.p.weapons || []).length}개 · 축복 ${(S.p.buffs || []).length}개 · 골드 ${S.gold || 0}`, r.x + 10, r.y + 18, '#aaa', 'left', 7); });
       hudText(ctx, '번호 키 / 클릭: 선택   ·   Esc: 닫기', VIEW_W / 2, VIEW_H - 14, '#888', 'center', 7);
+    } else if (o.type === 'wayland') { /* 대장장이 웨일랜드: 검 보구 6종 */
+      const m = game.input.mouse, own = game.save.treasures || [];
+      hudText(ctx, '대장장이 웨일랜드', VIEW_W / 2, 26, '#ff9a4a', 'center', 14);
+      hudText(ctx, '「검의 주인이 걸었던 길을 걸어라. 그러면 그 검을 찾아 주지.」', VIEW_W / 2, 46, '#e8d0b0', 'center', 8);
+      WAYLAND_SWORDS.forEach((id, i) => { const T = DATA_TREASURES.find((t) => t.id === id); if (!T) return; const r = HUD.talkRect(i), hov = m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h, has = own.includes(id), Q = WAYLAND_QUESTS[id];
+        ctx.fillStyle = has ? 'rgba(159,232,159,0.12)' : hov ? 'rgba(255,154,74,0.18)' : 'rgba(255,255,255,0.06)'; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.strokeStyle = has ? '#9fe89f' : '#ff9a4a'; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
+        drawTreasureIcon(ctx, T, r.x + 14, r.y + r.h / 2, 1); hudText(ctx, `${i + 1}. ${T.name}`, r.x + 28, r.y + 4, has ? '#c8f0c8' : '#ffe9a0', 'left', 9); hudText(ctx, T.origin, r.x + 28, r.y + 15, '#a898c0', 'left', 6);
+        hudText(ctx, has ? '보유' : Q ? (Q.short || '전승 퀘스트') : '전승 퀘스트 준비 중', r.x + r.w - 8, r.y + 9, has ? '#9fe89f' : Q ? '#ffd8a0' : '#888', 'right', 7); });
+      if (o.msg && o.msg.t > 0) hudText(ctx, o.msg.text, VIEW_W / 2, VIEW_H - 30, o.msg.color, 'center', 8, VIEW_W - 30);
+      hudText(ctx, '번호 키 / 클릭: 검의 내력 듣기   ·   Esc: 닫기', VIEW_W / 2, VIEW_H - 14, '#888', 'center', 7);
     } else if (o.type === 'explorer_talk') { /* 최초의 탐험가에게 묻기 */
       const m = game.input.mouse, items = game.explorerTalkList();
       hudText(ctx, '최초의 탐험가', VIEW_W / 2, 30, '#e0b058', 'center', 14);

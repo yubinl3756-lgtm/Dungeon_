@@ -58,7 +58,7 @@ const DATA_TREASURES = [
   { id: 'treasure_gate_of_babylon', name: '우루크의 금쇄', origin: '길가메시', use: 'chains', cooldown: 60, sfx: 'gate', icon: 'gate', noFirstPick: true, /* 무명의 문지기 보상(첫 보구 고르기)에서 빠짐 → 바빌로니아(지구라트 4-4 길가메시) 보상 */
     radius: 92, range: 200, duration: 6, damage: 280, weak: 1.7, color: '#ffd84a',
     desc: '전방의 아주 넓은 원형 범위에 황금 사슬을 소환해 적을 6초간 묶고 큰 피해, 묶인 적은 받는 피해 +70% (행동 방해 면역인 적도 절반 시간)' },
-  { id: 'treasure_excalibur', name: '엑스칼리버', origin: '아서왕', use: 'beam', cooldown: 70, sfx: 'excal', icon: 'excalibur',
+  { id: 'treasure_excalibur', swordQuest: true, noFirstPick: true, /* [사용자 결정] 문지기 보상에서 빠지고 대장장이 웨일랜드의 전승 퀘스트로 */ name: '엑스칼리버', origin: '아서왕', use: 'beam', cooldown: 70, sfx: 'excal', icon: 'excalibur',
     damage: 950, width: 28, range: 300, blast: 86, blastRatio: 0.3, stun: 1, color: '#ffe9a0', // blast: 끝 폭발 반경, blastRatio: 폭발 추가 피해 비율 · [사용자 결정] 너프하되 보구 중 가장 강한 한 방은 유지 (예전: 피해 1050 · 폭발 35% · 경직 1.5초 · 쿨 65초)
     desc: '검을 들어 빛기둥을 세운 뒤 조준 방향으로 내려꽂아 일직선에 압도적인 피해(벽 관통), 조준한 지점에서 폭발, 맞은 적은 1초 경직 — 보구 중 가장 강한 한 방' },
   { id: 'treasure_ring_of_solomon', name: '솔로몬의 7번째 반지', origin: '솔로몬', use: 'blessing', cooldown: 68, sfx: 'solomon', icon: 'ring',
@@ -85,7 +85,7 @@ const DATA_TREASURES = [
     duration: 4, reach: 10, damage: 45, mult: 2, color: '#ffc850', // reach: 몸 바깥으로 탄을 받아 내는 거리, 반사 피해 = damage + 탄 피해 × mult
     desc: '4초간 방패를 둘러 어떤 피해도 받지 않고, 몸에 닿는 적 탄을 쏜 쪽으로 그대로 되돌려 보냄 (되돌린 탄은 적에게 큰 피해)' },
   // [사용자 결정] 오리온(거인 사냥꾼)의 활: 별의 화살비 · 심층 보스 전리품 (heroDrop) — 수치·쿨타임은 Claude가 정한 [제안]
-  { id: 'treasure_orion_bow', name: '오리온의 활', origin: '오리온', use: 'orion', cooldown: 62, sfx: 'excal', icon: 'orion', questOnly: true, heroDrop: true,
+  { id: 'treasure_orion_bow', name: '오리온의 활', origin: '오리온', use: 'orion', cooldown: 62, sfx: 'excal', icon: 'orion', questOnly: true, heroDrop: true, firstPick: true, /* [사용자 결정] 문지기 보상에도 (엑스칼리버 자리) */
     range: 260, radius: 100, duration: 3, every: 0.07, arrowDmg: 32, arrowR: 16, starDmg: 120, starR: 30, color: '#9fd8ff',
     desc: '하늘로 활을 쏘아 조준한 곳의 넓은 범위에 3초간 별빛 화살을 쏟아붓고, 마지막에 오리온자리 일곱 별이 떠올라 한꺼번에 터짐' },
   // [사용자 결정] 인간 영웅~반신의 보구 5종 (신의 무기는 넣지 않음) · 모두 심층 보스 전리품 — 수치·쿨타임은 Claude가 정한 [제안]
@@ -95,23 +95,23 @@ const DATA_TREASURES = [
   { id: 'treasure_ariadne_thread', name: '아리아드네의 실', origin: '테세우스', use: 'thread', cooldown: 40, sfx: 'solomon', icon: 'thread', questOnly: true, heroDrop: true,
     keep: 20, heal: 0.15, inv: 1, color: '#ff6a7a',
     desc: '처음 쓰면 그 자리에 실을 묶어 둠 — 20초 안에 다시 쓰면 실을 따라 그 자리로 되돌아가며 체력 15% 회복·1초 무적 (위기 탈출)' },
-  { id: 'treasure_durandal', name: '뒤랑달', origin: '롤랑', use: 'durandal', cooldown: 56, sfx: 'excal', icon: 'durandal', questOnly: true, heroDrop: true,
+  { id: 'treasure_durandal', name: '뒤랑달', origin: '롤랑', use: 'durandal', cooldown: 56, sfx: 'excal', icon: 'durandal', questOnly: true, swordQuest: true, /* [사용자 결정] 심층 드롭 없음 — 웨일랜드의 전승 퀘스트로만 */
     range: 130, lineDmg: 220, impact: 560, impactR: 66, color: '#e8f0ff',
     desc: '부러지지 않는 성검으로 조준한 곳을 내려쳐 바위를 가르듯 땅을 쪼갬 — 갈라진 길 위의 적과 내려친 자리 주변에 큰 피해' },
-  { id: 'treasure_balmung', name: '발뭉', origin: '지크프리트', use: 'balmung', cooldown: 60, sfx: 'excal', icon: 'balmung', questOnly: true, heroDrop: true,
+  { id: 'treasure_balmung', name: '발뭉', origin: '지크프리트', use: 'balmung', cooldown: 60, sfx: 'excal', icon: 'balmung', questOnly: true, swordQuest: true, /* [사용자 결정] 심층 드롭 없음 — 웨일랜드의 전승 퀘스트로만 */
     damage: 380, width: 34, speed: 340, reach: 280, dragon: 2.5, color: '#ffc860',
     desc: '용을 벤 검을 휘둘러 커다란 황혼빛 검기를 날림 — 길 위의 적을 모두 베고, 보스·거대한 적에게는 피해 ×2.5' },
   { id: 'treasure_green_dragon', name: '청룡언월도', origin: '관우', use: 'guandao', cooldown: 54, sfx: 'excal', icon: 'guandao', questOnly: true, heroDrop: true,
     damage: 620, reach: 120, arc: 2.6, color: '#5ae8a0',
     desc: '청룡이 서린 언월도로 앞쪽 아주 넓은 부채꼴을 단번에 베어 큰 피해를 주고 멀리 밀쳐 냄' },
-  { id: 'treasure_twin_dragon', name: '쌍룡검', origin: '이순신', use: 'twindragon', cooldown: 55, sfx: 'excal', icon: 'twindragon', questOnly: true, heroDrop: true,
+  { id: 'treasure_twin_dragon', name: '쌍룡검', origin: '이순신', use: 'twindragon', cooldown: 55, sfx: 'excal', icon: 'twindragon', questOnly: true, swordQuest: true, /* [사용자 결정] 심층 드롭 없음 — 웨일랜드의 전승 퀘스트로만 */
     hits: 6, every: 0.11, reach: 72, arc: 1.7, damage: 105, waveDmg: 240, color: '#7ac8ff',
     desc: '두 자루의 검으로 좌우를 번갈아 여섯 번 베고, 마지막에 두 줄기 물결 검기를 날림' },
   { id: 'treasure_jeanne_banner', name: '잔 다르크의 깃발', origin: '잔 다르크', use: 'banner', cooldown: 60, sfx: 'solomon', icon: 'banner', questOnly: true, heroDrop: true,
     r: 100, life: 12, atk: 0.5, guard: 0.35, regen: 0.035, plantDmg: 160, color: '#ffe9a0', /* [사용자 요청] 버프: 범위 84→100·지속 9→12초·공격력 35→50%·피해 감소 25→35%·회복 2.5→3.5% + 꽂을 때 성스러운 충격파 */
     desc: '그 자리에 성스러운 깃발을 꽂아 충격파로 주변 적을 밀쳐 냄 — 12초간 깃발 둘레 안에 있으면 공격력 +50%·받는 피해 -35%·초당 체력 3.5% 회복' },
   // [사용자 결정] 아론다이트(호수의 기사 랜슬롯) · 브라흐마스트라(아르주나가 쓴 궁극의 화살) — 심층 보스 전리품 · 수치는 [제안]
-  { id: 'treasure_arondight', name: '아론다이트', origin: '랜슬롯', use: 'lake', cooldown: 60, sfx: 'excal', icon: 'arondight', questOnly: true, heroDrop: true,
+  { id: 'treasure_arondight', name: '아론다이트', origin: '랜슬롯', use: 'lake', cooldown: 60, sfx: 'excal', icon: 'arondight', questOnly: true, swordQuest: true, /* [사용자 결정] 심층 드롭 없음 — 웨일랜드의 전승 퀘스트로만 */
     duration: 9, atk: 0.4, speed: 0.15, every: 0.4, waveDmg: 80, color: '#6ac8ff',
     desc: '호수의 빛을 머금은 검을 뽑음 — 9초간 공격력 +40%·이동 속도 +15%, 공격하는 동안 푸른 검기가 계속 함께 날아감' },
   { id: 'treasure_brahmastra', name: '브라흐마스트라', origin: '아르주나', use: 'brahma', cooldown: 70, sfx: 'excal', icon: 'brahmastra', questOnly: true, heroDrop: true,
@@ -125,7 +125,7 @@ const DATA_TREASURES = [
   { id: 'treasure_longinus', name: '롱기누스의 창', origin: '롱기누스', use: 'longinus', cooldown: 62, sfx: 'excal', icon: 'longinus', questOnly: true, heroDrop: true,
     damage: 480, speed: 560, reach: 380, width: 12, weak: 1.4, weakDur: 6, color: '#fff4c0',
     desc: '성창을 던져 일직선의 적을 모두 꿰뚫음 — 심층 보스의 보구 피해 감소도 무시하고, 꿰뚫린 적에게 성흔을 남겨 6초간 받는 피해 +40%' },
-  { id: 'treasure_muramasa', name: '무라마사', origin: '센고 무라마사', use: 'muramasa', cooldown: 58, sfx: 'excal', icon: 'muramasa', questOnly: true, heroDrop: true,
+  { id: 'treasure_muramasa', name: '무라마사', origin: '센고 무라마사', use: 'muramasa', cooldown: 58, sfx: 'excal', icon: 'muramasa', questOnly: true, swordQuest: true, /* [사용자 결정] 심층 드롭 없음 — 웨일랜드의 전승 퀘스트로만 */
     cost: 0.2, duration: 10, atk: 0.8, crit: 0.15, slashDmg: 320, slashR: 64, color: '#ff3a4a',
     desc: '저주받은 요도를 뽑는 순간 주위를 벰 — 지금 체력의 20%를 대가로 10초간 공격력 +80%·치명타 확률 +15%' },
   { id: 'treasure_terracotta', name: '병마용', origin: '진시황', use: 'terracotta', cooldown: 66, sfx: 'solomon', icon: 'terracotta', questOnly: true, heroDrop: true,
@@ -904,4 +904,12 @@ function merlinGateToDeep(M, save) {
 }
 const MERLIN_CHATTER = ['「꽃은 금방 시든다. 그래서 아름답지.」', '「탑 위에서 보면, 이 던전도 꽤 볼만하다네.」', '「왕은 잘 지내려나… 아니, 혼잣말일세.」'];
 // 성역에서 고르는 첫 보구 목록: 시련 보상(questOnly)·심층 보스 전리품(heroDrop)은 제외
+// [사용자 결정] 대장장이 웨일랜드(로비): 검 보구 6종은 그의 전승 퀘스트로만 얻음 — 퀘스트 내용은 사용자가 정할 예정 (그전까지 '준비 중')
+const WAYLAND_SWORDS = ['treasure_excalibur', 'treasure_durandal', 'treasure_balmung', 'treasure_twin_dragon', 'treasure_arondight', 'treasure_muramasa'];
+const WAYLAND_QUESTS = {}; // 예: { treasure_durandal: { desc: '…', done: (sv) => … } } — [사용자 결정 대기]
+const WAYLAND_MEET_LINES = [ // [임시] 첫 만남 — 사용자가 대사를 정하면 바꿈
+  '불꽃이 튀는 화덕 앞에서, 팔뚝이 굵은 대장장이가 망치를 내려놓는다.',
+  '「…나는 웨일랜드. 이름난 검이라면 어느 것이든 그 내력을 안다.」',
+  '「검은 주인을 고른다. 그 검의 주인이 걸었던 길을 걸어 보아라 — 그러면 내가 그 검을 찾아 주지.」'
+];
 function treasurePickList() { return DATA_TREASURES.filter((t) => t.firstPick || (!t.questOnly && !t.heroDrop && !t.noFirstPick)); } // [사용자 결정] 문지기 보상: 우루크의 금쇄 빼고 아킬레우스의 방패

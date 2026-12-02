@@ -867,6 +867,7 @@ class Game {
     tbl(20, 31, [[-22, 'f'], [22, 'dealer']], { gamble: true });
     tbl(10, 34, [[-22, 'b'], [22, 'a']], { line: GUILD_CHATTER[2] });
     { const t = new MerlinTable(24 * TILE, 34 * TILE + 8); this.props.push(t); } // 오른쪽 구석: 후드를 쓴 마법사
+    this.props.push(new WaylandForge(16.5 * TILE, 33.5 * TILE)); // [사용자 결정] 아래 가운데: 대장장이 웨일랜드 (검 보구 전승 퀘스트)
     this.props.push(new StoryShelf(3 * TILE + 8, 30 * TILE)); // 왼쪽 벽: 이야기 기록 책장
     this.guild(); // 오늘의 퀘스트·의뢰·진열 준비
     const pc = this.map.tileCenter(17, 18);
@@ -1599,6 +1600,13 @@ class Game {
     } else if (o.type === 'touch_layout') { updateTouchLayout(this, input); // 모바일 조작 버튼 위치·크기·투명도
     } else if (o.type === 'touch_guide') { // 모바일 조작 안내: 아무 곳이나 터치하면 닫힘
       if (input.wasPressed('Mouse0') || input.wasPressed('Escape') || input.wasPressed('Enter')) { this.overlay = null; this.input.mouse.down = false; }
+      return;
+    } else if (o.type === 'wayland') { // 대장장이 웨일랜드: 검 보구 6종 전승 퀘스트
+      if (o.msg) o.msg.t -= STEP; if (input.wasPressed('Escape') || input.wasPressed('KeyE')) { this.overlay = null; return; }
+      let ch = -1; WAYLAND_SWORDS.forEach((_, i) => { if (input.wasPressed('Digit' + (i + 1))) ch = i; });
+      if (input.wasPressed('Mouse0')) { const m = input.mouse; WAYLAND_SWORDS.forEach((_, i) => { const r = HUD.talkRect(i); if (m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h) ch = i; }); this.input.mouse.down = false; }
+      if (ch >= 0) { const id = WAYLAND_SWORDS[ch], T = DATA_TREASURES.find((t) => t.id === id), Q = WAYLAND_QUESTS[id], owned = (this.save.treasures || []).includes(id);
+        o.msg = { text: owned ? `「${T.name}은(는) 이미 네 손에 있다.」` : Q ? Q.desc : `「${T.name}의 내력은… 아직 들려줄 때가 아니다.」 (전승 퀘스트 준비 중)`, color: owned ? '#9fe89f' : '#ffd8a0', t: 3 }; SFX.play('ui'); }
       return;
     } else if (o.type === 'explorer_talk') { // 최초의 탐험가에게 묻기
       if (input.wasPressed('Escape') || input.wasPressed('KeyE')) { this.overlay = null; return; }

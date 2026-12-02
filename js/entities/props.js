@@ -581,6 +581,7 @@ class LightPillar {
 
 // ── 탐험가 길드 (로비 아래쪽) ─ 제안 단계의 임시 디자인
 const GUILD_NPC_LOOK = { // 길드 사람들 외형 (기존 캐릭터 그림에 다른 옷색)
+  wayland: { id: 'npc_wayland', look: { sprite: 'berserker', body: '#5a3a28', accent: '#c87a30' } }, // 대장장이 웨일랜드
   reception: { id: 'npc_reception', look: { sprite: 'priest', body: '#3a5a8a', accent: '#ffd84a' } },
   trader: { id: 'npc_trader', look: { sprite: 'engineer', body: '#7a5a3a', accent: '#c8a050' } },
   dealer: { id: 'npc_dealer', look: { sprite: 'assassin', body: '#5a2a4a', accent: '#ffd84a' } },
@@ -756,6 +757,33 @@ class GuildTable {
 }
 
 // 오른쪽 구석의 탁자: 후드를 쓴 백발의 젊은 마법사 (멀린). 보구가 없으면 말풍선에 '…'만
+// 대장장이 웨일랜드의 대장간 (로비 길드 아래 가운데): 돌 화덕·모루·검 거치대 — 말을 걸면 검 보구 6종의 전승 퀘스트
+class WaylandForge {
+  constructor(x, y) { this.x = x; this.y = y; this.radius = 26; }
+  label() { return '[E] 대장장이 웨일랜드'; }
+  get labelColor() { return '#ff9a4a'; }
+  interact(game) { const sv = game.save; sv.wayland = sv.wayland || {};
+    if (!sv.wayland.met) { game.playCutscene(WAYLAND_MEET_LINES, { always: true, force: true, focus: { x: this.x, y: this.y - 10 }, done: () => { sv.wayland.met = true; writeSave(sv); game.overlay = { type: 'wayland', msg: null }; } }); return; }
+    game.overlay = { type: 'wayland', msg: null }; }
+  render(ctx, game) { const x = Math.round(this.x), y = Math.round(this.y), t = game ? game.time : 0, fl = 0.75 + 0.25 * Math.sin(t * 9) * Math.sin(t * 5.3);
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x - 34, y + 8, 68, 4);
+    // 돌 화덕 (왼쪽): 쌓은 돌 + 아궁이 불빛 + 굴뚝
+    ctx.fillStyle = '#3a3440'; ctx.fillRect(x - 34, y - 18, 22, 26); ctx.fillStyle = '#4e4656'; for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) ctx.fillRect(x - 33 + j * 11 + (i % 2) * 5, y - 17 + i * 6, 9, 5);
+    ctx.fillStyle = '#2a2430'; ctx.fillRect(x - 30, y - 30, 8, 12); ctx.fillStyle = '#1a1018'; ctx.fillRect(x - 30, y - 6, 14, 10);
+    ctx.fillStyle = `rgba(255,${Math.round(120 + 60 * fl)},40,1)`; ctx.fillRect(x - 29, y - 4, 12, 7); ctx.fillStyle = '#fff0a0'; ctx.fillRect(x - 26, y - 1, 6, 3);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.25 * fl; ctx.fillStyle = '#ff8a3a'; ctx.beginPath(); ctx.arc(x - 23, y, 18, 0, TAU); ctx.fill(); ctx.restore();
+    if (Math.sin(t * 3) > 0.6) { ctx.fillStyle = '#ffd84a'; ctx.fillRect(x - 26 + Math.round(Math.sin(t * 13) * 3), y - 9 - Math.round((t * 20) % 8), 1, 1); } // 튀는 불티
+    // 검 거치대 (뒤): 꽂힌 검 다섯 자루
+    ctx.fillStyle = '#5a3a20'; ctx.fillRect(x + 8, y - 22, 26, 3); ctx.fillRect(x + 8, y - 4, 26, 3);
+    for (let i = 0; i < 5; i++) { const sx = x + 11 + i * 5; ctx.fillStyle = '#c8d0e0'; ctx.fillRect(sx, y - 30, 1, 22); ctx.fillStyle = '#ffffff'; ctx.fillRect(sx, y - 30, 1, 2); ctx.fillStyle = i % 2 ? '#ffd84a' : '#a07a40'; ctx.fillRect(sx - 1, y - 9, 3, 1); }
+    // 모루 (앞)
+    ctx.fillStyle = '#2a2a32'; ctx.fillRect(x + 4, y + 1, 18, 4); ctx.fillRect(x + 9, y + 5, 8, 4); ctx.fillRect(x + 6, y + 8, 14, 2); ctx.fillStyle = '#5a5a68'; ctx.fillRect(x + 4, y + 1, 18, 1); ctx.fillRect(x + 22, y + 2, 3, 2);
+    ctx.fillStyle = '#ff9a4a'; ctx.fillRect(x + 8, y, 10, 1); // 모루 위 달군 쇠
+    npcDraw(ctx, 'wayland', x - 4, y + 2, 1, game); // 웨일랜드
+    const sw = Math.sin(t * 2.2) > 0.85; ctx.fillStyle = '#6a4a2a'; ctx.fillRect(x + 2, y - (sw ? 12 : 6), 2, 8); ctx.fillStyle = '#7a7a88'; ctx.fillRect(x, y - (sw ? 14 : 8), 6, 3); // 망치질
+    if (sw && Math.random() < 0.5) { ctx.fillStyle = '#ffd84a'; ctx.fillRect(x + 10 + randInt(-3, 3), y - 2 - randInt(0, 4), 1, 1); }
+    hudText(ctx, '대장장이 웨일랜드', x, y + 12, '#ff9a4a', 'center', 7); }
+}
 class MerlinTable {
   constructor(x, y) { this.x = x; this.y = y; this.radius = 30; this.bubble = null; }
   label(game) { const M = game.save.merlin; return M && M.revealed ? '[E] 멀린' : '[E] 후드를 쓴 마법사'; }
