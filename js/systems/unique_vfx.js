@@ -38,7 +38,7 @@ const UVFX_SPEC = {
   deathsentry: { cast: 'zone', layer: 'top', scale: 1, active: 'zone' },
   whirlwind: { cast: 'self', layer: 'top', scale: 2, alpha: 0.85 },
   whirlwind2: { cast: 'self', layer: 'top', scale: 2, alpha: 0.85, trail: 'proj' },
-  swordrain: { cast: 'self', layer: 'top', scale: 2, alpha: 0.85, trail: 'proj' }, /* 검기 폭풍: 제자리 회오리 */
+  swordrain: { cast: 'self', layer: 'top', scale: 2, alpha: 0.85, trail: 'proj' }, /* 검의 폭풍: 제자리 회오리 */
   cleave: { cast: 'line', len: 130, layer: 'floor', scale: 2, rot: -0.26, hit: 'now' },
   cleave3: { cast: 'line', len: 140, layer: 'floor', scale: 2, rot: -0.35, hit: 'now' },
   quake: { cast: 'self', layer: 'floor', scale: 4, hit: 'later' },
