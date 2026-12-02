@@ -1173,7 +1173,7 @@ const BOSS_PATTERNS = {
       return d.t >= P.duration;
     }
   },
-  // 롱고미니아드 (신령 롱고미니아드의 궁극기): 플레이어 자리로 빛의 창 → 빛의 탑이 끌어당기며 탄막 → 무너지며 대폭발 (반경 밖으로 피해야 함)
+  // 롱고미니아드 (신창 롱고미니아드의 궁극기): 플레이어 자리로 빛의 창 → 빛의 탑이 끌어당기며 탄막 → 무너지며 대폭발 (반경 밖으로 피해야 함)
   rhongo: {
     begin(e, world) {
       const r = e.room, p = world.player, x = clamp(p.x, r.x0 * TILE + 16, (r.x0 + r.w) * TILE - 16), y = clamp(p.y, r.y0 * TILE + 16, (r.y0 + r.h) * TILE - 16);

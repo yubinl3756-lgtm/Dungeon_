@@ -943,7 +943,7 @@ const DATA_ENEMIES = [
     finalPatterns: [{ type: 'vortex', name: '호박 폭풍', duration: 3.5, pull: 44, arms: 4, interval: 0.1, spin: 2.0, color: '#ffb02a' }] },
   // [사용자 결정] 멀린의 두 번째 시련 보스: 금발·초록 눈·갑옷·망토, 궁극기는 보구 롱고미니아드, 지금까지의 보스 중 가장 어려움
   //  수치·패턴은 Claude가 정한 값. 2페이즈부터 궁극기, 쿨타임 짧음 (ultFrom / ultCd)
-  { id: 'boss_rhongomyniad', name: '신령 롱고미니아드', title: '세상 끝에서 빛나는 창', sprite: 'boss_rhongo', color: '#2a4a9a', phaseColors: ['#2a4a9a', '#3a3aa8', '#5a2ab0'],
+  { id: 'boss_rhongomyniad', name: '신창 롱고미니아드', title: '세상 끝에서 빛나는 창', sprite: 'boss_rhongo', color: '#2a4a9a', phaseColors: ['#2a4a9a', '#3a3aa8', '#5a2ab0'],
     boss: true, aiType: 'boss', health: 6400, damage: 37, moveSpeed: 72, hitboxHalf: 14, knockbackResist: 1, attackCooldown: 0.45, bulletSpeed: 165,
     rewardGold: 0, ultFrom: 2, ultCd: 20, patterns: [
       { type: 'charge', dashes: 4, speed: 520, color: '#bfe6ff' },
@@ -962,7 +962,7 @@ const DATA_ENEMIES = [
   //  정오(noon): 3페이즈에 들어서면 해가 가장 높이 떠 공격력 +15% (전승: 해가 높을수록 힘이 세짐)
   // [사용자 결정] 검 전용 던전 ① 파프니르의 동굴 — 황금을 품은 독룡 파프니르 (새 보스, 전용 그림 drawFafnir · 전용 패턴은 js/systems/sword_dungeons.js) · 수치는 [제안]
   { id: 'boss_fafnir', name: '파프니르', title: '황금을 품은 독룡', sprite: 'abzuserpent', fafnir: true, color: '#2a4a2a', phaseColors: ['#2a4a2a', '#3a6a2a', '#6a8a1a'],
-    boss: true, aiType: 'boss', health: 4000, damage: 34, moveSpeed: 58, hitboxHalf: 16, /* 황금 비늘(피해 30%)을 감안해 6200 → 4000 */ knockbackResist: 1, attackCooldown: 0.55, bulletSpeed: 160,
+    boss: true, aiType: 'boss', health: 4800, damage: 39, moveSpeed: 58, hitboxHalf: 16, /* [사용자 요청] 롱고미니아드(6400·37)보다 조금 어렵게 — 같은 월드(9)에서 황금 비늘(피해 30%)·쓰러짐 창을 감안한 실효 체력 약 1.15~1.2배 */ knockbackResist: 1, attackCooldown: 0.55, bulletSpeed: 160,
     rewardGold: 0, ultFrom: 2, ultCd: 18, patterns: [
       { type: 'crawl', name: '기어가기', tele: 1.15, speed: 300, w: 18, over: 90, mult: 1.4 }, { type: 'crawl', name: '기어가기', tele: 1.15, speed: 300, w: 18, over: 90, mult: 1.4 }, /* [사용자 요청] 패러다임: 시구르드의 구덩이 */
       { type: 'venomBreath', name: '독의 숨결', tele: 0.75, duration: 1.5, arc: 1.0, len: 210, interval: 0.05, speed: 200, splashes: 5, color: '#9ae84a' },

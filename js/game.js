@@ -240,7 +240,7 @@ class Game {
     if (this.admin) { this.askTrial(M.quest >= 21 ? 'camelot9' : M.quest >= 19 ? 'camelot8' : M.quest >= 17 ? 'camelot7' : M.quest >= 15 ? 'camelot6' : M.quest >= 13 ? 'camelot5' : M.quest >= 11 ? 'camelot4' : M.quest >= 9 ? 'camelot3' : M.quest >= 7 ? 'camelot2' : M.quest >= 5 ? 'camelot' : 'rhongo'); return; } // 관리자는 시련을 마친 뒤에도 언제든 다시 도전
     npc.bubble = { text: pick(MERLIN_CHATTER), t: 3 };
   }
-  // ── 롱고미니아드의 시련: 따로 준비된 장비로 신령 롱고미니아드와 1:1 (진행 중인 탐험·보상·기록에는 영향 없음)
+  // ── 롱고미니아드의 시련: 따로 준비된 장비로 신창 롱고미니아드와 1:1 (진행 중인 탐험·보상·기록에는 영향 없음)
   //  (로드 투 카멜롯도 같은 방식: TRIALS[id]에 이름·던전·장비·대사)
   get trialDef() { return TRIALS[this.trialId] || RHONGO_TRIAL; }
   askRhongoTrial() { this.askTrial('rhongo'); }

@@ -68,7 +68,7 @@ const DATA_TREASURES = [
   { id: 'treasure_garden_of_avalon', name: '가든 오브 아발론', origin: '멀린', use: 'garden', cooldown: 58, sfx: 'solomon', icon: 'avalon', questOnly: true,
     duration: 16, atk: 0.55, guard: 0.45, regen: 7, slowK: 0.55, vuln: 0.35, color: '#ffb0d8', // [사용자 결정] 버프 (예전: 쿨 66초 · 12초 · 공격력 +35% · 피해 -30% · 초당 4 회복 · 적 피해 +20%), 멀티에서는 꽃밭 안의 동료 모두
     desc: '방 한가운데 아발론의 탑을 소환하고 16초간 방을 꽃밭으로 — 꽃밭 안의 적은 크게 느려지고 받는 피해 +35%, 꽃밭 안의 아군은 공격력 +55%·받는 피해 -45%·체력 초당 7 회복' },
-  // [사용자 결정] 아서왕의 창 롱고미니아드. 얻는 법: 멀린의 두 번째 시련 → 신령 롱고미니아드 보스전 승리 [사용자 결정]. 능력·수치는 Claude가 정한 [제안]
+  // [사용자 결정] 아서왕의 창 롱고미니아드. 얻는 법: 멀린의 두 번째 시련 → 신창 롱고미니아드 보스전 승리 [사용자 결정]. 능력·수치는 Claude가 정한 [제안]
   { id: 'treasure_rhongomyniad', name: '롱고미니아드', origin: '아서왕', use: 'spear', cooldown: 64, sfx: 'excal', icon: 'rhongo', questOnly: true,
     damage: 380, impact: 64, range: 240, radius: 100, duration: 5, tick: 0.5, tickDmg: 36, pull: 70, final: 320, color: '#bfe6ff',
     desc: '빛의 창을 조준 지점에 던져 꽂으면 5초간 거대한 빛의 탑이 솟아 주변 적을 끌어당기며 계속 피해, 마지막에 탑이 무너지며 큰 폭발' },
@@ -171,7 +171,7 @@ const MERLIN_REWARD_LINES = [
   '멀린이 지팡이를 가볍게 두드리자, 발밑에 꽃잎이 흩날린다.',
   '「가든 오브 아발론. 꽃이 지기 전에 싸움을 끝내도록.」'
 ];
-// 멀린의 두 번째 시련 → 신령 롱고미니아드와의 보스전 (대사 [임시], 흐름은 [사용자 결정])
+// 멀린의 두 번째 시련 → 신창 롱고미니아드와의 보스전 (대사 [임시], 흐름은 [사용자 결정])
 // [사용자 결정] 바빌로니아: 롱고미니아드를 쓰러뜨린 뒤 길드 잡담 탁자에서 소문 → 심층 10-4를 깨면 금빛 포탈 (던전 내부는 아직 없음) — 대사는 모두 [임시]
 const BABYLON_RUMOR_LINES = [
   '「이봐, 들었어? 요즘 이상한 소문이 돌아.」',
@@ -319,7 +319,7 @@ const MERLIN_SPEAR_LINES = [
   '「아발론의 꽃은 마음에 들었나.」',
   '「…왕에게는 검 말고도 창이 하나 있었다. 세상의 끝을 붙들어 두는 빛의 창이지.」',
   '「그 창은 내가 줄 수 있는 것이 아니다. 창이 스스로 너를 인정해야 해.」',
-  '「창에 깃든 신령에게 보내 주겠다. 준비가 되지 않았다면 나중에 와도 좋다.」'
+  '「신창 롱고미니아드에게 보내 주겠다. 준비가 되지 않았다면 나중에 와도 좋다.」'
 ];
 const RHONGO_WIN_LINES = [
   '빛의 창이 땅에 꽂힌 채, 금빛 머리의 기사가 천천히 무릎을 꿇는다.',
@@ -329,7 +329,7 @@ const RHONGO_WIN_LINES = [
 // 시련 설정 [제안]: 10필드 보스 단계의 강화 배율 + 따로 준비된 장비 (최종 진화 · 전설/영웅 무기 +3 · 체력 · 축복 4개)
 const RHONGO_TRIAL = {
   id: 'rhongo', title: '롱고미니아드의 시련', color: '#bfe6ff', intro: '롱고미니아드가 기다리고 있습니다',
-  confirm: ['창에 깃든 신령 — 신령 롱고미니아드와 1:1로 싸웁니다', '지금까지의 어떤 보스보다 강합니다. 고른 진화 단계·축복을 받고, 도감의 무기 중 2개를 골라 +3 강화해 들고 갑니다'],
+  confirm: ['신창 롱고미니아드와 1:1로 싸웁니다', '지금까지의 어떤 보스보다 강합니다. 고른 진화 단계·축복을 받고, 도감의 무기 중 2개를 골라 +3 강화해 들고 갑니다'],
   questDone: 4, treasure: 'treasure_rhongomyniad', winText: '롱고미니아드가 당신을 인정했습니다', winSub: '보구 롱고미니아드를 얻었습니다 — 로비의 보구 보관대에서 장착할 수 있습니다', winLines: () => RHONGO_WIN_LINES,
   world: 9,
   W: { name: '롱고미니아드의 시련', boss: 'boss_rhongomyniad', trial: true, sanctum: false, deep: false, waves: 0, enemies: [['enemy_ghost_001', 1]],
