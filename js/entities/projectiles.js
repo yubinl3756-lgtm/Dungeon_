@@ -832,12 +832,19 @@ class Djinn {
       world.projectiles.push(new Projectile({ x: this.x, y: this.y, dx: dx / d, dy: dy / d, speed: 260, range: 260, damage: T.boltDmg * world.scale.hp, pierce: 0, knockback: 2, mods: p.mods, color: '#c8a0ff', size: 3, treasure: true, owner: p })); }
     if (best && this.nova <= 0) { this.nova = T.novaEvery; world.explodeAt(this.x, this.y + 8, T.novaR, { color: '#c8a0ff', hurtEnemies: true, src: { damage: T.novaDmg * world.scale.hp, mods: p.mods, knockback: 6, treasure: true } }); world.effects.ring(this.x, this.y + 8, T.novaR, '#ffd84a'); }
     if (Math.random() < 0.5) world.effects.part(this.x + randInt(-3, 3), this.y + 6, randInt(-6, 6), 18, { color: Math.random() < 0.6 ? '#a070e0' : '#ffd84a', life: 0.4, size: 1.5, size2: 0, drag: 1, add: true }); } // 흘러내리는 연기 꼬리
-  render(ctx) { if (this.life < 2 && Math.floor(this.life * 10) % 2 === 0) return; const x = Math.round(this.x), y = Math.round(this.y + Math.sin(this.t * 4) * 2);
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35; ctx.fillStyle = '#a070e0'; ctx.beginPath(); ctx.arc(x, y, 9, 0, TAU); ctx.fill(); ctx.restore();
-    ctx.fillStyle = '#5a2a9a'; ctx.beginPath(); ctx.moveTo(x - 5, y - 2); ctx.quadraticCurveTo(x, y + 14, x + this.face * -4, y + 12); ctx.quadraticCurveTo(x + 5, y + 4, x + 5, y - 2); ctx.closePath(); ctx.fill(); // 연기 같은 아랫몸
-    ctx.fillStyle = '#a070e0'; ctx.beginPath(); ctx.arc(x, y - 3, 5, 0, TAU); ctx.fill(); ctx.fillStyle = '#d8b8ff'; ctx.fillRect(x - 3, y - 7, 2, 1); // 머리
-    ctx.fillStyle = '#ffd84a'; ctx.fillRect(x + (this.face > 0 ? 0 : -3), y - 4, 1, 1); ctx.fillRect(x + (this.face > 0 ? 3 : 0), y - 4, 1, 1); // 금빛 눈
-    ctx.fillRect(x - 2, y - 9, 4, 1); ctx.fillRect(x - 1, y - 10, 2, 1); ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 1, y - 9, 1, 1); } // 터번 장식
+  render(ctx) { // [사용자 요청] 새 모습: 팔짱 낀 근육질 상반신 + 소용돌이치는 연기 꼬리 + 금팔찌·금빛 눈·이마의 보석 없는 인장 (위엄 있는 마신)
+    if (this.life < 2 && Math.floor(this.life * 10) % 2 === 0) return; const x = Math.round(this.x), y = Math.round(this.y + Math.sin(this.t * 4) * 2), f = this.face, t = this.t;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.3 + 0.1 * Math.sin(t * 5); const gl = ctx.createRadialGradient(x, y - 2, 0, x, y - 2, 16); gl.addColorStop(0, '#c8a0ff'); gl.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y - 2, 16, 0, TAU); ctx.fill(); ctx.restore();
+    const R = (dx, dy, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x + dx * f - (f < 0 ? w - 1 : 0), y + dy, w, h); };
+    for (let i = 0; i < 6; i++) { const k = i / 5, sx = Math.sin(t * 3 + i * 0.9) * 3 * k, w = Math.max(1, Math.round(6 - k * 5)); ctx.fillStyle = i % 2 ? '#4a2a8a' : '#6a3ab0'; ctx.fillRect(Math.round(x - w / 2 + sx - f * k * 4), y + 4 + i * 2, w, 2); } // 소용돌이 연기 꼬리
+    R(-4, -3, 9, 7, '#7a4ac8'); R(-3, -3, 7, 3, '#9a6ae0'); R(-1, 0, 3, 1, '#5a2a9a');                                             // 넓은 가슴·복근
+    R(-6, -3, 3, 3, '#8a5ad8'); R(4, -3, 3, 3, '#8a5ad8');                                                                        // 어깨
+    R(-5, 0, 11, 2, '#9a6ae0'); R(-5, 1, 11, 1, '#6a3ab0'); R(-6, 0, 1, 2, '#ffd84a'); R(6, 0, 1, 2, '#ffd84a');                // 팔짱 낀 팔·금팔찌
+    R(-2, -9, 5, 6, '#9a6ae0'); R(-2, -9, 5, 1, '#b88af0'); R(0, -7, 1, 1, '#ffd84a'); R(2, -7, 1, 1, '#ffd84a');                // 머리·금빛 눈
+    R(-1, -5, 4, 1, '#5a2a9a'); R(0, -4, 2, 2, '#4a2a8a');                                                                        // 입·턱수염
+    R(-3, -11, 7, 2, '#ffd84a'); R(-2, -12, 5, 1, '#ffe9a0'); R(0, -13, 1, 1, '#ffffff'); R(-3, -10, 1, 1, '#c8901a');            // 금빛 관 (가운데는 인장 무늬, 보석 없음)
+    if (Math.sin(t * 7 + this.idx) > 0.92) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x + randInt(-6, 6), y - 12 + randInt(0, 6), 1, 1); } // 반짝임
+  }
 }
 // 우루크의 금쇄: 바닥에 회전하는 금빛 문양, 공중에 열린 금빛 문들에서 창이 날아가 꽂히고 사슬이 뻗어 적을 묶음
 //  범위 안의 적은 사용한 순간뿐 아니라 범위가 남아 있는 동안 계속 묶음 (막 나타나는 적·페이즈 전환 중인 보스·나중에 들어온 적 포함)
@@ -1734,6 +1741,66 @@ class BrahmastraShot {
     else { const u = (this.t - this.fx) / 0.5, ex = this.sx + Math.cos(this.ang) * this.L, ey = this.sy + Math.sin(this.ang) * this.L;
       for (const [w, c, a] of [[10, '#ff8a3a', 0.5], [5, '#ffd84a', 0.8], [2, '#ffffff', 1]]) { ctx.globalAlpha = a * (1 - u); ctx.strokeStyle = c; ctx.lineWidth = w * (1 - u * 0.5); ctx.beginPath(); ctx.moveTo(this.sx, this.sy); ctx.lineTo(ex, ey); ctx.stroke(); } }
     ctx.restore(); ctx.lineWidth = 1; ctx.globalAlpha = 1; }
+}
+// 롱기누스의 창: 빠르게 날아가는 성창 — 지나간 적을 한 번씩 꿰뚫고 성흔(받는 피해 증가), 심층 보스의 보구 피해 감소 무시 (holy)
+class LonginusSpear {
+  constructor(owner, ang, T) { this.owner = owner; this.ang = ang; this.T = T; this.ox = owner.x; this.oy = owner.y - 4; this.d = 0; this.x = this.ox; this.y = this.oy; this.alive = true; this.hit = new Set(); this.t = 0; this.done = false; }
+  update(dt, world) { const T = this.T; this.t += dt; const ux = Math.cos(this.ang), uy = Math.sin(this.ang);
+    if (!this.done) { this.d += T.speed * dt; if (this.d >= T.reach || world.map.isSolidAt(this.ox + ux * this.d, this.oy + uy * this.d)) { this.done = true; this.endT = this.t; world.effects.burst(this.ox + ux * this.d, this.oy + uy * this.d, '#fff4c0', 14); world.effects.ring(this.ox + ux * this.d, this.oy + uy * this.d, 26, '#ffffff'); } }
+    this.x = this.ox + ux * this.d; this.y = this.oy + uy * this.d;
+    for (const e of world.enemies) { if (!e.targetable || this.hit.has(e)) continue; const ex = e.x - this.ox, ey = e.y - this.oy, along = ex * ux + ey * uy, side = Math.abs(ex * uy - ey * ux);
+      if (along > 0 && along < this.d + 6 && side < T.width + e.radius) { this.hit.add(e); world.damageEnemy(e, { damage: T.damage * world.scale.hp, mods: this.owner.mods, knockback: 6, treasure: true, holy: true, mark: { mult: T.weak, dur: T.weakDur } }, ux, uy);
+        world.effects.skyBeam(e.x, e.y, '#fff4c0', 0, 4); const cx = e.x, cy = e.y - e.radius - 6; world.effects.part(cx, cy, 0, -10, { color: '#ffd84a', life: 1, size: 3, size2: 0, drag: 2, add: true }); } } // 성흔
+    if (this.done && this.t > this.endT + 0.35) this.alive = false; }
+  render(ctx) { const ux = Math.cos(this.ang), uy = Math.sin(this.ang), fade = this.done ? Math.max(0, 1 - (this.t - this.endT) / 0.35) : 1; ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.5 * fade; ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(this.ox, this.oy); ctx.lineTo(this.x, this.y); ctx.stroke(); // 빛의 궤적
+    ctx.globalAlpha = 0.9 * fade; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(this.ox, this.oy); ctx.lineTo(this.x, this.y); ctx.stroke();
+    if (!this.done) { ctx.globalAlpha = 1; ctx.strokeStyle = '#c8a050'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(this.x - ux * 22, this.y - uy * 22); ctx.lineTo(this.x, this.y); ctx.stroke(); // 창대
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(this.x + ux * 8, this.y + uy * 8); ctx.lineTo(this.x - uy * 3, this.y + ux * 3); ctx.lineTo(this.x + uy * 3, this.y - ux * 3); ctx.closePath(); ctx.fill(); } // 창날
+    ctx.restore(); ctx.lineWidth = 1; ctx.globalAlpha = 1; }
+}
+// 모세의 지팡이: 조준 방향의 길 양쪽에 물벽이 솟음 → 길 위 적을 양옆으로 휩쓸어 피해·감속 (0.35초에 한 번)
+class MosesSea {
+  constructor(owner, ang, T) { this.owner = owner; this.ang = ang; this.T = T; this.x = owner.x; this.y = owner.y; this.t = 0; this.alive = true; this.struck = false; }
+  update(dt, world) { const T = this.T, ux = Math.cos(this.ang), uy = Math.sin(this.ang); this.t += dt;
+    if (!this.struck && this.t >= 0.35) { this.struck = true;
+      for (const e of world.enemies) { if (!e.targetable) continue; const ex = e.x - this.x, ey = e.y - this.y, along = ex * ux + ey * uy, side = ex * -uy + ey * ux;
+        if (along > -10 && along < T.length && Math.abs(side) < T.half + e.radius) { const s = side >= 0 ? 1 : -1; world.damageEnemy(e, { damage: T.damage * world.scale.hp, mods: this.owner.mods, knockback: 22, treasure: true, status: { type: 'freeze', chance: 1, duration: T.slowDur, slow: 0.45 } }, -uy * s, ux * s); } }
+      for (let i = 0; i < 40; i++) { const a = Math.random() * T.length, s = (Math.random() < 0.5 ? -1 : 1) * T.half; world.effects.part(this.x + ux * a - uy * s, this.y + uy * a + ux * s, -uy * s * 1.5, ux * s * 1.5 - 30, { color: Math.random() < 0.5 ? '#bfe8ff' : '#ffffff', life: 0.7, size: 2, size2: 0, drag: 2, grav: 100, add: true }); } // 물보라
+      world.screenFlash = Math.max(world.screenFlash || 0, 0.15); world.flashColor = '160,210,255'; }
+    if (this.t > 2.4) this.alive = false; }
+  render(ctx) { const T = this.T, k = Math.min(1, this.t / 0.35), fade = Math.max(0, Math.min(1, (2.4 - this.t) / 0.8)), H = 26 * k;
+    ctx.save(); ctx.translate(this.x, this.y); ctx.rotate(this.ang); ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.18 * fade; ctx.fillStyle = '#e8f8ff'; ctx.fillRect(0, -T.half, T.length, T.half * 2); // 드러난 바닥 길
+    for (const s of [-1, 1]) { const y0 = s * T.half; // 양쪽 물벽: 위로 솟은 파도 + 일렁이는 물마루
+      ctx.globalAlpha = 0.55 * fade; ctx.fillStyle = '#3a7ac8'; ctx.fillRect(0, s < 0 ? y0 - H : y0, T.length, H);
+      ctx.globalAlpha = 0.8 * fade; ctx.strokeStyle = '#bfe8ff'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let x = 0; x <= T.length; x += 6) { const yy = y0 + (s < 0 ? -H : H) * (0.85 + 0.15 * Math.sin(x * 0.2 + this.t * 8)); x ? ctx.lineTo(x, yy) : ctx.moveTo(x, yy); } ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, y0); ctx.lineTo(T.length, y0); ctx.stroke(); }
+    ctx.restore(); ctx.lineWidth = 1; ctx.globalAlpha = 1; }
+}
+// 병마용: 흙으로 빚은 병사 — 창병은 다가가 찌르고, 궁수는 멀리서 쏨 (땅 위를 걸음)
+class Terracotta {
+  constructor(x, y, owner, T, kind) { this.x = x; this.y = y; this.owner = owner; this.T = T; this.kind = kind; this.half = 5; this.life = T.life; this.cd = 0.5 + Math.random() * 0.4; this.face = 1; this.t = 0; this.rise = 0; this.alive = true; this.atkT = 0; }
+  update(dt, world) { this.t += dt; this.life -= dt; this.cd -= dt; this.atkT = Math.max(0, this.atkT - dt); this.rise = Math.min(1, this.t / 0.5);
+    if (this.life <= 0 || this.owner.state === 'DEAD') { this.alive = false; for (let i = 0; i < 8; i++) world.effects.part(this.x, this.y, randInt(-40, 40), -randInt(10, 50), { color: '#a07850', life: 0.6, size: 2, size2: 1, drag: 2, grav: 140 }); return; }
+    if (this.rise < 1) return; let best = null, bd = this.kind === 'archer' ? 240 : 200;
+    for (const e of world.enemies) { if (!e.targetable || (e.def.dummy && world.mode !== 'lobby')) continue; const d = Math.hypot(e.x - this.x, e.y - this.y); if (d < bd) { bd = d; best = e; } }
+    const want = this.kind === 'archer' ? 110 : (best ? best.radius + 12 : 14), tx = best ? best.x : this.owner.x, ty = best ? best.y : this.owner.y + 10;
+    const dx = tx - this.x, dy = ty - this.y, d = Math.hypot(dx, dy) || 1; if (Math.abs(dx) > 1) this.face = dx > 0 ? 1 : -1;
+    if (d > want + (best ? 0 : 20)) { const v = (this.kind === 'archer' ? 70 : 95) * dt; moveAndCollide(this, dx / d * v, dy / d * v, world.map); }
+    if (best && this.cd <= 0) { const p = this.owner;
+      if (this.kind === 'spear' && d < best.radius + 18) { this.cd = 0.8; this.atkT = 0.2; world.damageEnemy(best, { damage: this.T.spearDmg * world.scale.hp, mods: p.mods, knockback: 4, treasure: true }, dx / d, dy / d); world.effects.slash(this.x, this.y - 3, Math.atan2(dy, dx), 18, 0.5, '#e8c890'); }
+      else if (this.kind === 'archer' && d < 240) { this.cd = 1.1; this.atkT = 0.2; world.projectiles.push(new Projectile({ x: this.x, y: this.y - 4, dx: dx / d, dy: dy / d, speed: 300, range: 260, damage: this.T.arrowDmg * world.scale.hp, pierce: 0, knockback: 2, mods: p.mods, color: '#e8c890', size: 2, arrow: true, treasure: true, owner: p })); } } }
+  render(ctx) { if (this.life < 2 && Math.floor(this.life * 10) % 2 === 0) return; const x = Math.round(this.x), f = this.face, sink = Math.round((1 - this.rise) * 14), y = Math.round(this.y) + sink;
+    ctx.save(); if (sink) { ctx.beginPath(); ctx.rect(x - 12, y - 30, 24, 30 - sink + 6); ctx.clip(); }
+    const R = (dx, dy, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x + dx * f - (f < 0 ? w - 1 : 0), y + dy, w, h); };
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(x - 5, y + 5, 10, 2);
+    R(-3, 1, 2, 5, '#7a5a3a'); R(1, 1, 2, 5, '#7a5a3a');                                         // 다리
+    R(-4, -6, 8, 8, '#a07850'); R(-4, -6, 8, 1, '#c09870'); for (let i = 0; i < 3; i++) R(-3, -4 + i * 2, 6, 1, '#8a6440'); // 비늘 갑옷
+    R(-3, -12, 6, 6, '#b08860'); R(-2, -10, 1, 1, '#4a3420'); R(1, -10, 1, 1, '#4a3420'); R(1, -14, 3, 2, '#8a6440');           // 머리·눈·상투
+    if (this.kind === 'spear') { const ex = this.atkT > 0 ? 4 : 0; R(4 + ex, -16, 1, 20, '#6a4a2a'); R(4 + ex, -19, 1, 3, '#c8c8b0'); } // 창
+    else { R(4, -10, 1, 10, '#6a4a2a'); R(5, -11, 1, 1, '#6a4a2a'); R(5, 0, 1, 1, '#6a4a2a'); R(3, -5, 3, 1, this.atkT > 0 ? '#e8c890' : '#8a6440'); } // 활
+    ctx.restore(); }
 }
 class GaeBolgThrow {
   constructor(owner, tgt, T, aim) {

@@ -44,12 +44,12 @@ class Player extends Entity {
   }
   get weapon() { return this.weapons[this.slot] || null; }
   get isInvulnerable() { return this.dashInvuln > 0 || this.hurtInvuln > 0 || this.whirl > 0 || this.blinkInv > 0 || this.aegisT > 0 || this.scabbardT > 0 || this.hornT > 0; }
-  get mods() { return { attackBonus: this.stats.attackBonus + (this.flagT > 0 ? this.flagAtk || 0 : 0) + (this.lakeT > 0 ? this.lakeAtk || 0 : 0) + (this.rage > 0 ? this.rageAtk : 0) + (this.overdrive > 0 ? this.odDmg : 0) + (this.sancBoost > 0 ? 0.35 : 0) + (this.solomon > 0 ? this.treasure.atk : 0) + (this.hadesT > 0 ? this.treasure.atk : 0) + (this.avalonT > 0 ? this.avalonAtk : 0) + (this.buffT > 0 ? this.buffAtk || 0 : 0) + (this.hero.lowHpBonus && this.hp <= this.maxHp * 0.5 ? this.hero.lowHpBonus : 0) + (this.jobLowHp && this.hp <= this.maxHp * (this.jobLowHpAt || 0.5) ? this.jobLowHp : 0), critChance: this.stats.critChance, critMultiplier: this.stats.critMultiplier, damageMult: (this.feastPenaltyActive ? (this.feastPenaltyFactor || 0.6) : 1) * jobDmgMult(this) }; }
+  get mods() { return { attackBonus: this.stats.attackBonus + (this.flagT > 0 ? this.flagAtk || 0 : 0) + (this.lakeT > 0 ? this.lakeAtk || 0 : 0) + (this.muraT > 0 ? this.muraAtk || 0 : 0) + (this.rage > 0 ? this.rageAtk : 0) + (this.overdrive > 0 ? this.odDmg : 0) + (this.sancBoost > 0 ? 0.35 : 0) + (this.solomon > 0 ? this.treasure.atk : 0) + (this.hadesT > 0 ? this.treasure.atk : 0) + (this.avalonT > 0 ? this.avalonAtk : 0) + (this.buffT > 0 ? this.buffAtk || 0 : 0) + (this.hero.lowHpBonus && this.hp <= this.maxHp * 0.5 ? this.hero.lowHpBonus : 0) + (this.jobLowHp && this.hp <= this.maxHp * (this.jobLowHpAt || 0.5) ? this.jobLowHp : 0), critChance: this.stats.critChance + (this.muraT > 0 ? this.muraCrit || 0 : 0), critMultiplier: this.stats.critMultiplier, damageMult: (this.feastPenaltyActive ? (this.feastPenaltyFactor || 0.6) : 1) * jobDmgMult(this) }; }
 
   update(dt, input, map, mouseWorld) {
     this.time += dt;
     if (this.state === 'DEAD') { this.deathTimer += dt; return; }
-    this.dashCooldown = Math.max(0, this.dashCooldown - dt); if (this.flagT > 0) this.flagT -= dt; if (this.lakeT > 0) this.lakeT -= dt; // 아론다이트 // 깃발 효과는 깃발 안에 있는 동안만 (zone이 계속 채움)
+    this.dashCooldown = Math.max(0, this.dashCooldown - dt); if (this.flagT > 0) this.flagT -= dt; if (this.lakeT > 0) this.lakeT -= dt; if (this.muraT > 0) this.muraT -= dt; // 아론다이트 · 무라마사 // 깃발 효과는 깃발 안에 있는 동안만 (zone이 계속 채움)
     this.skillCooldown = Math.max(0, this.skillCooldown - dt * (this.solomon > 0 && this.treasure && this.treasure.skillHaste ? this.treasure.skillHaste : 1)); // 솔로몬의 7번째 반지: 스킬 쿨타임 빨리 회복
     if (this.skillId === 'deathsentry') { /* 망자의 파수기 충전: 칸 하나에 sentryRecharge초(스킬 쿨타임 감소 비율 적용), 다 차면 멈춤 — skillCooldown은 이 충전 진행을 보여 주는 데 씀 */
       const M = BALANCE.TRAP.sentryCharges, T = BALANCE.TRAP.sentryRecharge * (this.skillBaseCd ? this.skillCdMax / this.skillBaseCd : 1); if (this.dsCharges == null) this.dsCharges = M;
@@ -190,6 +190,7 @@ class Player extends Entity {
     const frame = this.moving && this.state !== 'DASH' ? Math.floor(this.time * 8) % 2 : 0;
     if (this.buffT > 0) { const col = this.transformT > 0 && sk === 'druid_bandi' ? '#5ef4ff' : this.buffKillHeal ? '#c02a3a' : this.buffGuard >= 0.4 ? '#c8a070' : '#ffd8a0', a = 0.25 + 0.15 * Math.sin(performance.now() / 120); // 축복·변신·서약 기운
       ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.beginPath(); ctx.ellipse(Math.round(this.x), Math.round(this.y) + 6, 11, 4, 0, 0, TAU); ctx.stroke(); ctx.restore(); }
+    if (this.muraT > 0 && Math.random() < 0.6) { ctx.fillStyle = Math.random() < 0.5 ? '#ff3a4a' : '#1a0a10'; ctx.fillRect(Math.round(x) + randInt(-6, 6), Math.round(y) - randInt(0, 14), 1, 2); } // 무라마사: 붉고 검은 요기
     if (this.solomon > 0) { // 솔로몬의 7번째 반지: 보랏빛·금빛 고리
       ctx.strokeStyle = `rgba(200,160,255,${0.5 + 0.3 * Math.sin(this.time * 8)})`; ctx.beginPath(); ctx.ellipse(x, y + 6, 11, 4, 0, 0, TAU); ctx.stroke();
       ctx.strokeStyle = 'rgba(255,216,74,0.6)'; ctx.beginPath(); ctx.ellipse(x, y + 6, 8, 3, 0, this.time * 3, this.time * 3 + 2.5); ctx.stroke();

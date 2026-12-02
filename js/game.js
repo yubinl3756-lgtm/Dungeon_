@@ -1907,6 +1907,21 @@ class Game {
     } else if (T.use === 'djinn') { // 솔로몬의 3번째 반지: 정령(진) 소환
       for (let i = 0; i < T.count; i++) { const a = i / T.count * TAU - Math.PI / 2; this.allies.push(new Djinn(p.x + Math.cos(a) * 18, p.y + Math.sin(a) * 12, p, T, i)); }
       this.effects.solomonSeal(p.x, p.y); this.effects.ring(p.x, p.y, 36, '#c8a0ff'); this.effects.ring(p.x, p.y, 22, '#ffd84a'); this.screenFlash = 0.12; this.flashColor = '210,180,255';
+    } else if (T.use === 'longinus') { // 롱기누스의 창: 일직선 관통 + 성흔 (심층 보스 보구 감소 무시)
+      const mw = this.mouseWorld(); this.zones.push(new LonginusSpear(p, Math.atan2(mw.y - p.y, mw.x - p.x), T)); SFX.play('skill');
+    } else if (T.use === 'muramasa') { // 무라마사: 체력을 대가로 공격력·치명타 + 뽑는 순간 주위 베기
+      const cost = Math.max(1, Math.round(p.hp * T.cost)); p.hp = Math.max(1, p.hp - cost); this.effects.text(p.x, p.y - 30, '-' + cost, '#ff3a4a');
+      p.muraT = T.duration; p.muraAtk = T.atk; p.muraCrit = T.crit;
+      this.explodeAt(p.x, p.y, T.slashR, { color: '#ff3a4a', hurtEnemies: true, src: { damage: T.slashDmg * this.scale.hp, mods: p.mods, knockback: 8, treasure: true } });
+      for (let i = 0; i < 3; i++) this.effects.slash(p.x, p.y - 2, i * 2.1, T.slashR, 2.4, i % 2 ? '#1a0a10' : '#ff3a4a');
+      this.effects.ring(p.x, p.y, T.slashR, '#ff3a4a'); this.screenFlash = 0.18; this.flashColor = '200,30,50'; this.addShake(0.25, 4);
+    } else if (T.use === 'terracotta') { // 병마용: 흙 군대 소환 (창병·궁수)
+      const mw = this.mouseWorld(), A = Math.atan2(mw.y - p.y, mw.x - p.x), fx = Math.cos(A), fy = Math.sin(A);
+      for (let i = 0; i < T.spear; i++) { const s = (i - (T.spear - 1) / 2) * 16; this.allies.push(new Terracotta(p.x + fx * 26 - fy * s, p.y + fy * 26 + fx * s, p, T, 'spear')); }
+      for (let i = 0; i < T.archer; i++) { const s = (i - (T.archer - 1) / 2) * 20; this.allies.push(new Terracotta(p.x - fx * 8 - fy * s, p.y - fy * 8 + fx * s, p, T, 'archer')); }
+      this.effects.ring(p.x, p.y, 50, '#d8a070'); for (let i = 0; i < 20; i++) { const a = Math.random() * TAU, s = 40 + Math.random() * 60; this.effects.part(p.x, p.y, Math.cos(a) * s, Math.sin(a) * s * 0.6 - 30, { color: '#a07850', life: 0.7, size: 2, size2: 1, drag: 2, grav: 120 }); } this.addShake(0.2, 3);
+    } else if (T.use === 'moses') { // 모세의 지팡이: 바다 가르기
+      const mw = this.mouseWorld(); this.zones.push(new MosesSea(p, Math.atan2(mw.y - p.y, mw.x - p.x), T)); this.addShake(0.3, 5);
     } else if (T.use === 'orion') { // 오리온의 활: 하늘로 쏜 화살 → 조준 지점에 별의 화살비 → 오리온자리 일곱 별 폭발
       const mw = this.mouseWorld(), dx = mw.x - p.x, dy = mw.y - p.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, T.range / d);
       this.zones.push(new OrionVolley(p.x + dx * k, p.y + dy * k, T, p)); this.effects.skyBeam(p.x, p.y - 6, '#cfeaff', 0, 6); this.effects.ring(p.x, p.y, 26, '#9fd8ff'); SFX.play('bow');
@@ -2736,7 +2751,7 @@ class Game {
     if (enemy.def.colossal) { const own = src.owner instanceof Player ? src.owner : this.player; if (own && COLOSSAL_MELEE.heroes.includes(own.hero.id)) { base *= COLOSSAL_MELEE.dmg; if (!(enemy.weakMsgT > this.time)) { enemy.weakMsgT = this.time + 2.5; this.effects.text(enemy.x, enemy.y - 34, '약점 강타', '#ffd84a'); } } } // 근접 직업: 태고룡에게 주는 피해 증가
     { const wid = src.weaponId || (src.wdef && src.wdef.id) || (src.srcId && String(src.srcId).startsWith('weapon_') ? src.srcId : null); if (wid) enemy.lastWeapon = wid; } /* 마지막으로 때린 무기 (칭호 '근본' 집계) */
     if (src.trap) { if (enemy.preyT > 0 && !src.corpse && !src.pct) base *= 1 + BALANCE.TRAP.prey.bonus; if (enemy.def.boss) base *= src.equip ? BALANCE.TRAP.equipBossMult : BALANCE.TRAP.bossMult; } /* 덫 장비·망자의 파수기: 사냥터 각인 +20% · 보스에게는 배율 (보스전 최강 방지) */
-    if (src.treasure) base *= this.treasureBossMult(enemy); /* 공격형 보구: 심층 보스는 절반 */
+    if (src.treasure && !src.holy) base *= this.treasureBossMult(enemy); /* 공격형 보구: 심층 보스는 절반 (롱기누스의 창 holy는 무시) */
     if (src.dragonMult && (enemy.def.boss || enemy.radius >= 18)) base *= src.dragonMult; /* 발뭉: 용을 벤 검 — 보스·거대한 적 추가 피해 */
     { const wd = src.wdef || this.data.weapons.get(src.weaponId || src.srcId), K = wd && wd.kingSlayer; /* 벗의 맹약: 길가메시 사냥 특화 */
       if (K && /^boss_gilgamesh/.test(enemy.def.id)) { base *= K.mult;
