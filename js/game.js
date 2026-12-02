@@ -1893,6 +1893,11 @@ class Game {
       for (let i = 0; i < 3; i++) this.effects.slash(p.x, p.y - 2, A + (i - 1) * 0.08, T.reach * (1 - i * 0.18), T.arc * (1 - i * 0.12), i ? '#a8ffd0' : '#5ae8a0');
       for (let i = 0; i < 18; i++) { const a = A - T.arc / 2 + (i / 17) * T.arc, r = T.reach * (0.6 + Math.random() * 0.4); this.effects.part(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, Math.cos(a) * 60, Math.sin(a) * 60, { color: i % 3 ? '#5ae8a0' : '#ffffff', life: 0.5, size: 2.5, size2: 0, drag: 2, add: true }); } // 청룡의 비늘빛
       this.effects.text(p.x, p.y - 30, '청룡!', '#5ae8a0', true); this.addShake(0.3, 5); this.screenFlash = 0.15; this.flashColor = '120,240,180';
+    } else if (T.use === 'twindragon') { // 쌍룡검: 좌우 번갈아 여섯 번 베기 → 물결 검기 두 줄기
+      const mw = this.mouseWorld(); this.zones.push(new TwinDragonCombo(p, Math.atan2(mw.y - p.y, mw.x - p.x), T));
+    } else if (T.use === 'banner') { // 잔 다르크의 깃발: 꽂은 자리 둘레 안에서 공격력·방어·회복
+      this.zones = this.zones.filter((z) => !(z instanceof JeanneBanner && z.owner === p)); this.zones.push(new JeanneBanner(p, T));
+      this.effects.skyBeam(p.x, p.y, '#fff4c0', 0, 8); this.effects.ring(p.x, p.y, T.r, '#ffe9a0'); this.addShake(0.15, 3);
     } else if (T.use === 'orion') { // 오리온의 활: 하늘로 쏜 화살 → 조준 지점에 별의 화살비 → 오리온자리 일곱 별 폭발
       const mw = this.mouseWorld(), dx = mw.x - p.x, dy = mw.y - p.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, T.range / d);
       this.zones.push(new OrionVolley(p.x + dx * k, p.y + dy * k, T, p)); this.effects.skyBeam(p.x, p.y - 6, '#cfeaff', 0, 6); this.effects.ring(p.x, p.y, 26, '#9fd8ff'); SFX.play('bow');

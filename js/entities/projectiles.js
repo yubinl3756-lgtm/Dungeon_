@@ -1656,6 +1656,33 @@ class BalmungWave {
     for (const [w, c, a] of [[T.width * 1.15, '#ff8a4a', 0.35], [T.width, '#ffc860', 0.7], [T.width * 0.7, '#fff4d0', 0.9]]) { ctx.globalAlpha = a * k * fade; ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(0, 0, w * 0.45, w, 0, -Math.PI / 2, Math.PI / 2); ctx.ellipse(-w * 0.25, 0, w * 0.32, w * 0.85, 0, Math.PI / 2, -Math.PI / 2, true); ctx.fill(); }
     ctx.restore(); ctx.globalAlpha = 1; }
 }
+// 쌍룡검 (이순신): 조준 방향으로 좌우를 번갈아 베는 연속 베기 → 마지막에 두 갈래 물결 검기 (Projectile wave)
+class TwinDragonCombo {
+  constructor(owner, ang, T) { this.owner = owner; this.ang = ang; this.T = T; this.n = 0; this.next = 0; this.alive = true; this.x = owner.x; this.y = owner.y; }
+  update(dt, world) { const p = this.owner, T = this.T; this.x = p.x; this.y = p.y; if (p.state === 'DEAD') { this.alive = false; return; } this.next -= dt;
+    while (this.next <= 0 && this.n < T.hits) { this.next += T.every; const side = this.n % 2 ? 1 : -1, a = this.ang + side * 0.25; this.n++;
+      for (const e of world.enemies) { if (!e.targetable) continue; const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy); if (d - e.radius > T.reach || (d > 8 && angleDiff(Math.atan2(dy, dx), a) > T.arc / 2)) continue;
+        world.damageEnemy(e, { damage: T.damage * world.scale.hp, mods: p.mods, knockback: 3, treasure: true }, dx / (d || 1), dy / (d || 1)); }
+      world.effects.slash(p.x, p.y - 2, a, T.reach, T.arc, side > 0 ? '#7ac8ff' : '#e8f4ff'); world.effects.slash(p.x, p.y - 2, a, T.reach * 0.7, T.arc * 0.8, '#ffffff'); SFX.play('melee', 0.05);
+      if (this.n === T.hits) { for (const s of [-0.18, 0.18]) { const b = this.ang + s; world.projectiles.push(new Projectile({ x: p.x, y: p.y, dx: Math.cos(b), dy: Math.sin(b), speed: 300, range: 220, damage: T.waveDmg * world.scale.hp, pierce: 99, knockback: 6, mods: p.mods, color: '#7ac8ff', size: 4, wave: true, treasure: true })); }
+        world.effects.ring(p.x, p.y, 28, '#7ac8ff'); world.addShake && world.addShake(0.2, 4); this.alive = false; } } }
+  render() {}
+}
+// 잔 다르크의 깃발: 꽂은 자리에 펄럭이는 깃발 + 금빛 둘레 — 주인이 둘레 안에 있으면 flagT를 채워 공격력·방어·회복
+class JeanneBanner {
+  constructor(owner, T) { this.owner = owner; this.T = T; this.x = owner.x; this.y = owner.y; this.t = 0; this.alive = true; }
+  update(dt, world) { const p = this.owner, T = this.T; this.t += dt; if (this.t >= T.life || p.state === 'DEAD') { this.alive = false; return; }
+    if (Math.hypot(p.x - this.x, (p.y - this.y) / 0.7) < T.r) { p.flagT = 0.2; p.flagAtk = T.atk; p.flagGuard = T.guard; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * T.regen * dt);
+      if (Math.random() < 0.15) world.effects.part(p.x + randInt(-6, 6), p.y, 0, -30, { color: '#ffe9a0', life: 0.6, size: 1.5, size2: 0, drag: 1, add: true }); }
+    if (Math.random() < 0.3) { const a = Math.random() * TAU; world.effects.part(this.x + Math.cos(a) * T.r, this.y + Math.sin(a) * T.r * 0.7, 0, -20, { color: '#fff4c0', life: 0.5, size: 1.5, size2: 0, drag: 1, add: true }); } }
+  render(ctx) { const T = this.T, k = Math.min(1, this.t / 0.3, (T.life - this.t) / 0.5), x = Math.round(this.x), y = Math.round(this.y), w = Math.sin(this.t * 6);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(x, y); ctx.scale(1, 0.7); ctx.globalAlpha = 0.1 * k; ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.arc(0, 0, T.r, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 0.7 * k; ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, T.r, 0, TAU); ctx.stroke(); ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(0, 0, T.r * 0.85, -this.t, -this.t + TAU); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+    ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = '#8a6a3a'; ctx.fillRect(x, y - 34, 2, 36); ctx.fillStyle = '#ffd84a'; ctx.fillRect(x - 1, y - 36, 4, 2); // 깃대
+    ctx.fillStyle = '#f4f0e0'; ctx.beginPath(); ctx.moveTo(x + 2, y - 33); ctx.lineTo(x + 20, y - 31 + w * 2); ctx.lineTo(x + 18, y - 24 + w * 2); ctx.lineTo(x + 20, y - 17 + w); ctx.lineTo(x + 2, y - 19); ctx.closePath(); ctx.fill(); // 흰 깃발
+    ctx.fillStyle = '#ffd84a'; ctx.fillRect(x + 8, y - 29 + Math.round(w), 2, 6); ctx.fillRect(x + 6, y - 27 + Math.round(w), 6, 2); // 금빛 십자 (백합 대신 간단히)
+    ctx.restore(); }
+}
 class GaeBolgThrow {
   constructor(owner, tgt, T, aim) {
     this.owner = owner; this.tgt = tgt; this.T = T; this.x = owner.x; this.y = owner.y - 6; this.alive = true; this.t = 0; this.trail = [];
