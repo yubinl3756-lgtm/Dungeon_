@@ -64,11 +64,21 @@ const TREASURE_ICONS = {
     P.px(1, 14, 'y'); P.px(11, 0, 'w'); P.px(15, 4, 'w');
   } },
   // 하데스의 투구: 어두운 청동 투구와 깃 장식, 눈 틈의 희미한 빛
-  helm: { pal: { b: '#5a5a6a', s: '#8a8a9c', d: '#2a2a36', w: '#c8d0e8', r: '#7a2a3a' }, proc: (P) => {
+  helm: { pal: { b: '#5a5a6a', s: '#8a8a9c', d: '#2a2a36', w: '#c8d0e8', r: '#7a2a3a', R: '#b03a4a', o: '#a07a40', O: '#d8b060', m: '#3e3e4c', e: '#b8d0ff', g: '#4a4a5a' }, proc: (P) => {
     P.ell(8, 9, 5.5, 5.5, 'b'); P.ell(7, 8, 3, 3, 's'); P.rect(3, 9, 11, 5, 'b');                                   // 투구 몸
     P.rect(5, 9, 7, 2, 'd'); P.px(6, 9, 'w'); P.px(10, 9, 'w'); P.rect(7, 11, 3, 4, 'd');                           // 눈 틈·코 가리개
     for (let i = 0; i < 6; i++) P.px(4 + i * 1.5, 3 - Math.sin(i / 5 * Math.PI) * 2, 'r'); P.rect(5, 3, 7, 1, 'r'); // 깃 장식
-  } },
+  },
+    // 큰 화면용 32×32 ([사용자 요청] 더 정성스럽게)
+    big: { size: 32, proc: (P) => {
+      for (let i = 0; i <= 22; i++) { const x = 5 + i, top = Math.round(9 - Math.sin(i / 22 * Math.PI) * 7); for (let y = top; y < top + 4; y++) P.px(x, y, y === top ? 'R' : (i % 3 ? 'r' : 'R')); } // 붉은 깃 장식 (활 모양)
+      for (let i = 2; i <= 20; i += 3) { const x = 5 + i, top = Math.round(9 - Math.sin(i / 22 * Math.PI) * 7); P.px(x, top - 1, 'R'); }
+      P.ell(16, 17, 10, 9, 'b'); P.ell(13, 13, 4.5, 3, 's'); P.px(11, 12, 'w'); P.px(12, 11, 'w');                   // 투구 몸·광택
+      P.rect(7, 18, 3, 9, 'b'); P.rect(22, 18, 3, 9, 'b'); P.rect(7, 18, 1, 9, 'm'); P.rect(24, 18, 1, 9, 'm');       // 볼 가리개
+      P.rect(9, 17, 14, 3, 'd'); P.rect(14, 20, 4, 7, 'd'); P.px(11, 18, 'e'); P.px(12, 18, 'e'); P.px(19, 18, 'e'); P.px(20, 18, 'e'); // 눈 틈·코 가리개·푸른 눈빛
+      for (let x = 7; x <= 25; x++) P.px(x, 27, x % 2 ? 'o' : 'O'); P.px(16, 9, 'O'); P.px(16, 10, 'o');                // 청동 테두리·이마 장식
+      for (const [x, y] of [[3, 26], [4, 28], [2, 29], [28, 26], [29, 28], [27, 30], [6, 30], [25, 30]]) P.px(x, y, 'g'); // 피어오르는 그림자 연기
+    } } },
   // 게이볼그: 붉은 창대와 거꾸로 난 가시
   gaebolg: { pal: { r: '#ff4a5a', d: '#8a1a2a', w: '#ffb0b8', y: '#c8a050' }, proc: (P) => {
     for (let i = 0; i < 12; i++) P.px(2 + i, 13 - i, i < 9 ? 'd' : 'r');                                           // 창대
@@ -97,16 +107,35 @@ const TREASURE_ICONS = {
       star(21, 25, 'c', true); star(28, 22, 'c'); P.px(25, 28, 'w'); P.px(30, 27, 'c'); P.px(20, 9, 'c'); P.px(30, 3, 'w'); // 베텔게우스·리겔·잔별
     } } },
   // 메두사의 머리: 뱀 머리카락이 꿈틀대는 창백한 얼굴, 빛나는 초록 눈
-  medusa: { pal: { g: '#5aa04a', G: '#9ae87a', d: '#2a5a2a', f: '#c8d0b0', s: '#8a9a80', e: '#e8ff7a', r: '#8a2a3a' }, proc: (P) => {
+  medusa: { pal: { g: '#5aa04a', G: '#9ae87a', d: '#2a5a2a', f: '#c8d0b0', F: '#e0e8c8', s: '#8a9a80', e: '#e8ff7a', r: '#8a2a3a', o: '#a07a40', O: '#d8b060', c: '#6a5a30' }, proc: (P) => {
     P.ell(8, 9, 4, 4.5, 'f'); P.ell(8, 11, 3, 2.5, 's'); P.px(6, 8, 'e'); P.px(10, 8, 'e'); P.rect(7, 12, 3, 1, 'r');          // 얼굴·눈·입
     for (const [x0, y0, dx] of [[3, 7, -1], [4, 4, -1], [7, 3, 0], [10, 3, 1], [12, 5, 1], [13, 8, 1], [2, 10, -1]]) { P.px(x0, y0, 'g'); P.px(x0 + dx, y0 - 1, 'G'); P.px(x0 + dx * 2, y0 - 1, 'd'); P.px(x0 + dx * 2, y0 - 2, 'G'); } // 뱀 머리카락
     P.px(7, 2, 'G'); P.px(9, 2, 'd'); P.px(1, 9, 'G'); P.px(14, 9, 'G');
-  } },
+  },
+    // 큰 화면용 32×32 ([사용자 요청] 더 정성스럽게)
+    big: { size: 32, proc: (P) => {
+      P.ell(16, 16, 15, 15, 'c'); P.ell(16, 16, 14, 14, 'o'); P.ell(16, 16, 12.5, 12.5, 'O'); P.ell(16, 16, 11.5, 11.5, 'o'); // 청동 원반 (고르고네이온)
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; P.px(16 + Math.cos(a) * 13.3, 16 + Math.sin(a) * 13.3, 'c'); }
+      for (let i = 0; i < 11; i++) { const base = -Math.PI * 1.08 + i / 10 * Math.PI * 1.16; let x = 16 + Math.cos(base) * 6.5, y = 16 + Math.sin(base) * 7; // 사방으로 꿈틀대는 굵은 뱀 머리카락
+        for (let j = 0; j < 6; j++) { const q = base + Math.sin(j * 1.2 + i * 1.7) * 0.6; x += Math.cos(q) * 1.15; y += Math.sin(q) * 1.15; P.px(x, y, j % 2 ? 'g' : 'd'); P.px(x + 1, y, j % 2 ? 'd' : 'g'); }
+        P.px(x, y, 'G'); P.px(x + 1, y, 'G'); P.px(x + Math.cos(base) * 1.4, y + Math.sin(base) * 1.4, 'r'); P.px(x, y - 1, 'G'); }
+      P.ell(16, 17.5, 6.5, 7.5, 's'); P.ell(15.5, 16.5, 5.5, 6.5, 'f'); P.ell(14, 14, 2, 2, 'F');                         // 창백한 얼굴
+      P.rect(12, 15, 3, 1, 'd'); P.rect(18, 15, 3, 1, 'd'); P.px(13, 16, 'e'); P.px(19, 16, 'e'); P.px(12, 16, 'e'); P.px(20, 16, 'e'); P.px(13, 17, 'G'); P.px(19, 17, 'G'); // 눈썹·빛나는 눈
+      P.rect(16, 18, 1, 3, 's'); P.rect(14, 22, 5, 1, 'r'); P.px(15, 23, 'r'); P.px(17, 23, 'r');                       // 코·입
+    } } },
   // 아리아드네의 실: 붉은 실타래와 풀려 나가는 실
-  thread: { pal: { r: '#ff6a7a', R: '#c03a4a', w: '#ffd0d8', y: '#ffd84a' }, proc: (P) => {
+  thread: { pal: { r: '#ff6a7a', R: '#c03a4a', D: '#7a1a2a', w: '#ffd0d8', y: '#ffd84a', Y: '#a08030', s: '#c8c8c8' }, proc: (P) => {
     P.ell(6, 9, 4.5, 4.5, 'R'); P.ell(6, 9, 3.5, 3.5, 'r'); for (let i = 0; i < 4; i++) P.line(3 + i, 6 + i * 2 - 1, 9 - i, 6 + i, 'R'); P.px(5, 7, 'w'); P.px(4, 8, 'w'); // 실타래
     P.line(10, 10, 12, 8, 'r'); P.line(12, 8, 13, 11, 'r'); P.line(13, 11, 15, 5, 'r'); P.px(15, 4, 'y');                            // 풀린 실
-  } },
+  },
+    // 큰 화면용 32×32 ([사용자 요청] 더 정성스럽게)
+    big: { size: 32, proc: (P) => {
+      for (const [r, g0, g1] of [[4, 0.4, 5.6], [7, 2.2, 7.9], [10, 4.1, 9.9]]) for (let a = g0; a < g1; a += 0.12) P.px(21 + Math.cos(a) * r, 11 + Math.sin(a) * r * 0.9, r === 10 ? 'Y' : 'y'); // 금빛 미궁 (엇갈린 틈)
+      P.px(21, 11, 'w'); P.px(21, 10, 'y');
+      P.ell(10, 22, 7.5, 7.5, 'D'); P.ell(10, 21.5, 7, 7, 'R'); for (let i = -6; i <= 6; i += 2) P.line(10 + i - 3, 21 - 5 + Math.abs(i) * 0.3, 10 + i + 3, 21 + 5 - Math.abs(i) * 0.3, 'r'); // 실타래와 감긴 실
+      for (let i = -5; i <= 5; i += 3) P.line(4, 21 + i, 16, 21 + i - 2, 'D'); P.ell(7, 18, 2, 1.5, 'w'); P.px(6, 17, 'w');
+      P.line(15, 18, 18, 15, 'r'); P.line(18, 15, 17, 12, 'r'); P.line(17, 12, 20, 9, 'r'); P.line(20, 9, 23, 11, 'r'); P.px(21, 11, 'r');      // 미궁 한가운데로 이어지는 실
+    } } },
   // 뒤랑달: 곧고 넓은 은빛 날, 금빛 십자 날밑, 손잡이 끝의 붉은 보석(성유물)
   durandal: { pal: { w: '#ffffff', s: '#c8d0e0', d: '#7a8498', y: '#ffd84a', o: '#c8901a', r: '#e03040', b: '#5a3a20' }, proc: (P) => {
     for (let i = 0; i < 10; i++) { P.px(5 + i, 10 - i, 's'); P.px(5 + i, 9 - i, 'w'); P.px(6 + i, 10 - i, 'd'); } P.px(15, 0, 'w');            // 날
@@ -132,11 +161,20 @@ const TREASURE_ICONS = {
     P.px(7, 9, 'B'); P.px(8, 9, 'B'); P.px(7, 8, 'b'); P.px(8, 8, 'b');                                                            // 교차점의 푸른 빛
   } },
   // 잔 다르크의 깃발: 금빛 깃대 끝에 펄럭이는 흰 깃발과 금빛 문양
-  banner: { pal: { w: '#f4f0e0', W: '#ffffff', y: '#ffd84a', o: '#c8901a', b: '#8a6a3a', u: '#4a6ac8' }, proc: (P) => {
+  banner: { pal: { w: '#f4f0e0', W: '#ffffff', y: '#ffd84a', o: '#c8901a', b: '#8a6a3a', B: '#b08850', u: '#4a6ac8', U: '#2a4a9a', g: '#c8c4b0' }, proc: (P) => {
     P.rect(3, 2, 1, 14, 'b'); P.px(3, 1, 'y'); P.px(2, 1, 'y'); P.px(4, 1, 'y');                                                   // 깃대
     P.tri(4, 2, 15, 4, 4, 10, 'w'); P.tri(4, 2, 14, 5, 11, 7, 'W'); P.px(14, 6, 'w'); P.px(13, 8, 'w');                            // 흰 깃발
     P.rect(7, 4, 1, 4, 'y'); P.rect(6, 5, 3, 1, 'y'); P.px(10, 5, 'u'); P.px(10, 7, 'o');                                          // 금빛 문양
-  } },
+  },
+    // 큰 화면용 32×32 ([사용자 요청] 더 정성스럽게)
+    big: { size: 32, proc: (P) => {
+      P.rect(5, 5, 2, 26, 'b'); P.rect(5, 5, 1, 26, 'B'); P.tri(4, 5, 8, 5, 6, 0, 'y'); P.px(6, 1, 'W'); P.rect(4, 5, 5, 1, 'o'); // 깃대·금빛 창끝
+      for (let x = 7; x <= 29; x++) { const wv = Math.round(Math.sin((x - 7) / 22 * Math.PI * 1.6) * 1.5), top = 6 + wv, bot = top + (x > 25 ? 13 - (x - 25) % 2 * 3 : 15); // 펄럭이는 흰 깃발
+        for (let y = top; y <= bot; y++) P.px(x, y, y === top || y === bot ? 'u' : (x % 7 === 3 ? 'g' : (y < top + 3 ? 'W' : 'w'))); if (x % 2 && x > 26) P.px(x, bot + 1, 'y'); }
+      const fx = 17, fy = 12; P.rect(fx, fy - 3, 1, 8, 'y'); P.px(fx - 1, fy - 2, 'y'); P.px(fx + 1, fy - 2, 'y'); P.rect(fx - 3, fy + 1, 7, 1, 'o'); // 금빛 백합 문장
+      P.px(fx - 2, fy - 1, 'y'); P.px(fx - 3, fy, 'y'); P.px(fx - 3, fy - 1, 'y'); P.px(fx + 2, fy - 1, 'y'); P.px(fx + 3, fy, 'y'); P.px(fx + 3, fy - 1, 'y'); P.px(fx - 1, fy + 3, 'y'); P.px(fx + 1, fy + 3, 'y');
+      P.px(fx, fy - 4, 'W'); P.px(23, 8, 'U'); P.px(11, 18, 'U');
+    } } },
   // 아론다이트: 호수빛이 서린 푸른 은검, 은빛 날밑과 물방울 장식
   arondight: { pal: { w: '#ffffff', c: '#bfe8ff', b: '#6ac8ff', d: '#3a6aa0', s: '#c8d0e0', n: '#2a3a6a' }, proc: (P) => {
     for (let i = 0; i < 10; i++) { P.px(5 + i, 10 - i, 'b'); P.px(5 + i, 9 - i, 'c'); P.px(6 + i, 10 - i, 'd'); } P.px(15, 0, 'w'); P.px(9, 5, 'w'); P.px(12, 2, 'w'); // 푸른 날
@@ -165,17 +203,37 @@ const TREASURE_ICONS = {
     P.px(8, 4, 'r'); P.px(11, 2, 'r'); P.px(13, 4, 'r');
   } },
   // 병마용: 상투 튼 흙빛 병사의 얼굴과 비늘 갑옷
-  terracotta: { pal: { a: '#b08860', A: '#c8a078', d: '#8a6440', D: '#5a4028', e: '#3a2a18' }, proc: (P) => {
+  terracotta: { pal: { a: '#b08860', A: '#c8a078', H: '#d8b890', d: '#8a6440', D: '#5a4028', e: '#3a2a18', r: '#a0402a' }, proc: (P) => {
     P.ell(8, 6, 3.5, 4, 'a'); P.px(7, 6, 'e'); P.px(10, 6, 'e'); P.rect(7, 8, 3, 1, 'd'); P.rect(9, 1, 3, 2, 'd'); P.px(7, 4, 'A');   // 얼굴·상투
     P.rect(3, 10, 11, 6, 'd'); for (let y = 11; y < 16; y += 2) for (let x = 3 + (y % 4 ? 1 : 0); x < 14; x += 2) P.px(x, y, 'D');   // 비늘 갑옷
     P.rect(4, 10, 9, 1, 'A');
-  } },
+  },
+    // 큰 화면용 32×32 ([사용자 요청] 더 정성스럽게)
+    big: { size: 32, proc: (P) => {
+      P.ell(16, 3.5, 3, 2.5, 'd'); P.px(15, 2, 'A'); P.rect(11, 6, 10, 2, 'D'); P.rect(11, 6, 10, 1, 'd');             // 상투·머리띠
+      P.ell(16, 11, 5.5, 6, 'a'); P.ell(14.5, 9.5, 2.5, 2.5, 'A'); P.px(13, 8, 'H');                                     // 얼굴
+      P.rect(12, 10, 3, 1, 'D'); P.rect(18, 10, 3, 1, 'D'); P.px(13, 11, 'e'); P.px(19, 11, 'e'); P.rect(16, 11, 1, 3, 'd'); // 굳은 눈매·코
+      P.rect(13, 15, 7, 1, 'D'); P.px(13, 14, 'D'); P.px(19, 14, 'D'); P.rect(15, 16, 3, 1, 'e');                       // 콧수염·입
+      P.rect(14, 17, 5, 2, 'd');                                                                                       // 목
+      P.rect(5, 19, 23, 12, 'd'); P.ell(7, 20, 4, 3, 'a'); P.ell(25, 20, 4, 3, 'a');                                     // 몸통·어깨 보호대
+      for (let y = 20; y < 31; y += 2) for (let x = 7 + (y % 4 ? 0 : 1); x < 26; x += 2) { P.px(x, y, 'a'); P.px(x, y + 1, 'D'); } // 비늘 갑옷 (판과 리벳)
+      P.rect(15, 19, 3, 12, 'D'); P.rect(16, 19, 1, 12, 'r'); P.px(16, 24, 'H');                                         // 가운데 매듭끈
+    } } },
   // 모세의 지팡이: 끝이 휘어진 나무 지팡이, 양옆으로 갈라지는 물결
-  moses: { pal: { b: '#8a5a30', B: '#5a3a1a', w: '#ffffff', c: '#bfe8ff', u: '#3a7ac8', y: '#ffd84a' }, proc: (P) => {
+  moses: { pal: { b: '#8a5a30', B: '#5a3a1a', L: '#b07a48', w: '#ffffff', c: '#bfe8ff', u: '#3a7ac8', U: '#5a9ae0', D: '#1e4a8a', n: '#d8c090', N: '#b8a070', y: '#ffd84a' }, proc: (P) => {
     P.line(8, 15, 8, 3, 'b'); P.px(7, 3, 'b'); P.px(6, 2, 'b'); P.px(6, 1, 'B'); P.px(7, 0, 'B'); P.px(9, 1, 'b'); P.px(9, 8, 'B');  // 지팡이
     for (let y = 6; y < 16; y++) { P.px(3 - (y % 2), y, 'u'); P.px(13 + (y % 2), y, 'u'); } P.px(2, 5, 'c'); P.px(14, 5, 'c'); P.px(4, 9, 'c'); P.px(12, 11, 'c'); // 갈라진 물결
     P.px(8, 0, 'y'); P.px(10, 2, 'w');
-  } },
+  },
+    // 큰 화면용 32×32 ([사용자 요청] 더 정성스럽게)
+    big: { size: 32, proc: (P) => {
+      for (let y = 6; y < 32; y++) { const wv = Math.round(Math.sin(y * 0.6) * 0.8); for (let x = 0; x <= 9 + wv; x++) P.px(x, y, y > 24 ? 'D' : y > 14 ? 'u' : 'U'); for (let x = 22 - wv; x < 32; x++) P.px(x, y, y > 24 ? 'D' : y > 14 ? 'u' : 'U'); } // 갈라진 두 물벽
+      for (let x = 0; x < 32; x++) { if (x > 10 && x < 21) continue; const top = 6 + Math.round(Math.sin(x * 0.9) * 1); P.px(x, top, 'w'); P.px(x, top - 1, x % 3 ? 'c' : 'w'); } // 물마루 거품
+      for (let y = 10; y < 30; y += 4) { P.px(4, y, 'c'); P.px(27, y + 2, 'c'); P.px(9, y + 1, 'c'); P.px(23, y - 1, 'c'); }   // 물벽 속 빛
+      for (let y = 6; y < 32; y++) { const hw = Math.round(1 + (y - 7) * 0.22); for (let x = 9; x <= 22; x++) { const wv = Math.round(Math.sin(y * 0.6) * 0.8); if (x <= 9 + wv || x >= 22 - wv) continue; P.px(x, y, Math.abs(x - 16) <= hw ? ((x + y) % 5 ? 'n' : 'N') : 'N'); } } // 드러난 바닥 + 멀리까지 이어지는 바닷속 길
+      P.line(16, 30, 16, 7, 'b'); P.line(17, 30, 17, 8, 'B'); P.px(16, 6, 'b'); P.px(15, 5, 'b'); P.px(14, 4, 'L'); P.px(13, 5, 'b'); P.px(13, 6, 'B'); P.px(16, 18, 'L'); P.px(16, 12, 'L'); // 끝이 휜 지팡이
+      P.px(15, 3, 'y'); P.px(14, 2, 'w'); P.px(18, 4, 'y'); P.px(12, 3, 'y'); P.px(16, 2, 'y');                                                       // 지팡이 끝의 빛
+    } } },
   // 아킬레우스의 방패: 청동 테를 겹겹이 두른 둥근 금빛 방패와 가운데 돌기
   achilles: { pal: { o: '#8a5a20', b: '#c88a30', y: '#ffc850', w: '#fff4d0', d: '#5a3a14' }, proc: (P) => {
     P.ell(8, 8, 7, 7, 'o'); P.ell(8, 8, 6, 6, 'y'); P.ell(8, 8, 4.6, 4.6, 'b'); P.ell(8, 8, 3.4, 3.4, 'y'); P.ell(8, 8, 1.8, 1.8, 'd'); P.px(8, 8, 'w');
