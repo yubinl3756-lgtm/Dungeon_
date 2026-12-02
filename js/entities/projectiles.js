@@ -820,6 +820,25 @@ class SpiritWolf {
   }
 }
 
+// 솔로몬의 3번째 반지 — 정령(진): 떠다니며 적을 쫓아가 보랏빛 마탄을 쏘고, 이따금 주위에 마력 폭발 (벽 무시하고 떠다님)
+class Djinn {
+  constructor(x, y, owner, T, idx) { this.x = x; this.y = y; this.owner = owner; this.T = T; this.idx = idx; this.life = T.life; this.cd = 0.3 + idx * 0.2; this.nova = T.novaEvery * (0.5 + idx * 0.25); this.t = Math.random() * 3; this.face = 1; this.half = 5; this.alive = true; }
+  update(dt, world) { const T = this.T, p = this.owner; this.t += dt; this.life -= dt; this.cd -= dt; this.nova -= dt;
+    if (this.life <= 0 || p.state === 'DEAD') { this.alive = false; world.effects.burst(this.x, this.y, '#c8a0ff', 10); return; }
+    let best = null, bd = 230; for (const e of world.enemies) { if (!e.targetable || (e.def.dummy && world.mode !== 'lobby')) continue; const d = Math.hypot(e.x - p.x, e.y - p.y); if (d < bd) { bd = d; best = e; } } // 주인 가까운 적
+    const orbit = this.t * 1.6 + this.idx / 3 * TAU, tx = best ? best.x + Math.cos(orbit) * 46 : p.x + Math.cos(orbit) * 22, ty = best ? best.y + Math.sin(orbit) * 30 - 10 : p.y + Math.sin(orbit) * 14 - 12;
+    this.x += (tx - this.x) * Math.min(1, dt * 3); this.y += (ty - this.y) * Math.min(1, dt * 3); if (best) this.face = best.x >= this.x ? 1 : -1;
+    if (best && this.cd <= 0) { this.cd = T.every; const dx = best.x - this.x, dy = best.y - this.y, d = Math.hypot(dx, dy) || 1;
+      world.projectiles.push(new Projectile({ x: this.x, y: this.y, dx: dx / d, dy: dy / d, speed: 260, range: 260, damage: T.boltDmg * world.scale.hp, pierce: 0, knockback: 2, mods: p.mods, color: '#c8a0ff', size: 3, treasure: true, owner: p })); }
+    if (best && this.nova <= 0) { this.nova = T.novaEvery; world.explodeAt(this.x, this.y + 8, T.novaR, { color: '#c8a0ff', hurtEnemies: true, src: { damage: T.novaDmg * world.scale.hp, mods: p.mods, knockback: 6, treasure: true } }); world.effects.ring(this.x, this.y + 8, T.novaR, '#ffd84a'); }
+    if (Math.random() < 0.5) world.effects.part(this.x + randInt(-3, 3), this.y + 6, randInt(-6, 6), 18, { color: Math.random() < 0.6 ? '#a070e0' : '#ffd84a', life: 0.4, size: 1.5, size2: 0, drag: 1, add: true }); } // 흘러내리는 연기 꼬리
+  render(ctx) { if (this.life < 2 && Math.floor(this.life * 10) % 2 === 0) return; const x = Math.round(this.x), y = Math.round(this.y + Math.sin(this.t * 4) * 2);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35; ctx.fillStyle = '#a070e0'; ctx.beginPath(); ctx.arc(x, y, 9, 0, TAU); ctx.fill(); ctx.restore();
+    ctx.fillStyle = '#5a2a9a'; ctx.beginPath(); ctx.moveTo(x - 5, y - 2); ctx.quadraticCurveTo(x, y + 14, x + this.face * -4, y + 12); ctx.quadraticCurveTo(x + 5, y + 4, x + 5, y - 2); ctx.closePath(); ctx.fill(); // 연기 같은 아랫몸
+    ctx.fillStyle = '#a070e0'; ctx.beginPath(); ctx.arc(x, y - 3, 5, 0, TAU); ctx.fill(); ctx.fillStyle = '#d8b8ff'; ctx.fillRect(x - 3, y - 7, 2, 1); // 머리
+    ctx.fillStyle = '#ffd84a'; ctx.fillRect(x + (this.face > 0 ? 0 : -3), y - 4, 1, 1); ctx.fillRect(x + (this.face > 0 ? 3 : 0), y - 4, 1, 1); // 금빛 눈
+    ctx.fillRect(x - 2, y - 9, 4, 1); ctx.fillRect(x - 1, y - 10, 2, 1); ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 1, y - 9, 1, 1); } // 터번 장식
+}
 // 우루크의 금쇄: 바닥에 회전하는 금빛 문양, 공중에 열린 금빛 문들에서 창이 날아가 꽂히고 사슬이 뻗어 적을 묶음
 //  범위 안의 적은 사용한 순간뿐 아니라 범위가 남아 있는 동안 계속 묶음 (막 나타나는 적·페이즈 전환 중인 보스·나중에 들어온 적 포함)
 // [사용자 결정] 길가메시 전용 패턴 연출: 공중에 열리는 보물고의 문 (금빛 파문 + 겨눈 쪽으로 튀어나오는 칼날)

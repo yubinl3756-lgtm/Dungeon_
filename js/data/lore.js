@@ -117,6 +117,10 @@ const DATA_TREASURES = [
   { id: 'treasure_brahmastra', name: '브라흐마스트라', origin: '아르주나', use: 'brahma', cooldown: 70, sfx: 'excal', icon: 'brahmastra', questOnly: true, heroDrop: true,
     charge: 0.8, reach: 440, width: 20, lineDmg: 700, blastR: 96, blast: 640, color: '#ffb84a',
     desc: '잠시 힘을 모아 궁극의 화살을 쏨 — 조준 방향 일직선의 적을 모두 꿰뚫고, 화살이 닿은 끝에서 거대한 폭발' },
+  // [사용자 결정] 솔로몬의 3번째 반지: 생김새는 7번째 반지와 같음 · 소환형 — 반지로 부리던 정령(진) 셋을 불러냄 · 수치는 [제안]
+  { id: 'treasure_ring_of_solomon_3', name: '솔로몬의 3번째 반지', origin: '솔로몬', use: 'djinn', cooldown: 64, sfx: 'solomon', icon: 'ring', questOnly: true, heroDrop: true,
+    count: 3, life: 14, every: 0.75, boltDmg: 46, novaEvery: 3.5, novaDmg: 90, novaR: 44, color: '#c8a0ff',
+    desc: '반지에 새긴 인장으로 정령(진) 셋을 불러냄 — 14초간 적을 쫓아다니며 보랏빛 마탄을 쏘고, 이따금 주위에 마력을 터뜨림' },
   { id: 'treasure_golden_fleece', name: '황금 양털', origin: '이아손', use: 'fleece', cooldown: 70, sfx: 'solomon', icon: 'fleece', questOnly: true, heroDrop: true,
     heal: 0.5, guardDur: 20, endureHp: 0.3, endureMax: 2, color: '#ffd870',
     desc: '체력 50% 회복, 그 뒤 20초 안에 쓰러질 피해를 받으면 체력 30%로 버팀 (버티기는 한 판에 2번까지)' },

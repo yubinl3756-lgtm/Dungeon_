@@ -1904,6 +1904,9 @@ class Game {
       this.effects.ring(p.x, p.y, 34, '#6ac8ff'); this.effects.ring(p.x, p.y, 20, '#ffffff'); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; this.effects.part(p.x + Math.cos(a) * 30, p.y + Math.sin(a) * 20, -Math.cos(a) * 30, -20, { color: '#9ad8ff', life: 0.6, size: 2, size2: 0, drag: 2, add: true }); }
     } else if (T.use === 'brahma') { // 브라흐마스트라: 모았다가 일직선 관통 → 끝에서 거대 폭발
       const mw = this.mouseWorld(); this.zones.push(new BrahmastraShot(p, Math.atan2(mw.y - p.y, mw.x - p.x), T));
+    } else if (T.use === 'djinn') { // 솔로몬의 3번째 반지: 정령(진) 소환
+      for (let i = 0; i < T.count; i++) { const a = i / T.count * TAU - Math.PI / 2; this.allies.push(new Djinn(p.x + Math.cos(a) * 18, p.y + Math.sin(a) * 12, p, T, i)); }
+      this.effects.solomonSeal(p.x, p.y); this.effects.ring(p.x, p.y, 36, '#c8a0ff'); this.effects.ring(p.x, p.y, 22, '#ffd84a'); this.screenFlash = 0.12; this.flashColor = '210,180,255';
     } else if (T.use === 'orion') { // 오리온의 활: 하늘로 쏜 화살 → 조준 지점에 별의 화살비 → 오리온자리 일곱 별 폭발
       const mw = this.mouseWorld(), dx = mw.x - p.x, dy = mw.y - p.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, T.range / d);
       this.zones.push(new OrionVolley(p.x + dx * k, p.y + dy * k, T, p)); this.effects.skyBeam(p.x, p.y - 6, '#cfeaff', 0, 6); this.effects.ring(p.x, p.y, 26, '#9fd8ff'); SFX.play('bow');
