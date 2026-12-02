@@ -77,12 +77,25 @@ const TREASURE_ICONS = {
     P.px(1, 14, 'y'); P.px(2, 13, 'y');
   } },
   // 오리온의 활: 밤하늘빛 활대와 시위, 걸린 별빛 화살, 끝의 별 셋(삼태성)
-  orion: { pal: { b: '#3a5aa0', s: '#7ab0e8', w: '#ffffff', c: '#cfeaff', y: '#ffd84a' }, proc: (P) => {
+  orion: { pal: { b: '#3a5aa0', s: '#7ab0e8', d: '#1e2e60', w: '#ffffff', c: '#cfeaff', y: '#ffd84a', o: '#c8901a' }, proc: (P) => {
     for (let i = 0; i <= 12; i++) { const y = 2 + i, x = Math.round(4 + Math.sin(i / 12 * Math.PI) * 5); P.px(x, y, i % 4 === 0 ? 's' : 'b'); } // 활대
     for (let y = 2; y <= 14; y++) P.px(4, y, 'c');                                                                 // 시위
     for (let x = 4; x <= 13; x++) P.px(x, 8, x < 12 ? 'c' : 'w'); P.px(12, 7, 'w'); P.px(12, 9, 'w');            // 화살
     P.px(13, 3, 'y'); P.px(14, 2, 'w'); P.px(15, 1, 'y');                                                          // 삼태성
-  } },
+  },
+    // 큰 화면용 32×32: 금빛 끝장식의 밤하늘빛 활, 금실 감은 손잡이, 당겨진 시위에 걸린 별빛 화살, 오리온자리 별들
+    big: { size: 32, proc: (P) => {
+      for (let i = 0; i <= 54; i++) { const t = i / 54, y = 2 + t * 27, x = 9 + Math.sin(t * Math.PI) * 9; P.px(x, y, 'b'); P.px(x + 1, y, t > 0.15 && t < 0.85 ? 's' : 'b'); P.px(x - 1, y, 'd'); } // 활대 (3겹)
+      P.rect(16, 13, 3, 6, 'y'); P.px(17, 14, 'w'); P.px(17, 16, 'o'); P.px(16, 18, 'o');                          // 금실 손잡이
+      for (const [x, y] of [[9, 2], [8, 1], [7, 1], [9, 29], [8, 30], [7, 30]]) P.px(x, y, 'y'); P.px(6, 1, 'w'); P.px(6, 30, 'w'); // 금빛 끝장식
+      P.line(9, 3, 4, 15, 'c'); P.line(4, 16, 9, 28, 'c');                                                            // 당겨진 시위
+      for (let x = 4; x <= 27; x++) { P.px(x, 15, x > 18 ? 'w' : 'c'); } for (let x = 5; x <= 26; x++) P.px(x, 16, x % 3 ? 'c' : 'w'); // 화살대 (빛나는)
+      P.tri(26, 12, 31, 15.5, 26, 19, 'w'); P.px(27, 15, 'c'); P.px(27, 16, 'c');                                   // 화살촉
+      for (const [x, y] of [[3, 13], [2, 12], [3, 18], [2, 19], [4, 14], [4, 17]]) P.px(x, y, 's'); P.px(1, 11, 'c'); P.px(1, 20, 'c'); // 깃
+      const star = (x, y, ch, big) => { P.px(x, y, 'w'); P.px(x - 1, y, ch); P.px(x + 1, y, ch); P.px(x, y - 1, ch); P.px(x, y + 1, ch); if (big) { P.px(x - 2, y, ch); P.px(x + 2, y, ch); P.px(x, y - 2, ch); P.px(x, y + 2, ch); } };
+      star(22, 4, 'y'); star(25, 6, 'y'); star(28, 8, 'y');                                                       // 삼태성
+      star(21, 25, 'c', true); star(28, 22, 'c'); P.px(25, 28, 'w'); P.px(30, 27, 'c'); P.px(20, 9, 'c'); P.px(30, 3, 'w'); // 베텔게우스·리겔·잔별
+    } } },
   // 아킬레우스의 방패: 청동 테를 겹겹이 두른 둥근 금빛 방패와 가운데 돌기
   achilles: { pal: { o: '#8a5a20', b: '#c88a30', y: '#ffc850', w: '#fff4d0', d: '#5a3a14' }, proc: (P) => {
     P.ell(8, 8, 7, 7, 'o'); P.ell(8, 8, 6, 6, 'y'); P.ell(8, 8, 4.6, 4.6, 'b'); P.ell(8, 8, 3.4, 3.4, 'y'); P.ell(8, 8, 1.8, 1.8, 'd'); P.px(8, 8, 'w');
@@ -122,5 +135,20 @@ function treasureIcon(T, big, themeKey) {
 function drawTreasureIcon(ctx, T, cx, cy, scale = 1, themeKey) {
   const s = treasureIcon(T, scale >= 2, themeKey); if (!s) return;
   const px = 16 * scale, k = px / s.w;
+  if (scale >= 1.2) { // [사용자 요청] 있어 보이게: 보구 색 후광 + 반짝이는 별빛 (카드·알림·보관대 — HUD 작은 칸은 그대로)
+    const t = performance.now() / 1000, c = T.color || '#ffd84a', R = px * 0.78, a0 = ctx.globalAlpha;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = a0 * (0.28 + 0.08 * Math.sin(t * 2.4)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = a0 * 0.35; ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, R * 0.86, t * 0.8, t * 0.8 + 1.4); ctx.stroke(); ctx.beginPath(); ctx.arc(cx, cy, R * 0.86, t * 0.8 + Math.PI, t * 0.8 + Math.PI + 1.4); ctx.stroke();
+    ctx.restore(); ctx.globalAlpha = a0;
+  }
   ctx.drawImage(s.n, Math.round(cx - s.w * k / 2), Math.round(cy - s.h * k / 2), s.w * k, s.h * k);
+  if (scale >= 1.2) { // 반짝임: 아이콘 위를 도는 네 갈래 별빛 두 개
+    const t = performance.now() / 1000, a0 = ctx.globalAlpha; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 2; i++) { const ph = (t * 0.7 + i * 0.5) % 1, tw = Math.max(0, Math.sin(ph * Math.PI)); if (tw < 0.05) continue;
+      const a = i * 2.4 + Math.floor(t * 0.7 + i * 0.5) * 1.7, x = Math.round(cx + Math.cos(a) * px * 0.38), y = Math.round(cy + Math.sin(a) * px * 0.38), L = Math.max(1, Math.round(px * 0.09 * tw));
+      ctx.globalAlpha = a0 * tw; ctx.fillRect(x - L, y, L * 2 + 1, 1); ctx.fillRect(x, y - L, 1, L * 2 + 1); }
+    ctx.restore(); ctx.globalAlpha = a0;
+  }
 }
