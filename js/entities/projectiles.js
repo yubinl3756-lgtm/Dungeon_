@@ -820,7 +820,7 @@ class SpiritWolf {
   }
 }
 
-// 게이트 오브 바빌론: 바닥에 회전하는 금빛 문양, 공중에 열린 금빛 문들에서 창이 날아가 꽂히고 사슬이 뻗어 적을 묶음
+// 우루크의 금쇄: 바닥에 회전하는 금빛 문양, 공중에 열린 금빛 문들에서 창이 날아가 꽂히고 사슬이 뻗어 적을 묶음
 //  범위 안의 적은 사용한 순간뿐 아니라 범위가 남아 있는 동안 계속 묶음 (막 나타나는 적·페이즈 전환 중인 보스·나중에 들어온 적 포함)
 // [사용자 결정] 길가메시 전용 패턴 연출: 공중에 열리는 보물고의 문 (금빛 파문 + 겨눈 쪽으로 튀어나오는 칼날)
 class BossGate {
@@ -894,7 +894,7 @@ class BullHornCharge {
 }
 // 보구 사슬로 묶기: 행동 방해 면역(아서 왕)도 보구 사슬에는 절반 시간만큼 묶임 [사용자 결정] → 실제로 묶인 시간
 function treasureBind(e, dur) { if (e.def.ccImmune) { dur *= 0.5; e.trChain = true; } e.chainT = Math.max(e.chainT || 0, dur); e.chainMax = e.chainT; return dur; }
-// 하늘의 사슬 (엔키두): 대상 둘레의 땅에서 사슬이 솟아 꿰어 묶음 → 주변 적에게도 뻗음
+// 신을 묶는 사슬 (엔키두): 대상 둘레의 땅에서 사슬이 솟아 꿰어 묶음 → 주변 적에게도 뻗음
 class HeavenChains {
   constructor(owner, tgt, T, world) {
     this.owner = owner; this.tgt = tgt; this.T = T; this.t = 0; this.alive = true; this.life = T.bind + 0.3; this.hit = false; this.subs = [];

@@ -714,7 +714,7 @@ class GateRipple { // 벽 앞 공중의 금빛 문 (보물이 반쯤 나와 있�
     const d = 3 + 2 * Math.sin(t * 2 + this.ph); ctx.fillStyle = OUTLINE; ctx.fillRect(x - 1, y + 1, 3, 5 + d); ctx.fillStyle = '#e8f0ff'; ctx.fillRect(x, y + 1, 1, 4 + d); ctx.fillStyle = '#ffd84a'; ctx.fillRect(x - 1, y, 3, 1); // 반쯤 나온 칼날
   }
 }
-// 게이트 오브 바빌론의 사슬: 플레이어 둘레의 금빛 파문에서 사슬이 뻗어 나와 묶음 (길가메시 장면 연출)
+// 우루크의 금쇄의 사슬: 플레이어 둘레의 금빛 파문에서 사슬이 뻗어 나와 묶음 (길가메시 장면 연출)
 class GateChains {
   constructor(target) { this.target = target; this.alive = true; this.x = target.x; this.y = target.y; this.t0 = performance.now(); this.pts = []; for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + 0.3; this.pts.push({ a, d: 46 + (i % 2) * 10 }); } }
   update() { if (this.target) { this.x = this.target.x; this.y = this.target.y; } }

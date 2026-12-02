@@ -3,13 +3,13 @@
 // 보구 아이콘 (16×16, 도형으로 그린 뒤 자동 외곽선) — 선택 카드·보관대·HUD에 사용
 // ════════════════════════════════════════════
 const TREASURE_ICONS = {
-  // 게이트 오브 바빌론: 일렁이는 금빛 문과 그 안에서 뻗어 나오는 사슬
+  // 우루크의 금쇄: 일렁이는 금빛 문과 그 안에서 뻗어 나오는 사슬
   gate: { pal: { y: '#ffd84a', o: '#c8a050', w: '#fff4c0', m: '#8a6a20' }, proc: (P) => {
     P.ell(7, 6, 6, 5, 'o'); P.ell(7, 6, 4.6, 3.8, 'y'); P.ell(7, 6, 3, 2.4, 'w'); P.ell(7, 6, 1.5, 1.1, 'y');
     for (let i = 0; i < 6; i++) { const x = 9 + i, y = 9 + i; if (i % 2) P.rect(x, y, 2, 1, 'm'); else P.rect(x, y - 1, 1, 2, 'y'); }
     P.px(3, 3, 'w'); P.px(12, 2, 'w');
   } },
-  // 하늘의 사슬: 하늘빛으로 빛나는 굵은 사슬이 원을 그리며 감기고, 끝에 쐐기 모양 추
+  // 신을 묶는 사슬: 하늘빛으로 빛나는 굵은 사슬이 원을 그리며 감기고, 끝에 쐐기 모양 추
   heavenchain: { pal: { t: '#9ae8d8', w: '#e8fff8', m: '#4a8a80', y: '#ffd84a' }, proc: (P) => {
     for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, x = Math.round(7.5 + Math.cos(a) * 5.5), y = Math.round(7 + Math.sin(a) * 5); if (i % 2) P.rect(x, y, 2, 1, 'm'); else P.rect(x, y, 1, 2, 't'); }
     P.px(7, 1, 'w'); P.px(2, 6, 'w'); P.px(12, 9, 'w');

@@ -287,7 +287,7 @@ class Game {
     const begin = () => this.playCutscene(GILGAMESH_INTRO_LINES, { always: true, force: true, focus: { x: c.x, y: (room.y0 + 3) * TILE } });
     if (fromLobby && !cp) this.askVariant(() => { this.applyDeepKit(this.player); begin(); }); else begin(); /* 기록이 없을 때만 기본 심층 장비 */
   }
-  gilgameshYield(e) { /* 체력 1: 꽤 하는군 → 게이트 오브 바빌론의 사슬 → 하지만 여기까지다 → 지하로 */
+  gilgameshYield(e) { /* 체력 1: 꽤 하는군 → 우루크의 금쇄의 사슬 → 하지만 여기까지다 → 지하로 */
     e.scripted = true; e.laser = null; e.setState('IDLE'); this.enemyBullets.length = 0; this.hazards.length = 0;
     const p = this.player; p.castLock = 99; this.addShake(0.2, 3);
     this.playCutscene(GILGAMESH_YIELD_LINES, { always: true, force: true, focus: { x: e.x, y: e.y }, done: () => {
@@ -337,14 +337,14 @@ class Game {
       this.playCutscene(BABYLON_UNDER_WAKE_LINES, { id: 'babylon_under', always: true, force: true, focus: null });
     });
   }
-  rollChainShard(c) { /* [사용자 결정] 금빛 사슬 조각: 바빌로니아 지하 상자에서만, 10개면 하늘의 사슬 */
+  rollChainShard(c) { /* [사용자 결정] 금빛 사슬 조각: 바빌로니아 지하 상자에서만, 10개면 신을 묶는 사슬 */
     const S = CHAIN_SHARD, sv = this.save; if (sv.treasures.includes(S.treasure)) return;
     if (Math.random() >= (S[c.content] || S.chest)) return;
     sv.chainShards = Math.min(S.need, (sv.chainShards || 0) + 1); const n = sv.chainShards;
     this.effects.goldBurst(c.x, c.y - 8, 14); this.effects.ring(c.x, c.y - 6, 18, '#ffd84a'); SFX.play('gate', 0.4);
     this.effects.text(c.x, c.y - 30, `금빛 사슬 조각 ${n}/${S.need}`, '#ffd84a', true);
     if (n >= S.need) { const T = DATA_TREASURES.find((t) => t.id === S.treasure); sv.treasures.push(T.id); sv.chainShards = 0; this.treasureToast = { T, start: performance.now() };
-      this.showBanner('하늘의 사슬', '금빛 사슬 조각 10개가 하나로 이어졌다 — 엔키두의 보구 (로비 보구 보관대)', '#9ae8d8'); }
+      this.showBanner('신을 묶는 사슬', '금빛 사슬 조각 10개가 하나로 이어졌다 — 엔키두의 보구 (로비 보구 보관대)', '#9ae8d8'); }
     else this.showBanner(`금빛 사슬 조각 (${n}/${S.need})`, '바빌로니아에서만 얻을 수 있는 조각 — 10개를 모으면 무언가가 이어진다', '#ffd84a');
     writeSave(sv);
   }
@@ -368,8 +368,8 @@ class Game {
       this.portals.push(new Portal(c.x, c.y + 24, () => this.endRun(true), '원래 세계로 — 귀환', [255, 216, 74]));
       this.effects.rays(c.x, c.y, '#ffd84a', 20, 120, 1.2); this.screenFlash = 0.25; this.flashColor = '255,216,74'; SFX.play('gate', 0.6);
       this.playCutscene(GILGAMESH_UNDER_WIN_LINES, { id: 'gilgamesh_under_win', always: true, focus: { x: c.x, y: c.y }, done: () => { /* 왕의 하사품: 하늘의 황소의 뿔 */
-        for (const id of ['treasure_bull_horn', 'treasure_gate_of_babylon']) { const T = DATA_TREASURES.find((t) => t.id === id); if (T && !this.save.treasures.includes(T.id)) { this.save.treasures.push(T.id); this.treasureToast = { T, start: performance.now() }; } } writeSave(this.save); /* [사용자 결정] 게이트 오브 바빌론도 바빌로니아 보상 */
-        this.showBanner('왕의 하사품 — 하늘의 황소의 뿔 · 게이트 오브 바빌론', '로비의 보구 보관대에서 장착할 수 있어요', '#ff8a5a'); } });
+        for (const id of ['treasure_bull_horn', 'treasure_gate_of_babylon']) { const T = DATA_TREASURES.find((t) => t.id === id); if (T && !this.save.treasures.includes(T.id)) { this.save.treasures.push(T.id); this.treasureToast = { T, start: performance.now() }; } } writeSave(this.save); /* [사용자 결정] 우루크의 금쇄도 바빌로니아 보상 */
+        this.showBanner('왕의 하사품 — 하늘의 황소의 뿔 · 우루크의 금쇄', '로비의 보구 보관대에서 장착할 수 있어요', '#ff8a5a'); } });
       return; }
     this.grantZoneRight(this.zoneField + 1); /* 층 보스를 꺾음: 빼앗긴 권리 하나를 되찾음 */
     if (W.boss === 'boss_bull_of_heaven' || W.boss === 'boss_clay_enkidu') { this.babylonCp = { field: this.zoneField + 1, rights: this.zoneRights }; this.showBanner('세이브 포인트', `${W.name} 격파 — 여기서부터 다시 시작합니다`, '#9ae8d8'); } /* [사용자 결정] 하늘의 황소·엔키두·(길가메시)는 세이브 포인트 */
@@ -838,7 +838,7 @@ class Game {
   // ── 로비
   enterLobby(fromVault) {
     if (fromVault) this.keepLobbyWeapons();
-    { const sv = this.save; if (sv && sv.babylon && sv.babylon.gilgameshDown && Array.isArray(sv.treasures) && !sv.treasures.includes('treasure_gate_of_babylon')) { sv.treasures.push('treasure_gate_of_babylon'); writeSave(sv); } } // 바빌로니아를 이미 깬 저장: 게이트 오브 바빌론 소급 지급
+    { const sv = this.save; if (sv && sv.babylon && sv.babylon.gilgameshDown && Array.isArray(sv.treasures) && !sv.treasures.includes('treasure_gate_of_babylon')) { sv.treasures.push('treasure_gate_of_babylon'); writeSave(sv); } } // 바빌로니아를 이미 깬 저장: 우루크의 금쇄 소급 지급
     Net.wake(); // 로비에 오면 서버를 미리 깨움 (10분에 한 번까지)
     SFX.stopMusic(); this.cinematic = null; this.slowMo = null; this.trialW = null; this.areaId = null;
     this.mode = 'lobby'; this.overlay = null;
@@ -1824,14 +1824,14 @@ class Game {
     this.effects.text(p.x, p.y - 24, T.name + '!', T.color, true); SFX.play(T.sfx || 'react', 0.3);
     this.cutin = { kind: 'treasure', name: T.name, sub: `${T.origin}의 보구`, color: T.color, T, start: performance.now() }; // 보구 컷인
     if (T.use !== 'beam' && T.use !== 'spear' && T.use !== 'thorn' && T.use !== 'invis') { this.effects.rays(p.x, p.y, T.color, 18, 100, 0.8); this.effects.rays(p.x, p.y, '#ffffff', 9, 60, 0.5); this.effects.goldBurst(p.x, p.y, 20); } // 엑스칼리버는 빛줄기 하나에 집중
-    if (T.use === 'chains') { // 게이트 오브 바빌론: 조준 지점(최대 사거리)에 원형 범위 → 황금 사슬로 묶음
+    if (T.use === 'chains') { // 우루크의 금쇄: 조준 지점(최대 사거리)에 원형 범위 → 황금 사슬로 묶음
       const mw = this.mouseWorld(), dx = mw.x - p.x, dy = mw.y - p.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, T.range / d);
       const cx = p.x + dx * k, cy = p.y + dy * k;
       this.zones.push(new ChainCircle(cx, cy, T, p, this)); // 범위 안의 적을 묶고 큰 피해 (범위가 남아 있는 동안 들어오는 적도 묶음)
       this.effects.rays(cx, cy, '#ffd84a', 16, T.radius + 20, 0.7);
       this.effects.ring(cx, cy, T.radius, '#ffd84a'); this.effects.ring(cx, cy, T.radius * 0.6, '#fff4c0');
       this.addShake(0.25, 4); this.screenFlash = 0.08; this.flashColor = '255,216,74'; this.hitStop(0.05);
-    } else if (T.use === 'heaven') { /* 하늘의 사슬: 가장 강한 적(보스 우선) 하나를 길게 묶고 주변에도 뻗음 */
+    } else if (T.use === 'heaven') { /* 신을 묶는 사슬: 가장 강한 적(보스 우선) 하나를 길게 묶고 주변에도 뻗음 */
       const cand = this.enemies.filter((e) => e.targetable && Math.hypot(e.x - p.x, e.y - p.y) < T.range);
       const tgt = cand.find((e) => e.def.boss) || cand.sort((a, b) => b.hp - a.hp)[0] || null;
       if (tgt) { this.zones.push(new HeavenChains(p, tgt, T, this)); this.effects.rays(tgt.x, tgt.y, T.color, 14, 60, 0.6); }

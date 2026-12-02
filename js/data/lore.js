@@ -55,7 +55,7 @@ const GATEKEEPER_FALL_LINES = [
 //  기원의 성역에서 처음 받는 보구는 이 3종 중 하나를 직접 고름. 추가 보구 획득 방법은 미정
 //  [사용자 결정] 보구는 신의 것이면 안 됨 — 주인은 최대 반신, 보통은 인간 (영웅의 도구)
 const DATA_TREASURES = [
-  { id: 'treasure_gate_of_babylon', name: '게이트 오브 바빌론', origin: '길가메시', use: 'chains', cooldown: 60, sfx: 'gate', icon: 'gate', noFirstPick: true, /* 무명의 문지기 보상(첫 보구 고르기)에서 빠짐 → 바빌로니아(지구라트 4-4 길가메시) 보상 */
+  { id: 'treasure_gate_of_babylon', name: '우루크의 금쇄', origin: '길가메시', use: 'chains', cooldown: 60, sfx: 'gate', icon: 'gate', noFirstPick: true, /* 무명의 문지기 보상(첫 보구 고르기)에서 빠짐 → 바빌로니아(지구라트 4-4 길가메시) 보상 */
     radius: 92, range: 200, duration: 6, damage: 280, weak: 1.7, color: '#ffd84a',
     desc: '전방의 아주 넓은 원형 범위에 황금 사슬을 소환해 적을 6초간 묶고 큰 피해, 묶인 적은 받는 피해 +70% (행동 방해 면역인 적도 절반 시간)' },
   { id: 'treasure_excalibur', name: '엑스칼리버', origin: '아서왕', use: 'beam', cooldown: 70, sfx: 'excal', icon: 'excalibur',
@@ -91,18 +91,18 @@ const DATA_TREASURES = [
   { id: 'treasure_scabbard', name: '성검의 칼집', origin: '아서 왕', use: 'scabbard', cooldown: 90, sfx: 'solomon', icon: 'scabbard', questOnly: true,
     invuln: 5, guardDur: 15, guard: 0.3, color: '#ffe9a0',
     desc: '체력을 모두 회복하고 5초간 어떤 피해도 받지 않음, 그 뒤 10초 동안 받는 피해 -30% — 왕이 101번째 원탁의 기사에게 맡긴 칼집' },
-  // [사용자 결정] 엔키두(신들이 진흙으로 빚은 길가메시의 벗)의 하늘의 사슬: 바빌로니아 지하 상자에서 낮은 확률로 나오는 '금빛 사슬 조각' 10개를 모으면 얻음
-  //  능력·수치·드롭 확률은 Claude가 정한 [제안]. 게이트 오브 바빌론(넓은 범위)과 달리 가장 강한 한 명을 길게 묶는 보구
-  { id: 'treasure_heaven_chain', name: '하늘의 사슬', origin: '엔키두', use: 'heaven', cooldown: 62, sfx: 'gate', icon: 'heavenchain', questOnly: true,
-    range: 360, bind: 8, damage: 420, weak: 1.6, spread: 96, subBind: 4, /* [사용자 결정] 게이트 오브 바빌론(6초)보다 오래 */
+  // [사용자 결정] 엔키두(신들이 진흙으로 빚은 길가메시의 벗)의 신을 묶는 사슬: 바빌로니아 지하 상자에서 낮은 확률로 나오는 '금빛 사슬 조각' 10개를 모으면 얻음
+  //  능력·수치·드롭 확률은 Claude가 정한 [제안]. 우루크의 금쇄(넓은 범위)과 달리 가장 강한 한 명을 길게 묶는 보구
+  { id: 'treasure_heaven_chain', name: '신을 묶는 사슬', origin: '엔키두', use: 'heaven', cooldown: 62, sfx: 'gate', icon: 'heavenchain', questOnly: true,
+    range: 360, bind: 8, damage: 420, weak: 1.6, spread: 96, subBind: 4, /* [사용자 결정] 우루크의 금쇄(6초)보다 오래 */
     gil: { dur: 15, dmg: 1.6, slow: 0.55 }, /* [사용자 결정] 약화 중 받는 피해 2배 → 1.6배 */ /* [사용자 결정] 길가메시에게 쓰면 크게 약해짐: 면역 무시 8초 묶임 + 하던 기술·궁극기 끊김 + 15초 약화(받는 피해 ×2 · 행동 ×0.55 · 그동안 궁극기 못 씀) [제안 수치] */ subDamage: 150, color: '#9ae8d8',
-    desc: '땅에서 하늘의 사슬이 솟아 가장 강한 적(보스 우선) 하나를 8초간 꽁꽁 묶고 큰 피해, 묶인 동안 받는 피해 +60% — 사슬은 주변 적에게도 뻗어 4초간 묶음 (행동 방해 면역인 적도 보구 사슬에는 절반 시간) — 길가메시에게는 특히 강해서, 면역을 무시하고 끝까지 묶고 하던 기술을 끊으며 15초 동안 받는 피해 1.6배·행동 45% 느려짐·궁극기 봉인' }
+    desc: '땅에서 신을 묶는 사슬이 솟아 가장 강한 적(보스 우선) 하나를 8초간 꽁꽁 묶고 큰 피해, 묶인 동안 받는 피해 +60% — 사슬은 주변 적에게도 뻗어 4초간 묶음 (행동 방해 면역인 적도 보구 사슬에는 절반 시간) — 길가메시에게는 특히 강해서, 면역을 무시하고 끝까지 묶고 하던 기술을 끊으며 15초 동안 받는 피해 1.6배·행동 45% 느려짐·궁극기 봉인' }
 ];
 // [사용자 결정] 길가메시를 이기면 받는 보구: 하늘의 황소의 뿔 (길가메시와 엔키두가 함께 쓰러뜨린 하늘의 황소) — 능력·수치는 Claude가 정한 [제안]
 DATA_TREASURES.push({ id: 'treasure_bull_horn', name: '하늘의 황소의 뿔', origin: '길가메시', use: 'horn', cooldown: 35, sfx: 'excal', icon: 'bullhorn', questOnly: true,
   dist: 200, speed: 560, damage: 380, stun: 1.2, trail: 24, trailDmg: 130, trailDelay: 0.3, radius: 24, color: '#ff8a5a',
   desc: '조준 방향으로 황소처럼 돌진 — 돌진하는 동안 무적, 지나가는 적을 들이받아 큰 피해와 1.2초 경직, 지나간 자리의 땅이 갈라지며 차례로 폭발 (길에 닿은 적 탄도 부숨)' });
-// [사용자 결정] 금빛 사슬 조각: 바빌로니아 지하 상자에서만 낮은 확률로 나옴, 10개 모으면 하늘의 사슬 — 확률은 [제안]
+// [사용자 결정] 금빛 사슬 조각: 바빌로니아 지하 상자에서만 낮은 확률로 나옴, 10개 모으면 신을 묶는 사슬 — 확률은 [제안]
 const CHAIN_SHARD = { need: 10, chest: 0.05, challenge: 0.1, boss: 0.15, treasure: 'treasure_heaven_chain' }; // [사용자 결정] 상자에서 너무 잘 나와 확률 낮춤 (보물 12→5% · 도전 25→10% · 보스 35→15%)
 // 심층 보스를 쓰러뜨리면 아직 없는 영웅의 보구(heroDrop) 하나를 얻을 확률: 낮게 시작해 깊이 내려갈수록 조금씩 오름 [사용자 결정], 수치는 [제안]
 //  [사용자 결정] 심층 1: 1% → 10까지 깊이마다 +1% (심층 10: 10%) → 그 뒤로 깊이마다 +0.2% (심층 11: 10.2% · 20: 12% · 50: 18%)
@@ -143,7 +143,7 @@ const BABYLON_GATE_LINES = [ /* 금빛 포탈에 들어갔을 때 — 주인공�
   '(언제든 다시 올 수 있게 이 길을 기억해 두자.)',
   '이제 로비에서 + 키를 누르면 카멜롯과 바빌로니아로 바로 갈 수 있다.'
 ];
-// [사용자 결정] 금빛 포탈 → 길가메시의 왕좌: 쉬운 보스전, 체력 1에서 멈춤 → 게이트 오브 바빌론으로 묶고 바빌로니아 지하로 떨어뜨림 (그 뒤는 아직 없음) — 대사는 [임시]
+// [사용자 결정] 금빛 포탈 → 길가메시의 왕좌: 쉬운 보스전, 체력 1에서 멈춤 → 우루크의 금쇄으로 묶고 바빌로니아 지하로 떨어뜨림 (그 뒤는 아직 없음) — 대사는 [임시]
 const GILGAMESH_INTRO_LINES = [
   '금빛 포탈을 지나자, 눈부신 빛과 함께 황금으로 뒤덮인 거대한 알현실이 펼쳐진다.',
   '계단 위 왕좌에 한 남자가 턱을 괴고 앉아 있다. 온몸에서 숨 막히는 위압감이 흘러나온다.',
@@ -229,7 +229,7 @@ const ENKIDU_GIFT_LINES = [
   '진흙의 엔키두: 「그리고 받아라. 원래 너에게는 없던 권리 — 왕을 마주할 권리를.」',
   '(…벗의 부탁. 받았어. 그 왕을 — 되찾아 올게.)'
 ];
-// [사용자 결정] 하늘의 사슬(엔키두의 보구)이 길가메시를 묶었을 때 — 처음은 장면, 그 뒤로는 짧은 대사 [임시]
+// [사용자 결정] 신을 묶는 사슬(엔키두의 보구)이 길가메시를 묶었을 때 — 처음은 장면, 그 뒤로는 짧은 대사 [임시]
 const GIL_HEAVEN_CHAIN_LINES = [
   '하늘빛 사슬이 땅에서 솟아, 영웅왕의 팔과 다리를 휘감는다.',
   '길가메시: 「…이 사슬은… 엔키두…? 어째서 — 어째서 네 사슬이, 그 잡종의 손에…!」',
@@ -854,4 +854,4 @@ function merlinGateToDeep(M, save) {
 }
 const MERLIN_CHATTER = ['「꽃은 금방 시든다. 그래서 아름답지.」', '「탑 위에서 보면, 이 던전도 꽤 볼만하다네.」', '「왕은 잘 지내려나… 아니, 혼잣말일세.」'];
 // 성역에서 고르는 첫 보구 목록: 시련 보상(questOnly)·심층 보스 전리품(heroDrop)은 제외
-function treasurePickList() { return DATA_TREASURES.filter((t) => t.firstPick || (!t.questOnly && !t.heroDrop && !t.noFirstPick)); } // [사용자 결정] 문지기 보상: 게이트 오브 바빌론 빼고 아킬레우스의 방패
+function treasurePickList() { return DATA_TREASURES.filter((t) => t.firstPick || (!t.questOnly && !t.heroDrop && !t.noFirstPick)); } // [사용자 결정] 문지기 보상: 우루크의 금쇄 빼고 아킬레우스의 방패
