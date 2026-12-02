@@ -2038,8 +2038,9 @@ class Game {
       case 'whirlwind2': p.whirl = 0.5; p.whirlTick = 0; p.whirlStatus = null;
         for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; this.projectiles.push(new Projectile({ x: p.x, y: p.y, dx: Math.cos(a), dy: Math.sin(a), speed: 260, range: 160, damage: D(45), pierce: 99, knockback: 4, mods: p.mods, color: '#d8e0e8', size: 3, wave: true })); }
         break;
-      case 'swordrain': { const fx = p.jobSkillFx === 'swordrain', c = at(170), n = fx ? 20 : 14, rad = fx ? 68 : 52; for (let i = 0; i < n; i++) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * rad; /* [숙련] 검우 폭풍: 검기 수·범위↑ */
-        this.zones.push(new Strike(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r * 0.7, 0.35 + i * 0.05, 20, { damage: D(30), mods: p.mods, knockback: 3 }, '#fff4c0', true)); } break; }
+      case 'swordrain': { /* [사용자 결정] 검신 '검기 폭풍': 회오리 베기를 3초간 유지(이동 가능·무적·탄 지우기) + 주변에 검기를 계속 흩뿌림 · [숙련] 지속·범위·검기↑ */
+        const fx = p.jobSkillFx === 'swordrain'; p.whirl = fx ? 3.6 : 3; p.whirlTick = 0; p.whirlStatus = null; p.whirlStorm = { r: fx ? 56 : 48, dmg: 26, wave: 0, spin: Math.random() * TAU, n: fx ? 6 : 4 };
+        this.effects.ring(p.x, p.y, 48, '#e8f4ff'); this.effects.ring(p.x, p.y, 28, '#ffffff'); this.effects.burst(p.x, p.y, '#d8e0e8', 18); this.addShake(0.15, 3); SFX.play('excal', 0.5); break; }
       case 'cleave': line(A, 130, 12, 45); this.addShake(0.2, 4); SFX.play('heavy'); break;
       case 'cleave3': for (const da of [-0.38, 0, 0.38]) line(A + da, 140, 12, 60); this.addShake(0.25, 5); SFX.play('heavy'); break;
       // 창술사
@@ -2229,7 +2230,7 @@ class Game {
         this.zones.push(new BloodStorm(p, { r: R, gather: 0.55, life: fx ? 3.8 : 3, tick: 0.3, dmg: 32, bigDmg: 150, lifesteal: 0.2, feast: true, kb: 10, capHp: 0.04, bigCapHp: 0.12, execute: 0.6 })); /* [사용자 요청] 막타용: 체력 35% 넘는 적에게는 대폭발 최대 12% · 틱당 최대 4% / 빈사 적에게는 피해 +60% */
         break; }
       case 'ancientroot': { const fx = p.jobSkillFx === 'ancientroot'; nova(fx ? 170 : 140, 170, { color: '#7adf4a', root: fx ? 4.5 : 3, kb: 0, status: { type: 'poison', chance: 1, duration: fx ? 7 : 5, dps: 36 } }); this.addShake(0.3, 5); break; } /* [숙련] 고대 결박: 범위·속박↑ */
-      case 'bearform': case 'bearform2': case 'primal': { const C = { bearform: [10, 0.45, 0.45, 0], bearform2: [12, 0.4, 0.48, 16], primal: [11, 0.7, 0.52, 24] }[p.skillId]; // [밸런스 조정] 원시의 군주 공격력 증가 +95% → +80% → +70%, 변신시간 14초 → 11초 · [변신 너프] 공격력 +55/60/80% → +45/40/70% (1차 진화는 한 번 더 너프), 받는 피해 감소 55/58/62% → 45/48/52% (대신 베기 사거리 40 → 52)
+      case 'bearform': case 'bearform2': case 'primal': { const C = { bearform: [10, 0.35, 0.35, 0], bearform2: [12, 0.3, 0.38, 16], primal: [11, 0.55, 0.42, 24] }[p.skillId]; /* [사용자 요청] 공격력 +45/40/70% → +35/30/55%, 피해 감소 45/48/52% → 35/38/42% (대신 베기 사거리 52 → 66) */ // [밸런스 조정] 원시의 군주 공격력 증가 +95% → +80% → +70%, 변신시간 14초 → 11초 · [변신 너프] 공격력 +55/60/80% → +45/40/70% (1차 진화는 한 번 더 너프), 받는 피해 감소 55/58/62% → 45/48/52% (대신 베기 사거리 40 → 52)
         const primalMastery = p.skillId === 'primal' && p.jobSkillFx === 'primal';
         if (primalMastery) { C[0] += 3; C[1] += 0.2; } /* [숙련] 태초 각성: 변신 지속·공격력 보너스 유지 */
         p.buffT = C[0]; p.buffAtk = C[1]; p.buffGuard = C[2]; p.buffSpeed = 0; p.buffKillHeal = 0;
@@ -2286,9 +2287,8 @@ class Game {
     const P = (x, y, vx, vy, color, life = 0.6, size = 2) => E.part(x, y, vx, vy, { color, life, size, size2: 0, drag: 1.5, add: true });
     const debris = (x, y, n, color) => { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = 60 + Math.random() * 90; E.part(x, y, Math.cos(a) * s, Math.sin(a) * s * 0.7 - 40, { color, life: 0.7, size: 2, size2: 1, drag: 2, grav: 160 }); } };
     switch (p.skillId) {
-      case 'swordrain': { const c = at(170); E.rays(c.x, c.y, '#fff4c0', 12, 60, 0.5);
-        for (let i = 0; i < 14; i++) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * 52; E.skyBeam(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r * 0.7, i % 2 ? '#ffffff' : '#fff4c0', 0.3 + i * 0.05, 3); }
-        later(1.1, () => { E.ring(c.x, c.y, 60, '#fff4c0'); E.burst(c.x, c.y, '#ffffff', 16); }); break; }
+      case 'swordrain': { E.rays(p.x, p.y, '#fff4c0', 12, 60, 0.5); for (let i = 0; i < 6; i++) later(i * 0.5, () => { E.ring(p.x, p.y, 50, i % 2 ? '#ffffff' : '#fff4c0'); E.burst(p.x, p.y, '#fff4c0', 8); });
+        later(3, () => { E.ring(p.x, p.y, 70, '#fff4c0'); E.burst(p.x, p.y, '#ffffff', 16); }); break; } /* 검기 폭풍 (전설 연출) */
       case 'quake': later(1, () => { E.rays(p.x, p.y, '#e0b070', 20, 150, 0.7); for (let i = 0; i < 3; i++) later(1 + i * 0.1, () => E.ring(p.x, p.y, 60 + i * 40, i ? '#c8a070' : '#ffffff'));
         for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + Math.random() * 0.3, L = 70 + Math.random() * 60; E.beamline(p.x, p.y, p.x + Math.cos(a) * L, p.y + Math.sin(a) * L * 0.7, 2, '#ffd8a0'); } // 갈라지는 땅
         debris(p.x, p.y, 30, '#8a6a4a'); }); break;
@@ -2343,10 +2343,14 @@ class Game {
         for (const e of this.enemies) {
           if (!e.targetable) continue;
           const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy);
-          if (d - e.radius <= 36) this.damageEnemy(e, { damage: this.skillDmg(22), mods: p.mods, knockback: 4, status: p.whirlStatus || null }, dx / (d || 1), dy / (d || 1));
+          const WS = p.whirlStorm, R = WS ? WS.r : 36;
+          if (d - e.radius <= R) this.damageEnemy(e, { damage: this.skillDmg(WS ? WS.dmg : 22), mods: p.mods, knockback: 4, status: p.whirlStatus || null }, dx / (d || 1), dy / (d || 1));
         }
-        for (const b of this.enemyBullets) if (!b.blade && Math.hypot(b.x - p.x, b.y - p.y) < 40) { b.alive = false; this.effects.spark(b.x, b.y, '#fff'); }
+        for (const b of this.enemyBullets) if (!b.blade && Math.hypot(b.x - p.x, b.y - p.y) < (p.whirlStorm ? p.whirlStorm.r + 4 : 40)) { b.alive = false; this.effects.spark(b.x, b.y, '#fff'); }
       }
+      const WS = p.whirlStorm; if (WS) { WS.wave -= dt; if (WS.wave <= 0) { WS.wave = 0.3; WS.spin += 0.5; /* 검기 폭풍: 0.3초마다 돌아가며 검기 */
+        for (let i = 0; i < WS.n; i++) { const a = WS.spin + i / WS.n * TAU; this.projectiles.push(new Projectile({ x: p.x, y: p.y, dx: Math.cos(a), dy: Math.sin(a), speed: 250, range: 150, damage: this.skillDmg(30), pierce: 99, knockback: 3, mods: p.mods, color: '#e8f4ff', size: 3, wave: true })); } } }
+      if (p.whirl <= 0) p.whirlStorm = null;
     }
   }
 

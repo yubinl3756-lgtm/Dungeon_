@@ -259,8 +259,10 @@ class Player extends Entity {
     if (this.whirl > 0) {
       ctx.strokeStyle = 'rgba(220,240,255,0.8)'; ctx.lineWidth = 2;
       const a = this.time * 30;
-      ctx.beginPath(); ctx.arc(x, y - 1, 30, a, a + 2.2); ctx.stroke();
-      ctx.beginPath(); ctx.arc(x, y - 1, 30, a + Math.PI, a + Math.PI + 2.2); ctx.stroke();
+      const wr = this.whirlStorm ? this.whirlStorm.r - 6 : 30; // 검기 폭풍: 더 크게, 고리 하나 더
+      ctx.beginPath(); ctx.arc(x, y - 1, wr, a, a + 2.2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y - 1, wr, a + Math.PI, a + Math.PI + 2.2); ctx.stroke();
+      if (this.whirlStorm) { ctx.strokeStyle = 'rgba(255,244,192,0.7)'; ctx.beginPath(); ctx.arc(x, y - 1, wr * 0.6, -a, -a + 2.6); ctx.stroke(); }
       ctx.lineWidth = 1;
     }
     if (w && w.def.heat && ((w.heat || 0) > 0 || w.overheat > 0)) { // 과열 게이지: 노랑 → 빨강, 과열 중엔 깜박임

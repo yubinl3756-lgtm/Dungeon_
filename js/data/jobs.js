@@ -19,7 +19,7 @@ const JOB_LINES = {
       skills: [
         { id: 'whirlwind', name: '회오리 베기', desc: '주변을 베고 적 탄환을 지움 (도는 동안 무적)', cd: 6 },
         { id: 'whirlwind2', name: '검풍', desc: '회오리 베기 + 사방으로 검기 8줄', cd: 6 },
-        { id: 'swordrain', name: '천검난무', desc: '조준 지점 넓은 범위에 빛의 검이 쏟아짐', cd: 9 }] },
+        { id: 'swordrain', name: '검기 폭풍', desc: '3초간 회오리 베기를 유지하며 이동 (무적·적 탄 지움) — 넓게 베고 사방으로 검기를 계속 흩뿌림', cd: 10 }] },
     great: { name: '대검사', desc: '대검 · 느리지만 한 방이 강함 (이동 속도 -10)', startWeapon: 'weapon_greatsword_001', moveSpeed: -10, ranks: ['대검사', '파쇄자', '대지의 군주'], color: '#c8a070',
       skills: [
         { id: 'cleave', name: '대지 가르기', desc: '전방 일직선으로 땅을 가르는 충격파', cd: 7 },
@@ -170,9 +170,9 @@ const JOB_LINES = {
         { id: 'ancientroot', name: '고대의 뿌리', desc: '넓은 범위의 적을 3초간 묶고 큰 피해 + 강한 중독', cd: 12 }] },
     shape: { name: '변신', desc: '원시의 힘을 몸에 두름', ranks: ['야성의 아이', '야성 투사', '원시의 군주'], color: '#c8a070',
       skills: [
-        { id: 'bearform', name: '야성 변신', desc: '10초간 변신: 받는 피해 -45%·공격력 +45%, 넓은 베기(사거리 52)', cd: 12 },
-        { id: 'bearform2', name: '광포한 야성', desc: '12초간 변신: 받는 피해 -48%·공격력 +40%, 넓은 베기 + 주위를 할퀴는 기운', cd: 12 },
-        { id: 'primal', name: '원시의 분노', desc: '11초간 변신: 받는 피해 -52%·공격력 +70%, 넓은 베기 + 넓게 할퀴는 기운(흡혈) + 체력 25% 회복', cd: 15 }] } }
+        { id: 'bearform', name: '야성 변신', desc: '10초간 변신: 받는 피해 -35%·공격력 +35%, 넓은 베기(사거리 66)', cd: 12 },
+        { id: 'bearform2', name: '광포한 야성', desc: '12초간 변신: 받는 피해 -38%·공격력 +30%, 넓은 베기 + 주위를 할퀴는 기운', cd: 12 },
+        { id: 'primal', name: '원시의 분노', desc: '11초간 변신: 받는 피해 -42%·공격력 +55%, 넓은 베기 + 넓게 할퀴는 기운(흡혈) + 체력 25% 회복', cd: 15 }] } }
 };
 // 직업의 갈래 목록 (title 제외)
 function jobLines(heroId) { const J = JOB_LINES[heroId] || {}; return Object.keys(J).filter((k) => J[k] && typeof J[k] === 'object').map((k) => Object.assign({ id: k }, J[k])); }

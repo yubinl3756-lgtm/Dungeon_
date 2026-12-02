@@ -34,7 +34,7 @@ const BALANCE = {
     // [사용자 결정] 루트별 레벨업: 레벨·비용·Lv.10 고유효과가 진화 루트마다 따로 (키: heroId|lineId). 효과 없는 루트는 Lv.10에 스킬 데미지 +10%만
     perks: {
       // 검사
-      'hero_swordsman|sword': { skillFx: 'swordrain', name: '검우 폭풍', desc: '검우의 검기 수·범위↑' },
+      'hero_swordsman|sword': { skillFx: 'swordrain', name: '끝없는 폭풍', desc: '검기 폭풍 지속·범위·검기 수↑' },
       'hero_swordsman|great': { skillFx: 'quake', name: '대지 분쇄', desc: '대지 붕괴 범위↑·기절 시간↑' },
       'hero_swordsman|spear': { skillFx: 'skyspear', name: '천공 관통', desc: '천공의 창 사거리↑·폭발 범위↑' },
       // 사수
