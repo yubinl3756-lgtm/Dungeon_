@@ -1863,6 +1863,9 @@ class Game {
       for (let i = 0; i < 26; i++) { const a = Math.random() * TAU, s = 20 + Math.random() * 50; this.effects.part(p.x, p.y - 4, Math.cos(a) * s, Math.sin(a) * s * 0.6 - 10, { color: i % 2 ? '#3a3a4a' : '#9aa8c8', life: 0.7, size: 2.5, size2: 0, drag: 2 }); }
       this.effects.ring(p.x, p.y, 26, '#9aa8c8'); this.screenFlash = 0.12; this.flashColor = '60,60,80';
       for (const e of this.enemies) if (e.alive && (e.state === 'CHASE' || e.state === 'TELEGRAPH') && !e.def.boss) e.setState('IDLE'); // 하던 공격을 놓침
+    } else if (T.use === 'orion') { // 오리온의 활: 하늘로 쏜 화살 → 조준 지점에 별의 화살비 → 오리온자리 일곱 별 폭발
+      const mw = this.mouseWorld(), dx = mw.x - p.x, dy = mw.y - p.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, T.range / d);
+      this.zones.push(new OrionVolley(p.x + dx * k, p.y + dy * k, T, p)); this.effects.skyBeam(p.x, p.y - 6, '#cfeaff', 0, 6); this.effects.ring(p.x, p.y, 26, '#9fd8ff'); SFX.play('bow');
     } else if (T.use === 'thorn') { // 게이볼그: 가장 강한 적에게 절대 빗나가지 않는 창
       const cand = this.enemies.filter((e) => e.targetable && Math.hypot(e.x - p.x, e.y - p.y) < 420);
       const tgt = cand.find((e) => e.def.boss) || cand.sort((a, b) => b.hp - a.hp)[0] || null;

@@ -84,6 +84,10 @@ const DATA_TREASURES = [
   { id: 'treasure_shield_of_achilles', name: '아킬레우스의 방패', origin: '아킬레우스', use: 'reflect', cooldown: 60, sfx: 'solomon', icon: 'achilles', questOnly: true, heroDrop: true, firstPick: true, /* 무명의 문지기 보상에서도 고를 수 있음 */
     duration: 4, reach: 10, damage: 45, mult: 2, color: '#ffc850', // reach: 몸 바깥으로 탄을 받아 내는 거리, 반사 피해 = damage + 탄 피해 × mult
     desc: '4초간 방패를 둘러 어떤 피해도 받지 않고, 몸에 닿는 적 탄을 쏜 쪽으로 그대로 되돌려 보냄 (되돌린 탄은 적에게 큰 피해)' },
+  // [사용자 결정] 오리온(거인 사냥꾼)의 활: 별의 화살비 · 심층 보스 전리품 (heroDrop) — 수치·쿨타임은 Claude가 정한 [제안]
+  { id: 'treasure_orion_bow', name: '오리온의 활', origin: '오리온', use: 'orion', cooldown: 62, sfx: 'excal', icon: 'orion', questOnly: true, heroDrop: true,
+    range: 260, radius: 100, duration: 3, every: 0.07, arrowDmg: 32, arrowR: 16, starDmg: 120, starR: 30, color: '#9fd8ff',
+    desc: '하늘로 활을 쏘아 조준한 곳의 넓은 범위에 3초간 별빛 화살을 쏟아붓고, 마지막에 오리온자리 일곱 별이 떠올라 한꺼번에 터짐' },
   { id: 'treasure_golden_fleece', name: '황금 양털', origin: '이아손', use: 'fleece', cooldown: 70, sfx: 'solomon', icon: 'fleece', questOnly: true, heroDrop: true,
     heal: 0.5, guardDur: 20, endureHp: 0.3, endureMax: 2, color: '#ffd870',
     desc: '체력 50% 회복, 그 뒤 20초 안에 쓰러질 피해를 받으면 체력 30%로 버팀 (버티기는 한 판에 2번까지)' },

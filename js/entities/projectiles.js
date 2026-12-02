@@ -1594,6 +1594,44 @@ class BossRhongoTower extends RhongoTower {
   }
 }
 // 게이볼그: 대상을 끝까지 쫓아가는 붉은 창 (벽 무시, 빗나가지 않음). 대상이 없으면 조준 방향으로 날아가 끝에서 터짐
+// 오리온의 활 — 별의 화살비: 바닥에 오리온자리 문양, 하늘에서 별빛 화살이 쏟아짐 (적이 있으면 60%는 적을 노림) → 끝에 일곱 별이 차례로 떠올라 폭발
+const ORION_STARS = [[-0.42, -0.62], [0.5, -0.5], [-0.12, -0.02], [0.02, 0.04], [0.16, 0.1], [-0.48, 0.64], [0.44, 0.58]]; // 베텔게우스·벨라트릭스·삼태성·사이프·리겔 (반지름 비율)
+class OrionVolley {
+  constructor(x, y, T, owner) { this.x = x; this.y = y; this.T = T; this.owner = owner; this.t = 0; this.next = 0.25; this.alive = true; this.arrows = []; this.fired = false; this.r = T.radius; }
+  update(dt, world) {
+    const T = this.T, p = this.owner; this.t += dt; this.next -= dt;
+    for (const a of this.arrows) a.t += dt; this.arrows = this.arrows.filter((a) => a.t < 0.45);
+    while (this.t < 0.25 + T.duration && this.next <= 0) { this.next += T.every; // 화살 한 대
+      const inside = world.enemies.filter((e) => e.targetable && Math.hypot(e.x - this.x, (e.y - this.y) / 0.7) < this.r);
+      let tx, ty; if (inside.length && Math.random() < 0.6) { const e = inside[randInt(0, inside.length - 1)]; tx = e.x + randInt(-6, 6); ty = e.y + randInt(-4, 4); }
+      else { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * this.r; tx = this.x + Math.cos(a) * d; ty = this.y + Math.sin(a) * d * 0.7; }
+      this.arrows.push({ x: tx, y: ty, t: 0, hit: false, sx: randInt(-30, 30) }); }
+    for (const a of this.arrows) if (!a.hit && a.t >= 0.12) { a.hit = true; // 꽂힘
+      for (const e of world.enemies) if (e.targetable && Math.hypot(e.x - a.x, e.y - a.y) < T.arrowR + e.radius) world.damageEnemy(e, { damage: T.arrowDmg * world.scale.hp, mods: p.mods, knockback: 1, treasure: true }, 0, 1, { quiet: true });
+      world.effects.ring(a.x, a.y, 8, '#cfeaff'); for (let i = 0; i < 4; i++) { const q = Math.random() * TAU; world.effects.part(a.x, a.y, Math.cos(q) * 50, Math.sin(q) * 30 - 20, { color: i % 2 ? '#ffffff' : '#9fd8ff', life: 0.3, size: 1.5, size2: 0, drag: 3, add: true }); } }
+    const endT = 0.25 + T.duration;
+    if (!this.fired && this.t >= endT + 0.5) { this.fired = true; // 일곱 별 폭발
+      ORION_STARS.forEach(([ox, oy], i) => { const sx = this.x + ox * this.r, sy = this.y + oy * this.r * 0.7;
+        world.explodeAt(sx, sy, T.starR, { color: '#cfeaff', hurtEnemies: true, src: { damage: T.starDmg * world.scale.hp, mods: p.mods, knockback: 6, treasure: true } }); world.effects.skyBeam(sx, sy, '#ffffff', i * 0.03, 4); });
+      world.screenFlash = Math.max(world.screenFlash || 0, 0.25); world.flashColor = '200,230,255'; if (world.addShake) world.addShake(0.3, 5); SFX.play('excal', 0.4); }
+    if (this.t > endT + 1.1) this.alive = false;
+  }
+  render(ctx) {
+    const T = this.t, endT = 0.25 + this.T.duration, k = Math.min(1, T / 0.3), fade = T < endT + 0.5 ? 1 : Math.max(0, 1 - (T - endT - 0.5) / 0.6);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    ctx.save(); ctx.translate(Math.round(this.x), Math.round(this.y)); ctx.scale(1, 0.7); const R = this.r * k; // 바닥: 별자리 원
+    ctx.globalAlpha = 0.12 * fade; ctx.fillStyle = '#4a7ac8'; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 0.8 * fade; ctx.strokeStyle = '#9fd8ff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.stroke(); ctx.lineWidth = 1; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.arc(0, 0, R * 0.86, T * 0.5, T * 0.5 + TAU); ctx.stroke(); ctx.setLineDash([]);
+    const S = ORION_STARS.map(([ox, oy]) => [ox * R, oy * R]), link = [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1]]; // 별자리 선
+    ctx.globalAlpha = 0.55 * fade; ctx.strokeStyle = '#cfeaff'; ctx.beginPath(); for (const [a, b] of link) { ctx.moveTo(S[a][0], S[a][1]); ctx.lineTo(S[b][0], S[b][1]); } ctx.stroke();
+    const charge = Math.max(0, Math.min(1, (T - endT) / 0.5)); for (const [sx, sy] of S) { ctx.globalAlpha = (0.6 + 0.4 * Math.sin(T * 7 + sx)) * fade; ctx.fillStyle = '#ffffff'; const z = 1.5 + charge * 3; ctx.fillRect(Math.round(sx - z), Math.round(sy) - 0.5, Math.round(z * 2), 1.5); ctx.fillRect(Math.round(sx) - 0.5, Math.round(sy - z), 1.5, Math.round(z * 2)); }
+    ctx.restore();
+    for (const a of this.arrows) { const u = Math.min(1, a.t / 0.12), x0 = a.x + a.sx, y0 = a.y - 150, x = x0 + (a.x - x0) * u, y = y0 + (a.y - y0) * u; // 떨어지는 별빛 화살
+      if (a.t < 0.12) { ctx.globalAlpha = 0.9; ctx.strokeStyle = '#cfeaff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x - (a.x - x0) * 0.18, y - (a.y - y0) * 0.18); ctx.lineTo(x, y); ctx.stroke(); ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); }
+      else { ctx.globalAlpha = Math.max(0, 1 - (a.t - 0.12) / 0.33) * 0.8; ctx.fillStyle = '#9fd8ff'; ctx.fillRect(Math.round(a.x) - 1, Math.round(a.y) - 5, 1, 6); } }
+    ctx.restore(); ctx.globalAlpha = 1; ctx.lineWidth = 1;
+  }
+}
 class GaeBolgThrow {
   constructor(owner, tgt, T, aim) {
     this.owner = owner; this.tgt = tgt; this.T = T; this.x = owner.x; this.y = owner.y - 6; this.alive = true; this.t = 0; this.trail = [];

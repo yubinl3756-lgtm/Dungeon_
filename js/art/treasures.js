@@ -76,6 +76,13 @@ const TREASURE_ICONS = {
     for (const i of [4, 6, 8]) { P.px(2 + i - 1, 13 - i - 1, 'w'); P.px(2 + i + 1, 13 - i + 1, 'w'); }            // 가시
     P.px(1, 14, 'y'); P.px(2, 13, 'y');
   } },
+  // 오리온의 활: 밤하늘빛 활대와 시위, 걸린 별빛 화살, 끝의 별 셋(삼태성)
+  orion: { pal: { b: '#3a5aa0', s: '#7ab0e8', w: '#ffffff', c: '#cfeaff', y: '#ffd84a' }, proc: (P) => {
+    for (let i = 0; i <= 12; i++) { const y = 2 + i, x = Math.round(4 + Math.sin(i / 12 * Math.PI) * 5); P.px(x, y, i % 4 === 0 ? 's' : 'b'); } // 활대
+    for (let y = 2; y <= 14; y++) P.px(4, y, 'c');                                                                 // 시위
+    for (let x = 4; x <= 13; x++) P.px(x, 8, x < 12 ? 'c' : 'w'); P.px(12, 7, 'w'); P.px(12, 9, 'w');            // 화살
+    P.px(13, 3, 'y'); P.px(14, 2, 'w'); P.px(15, 1, 'y');                                                          // 삼태성
+  } },
   // 아킬레우스의 방패: 청동 테를 겹겹이 두른 둥근 금빛 방패와 가운데 돌기
   achilles: { pal: { o: '#8a5a20', b: '#c88a30', y: '#ffc850', w: '#fff4d0', d: '#5a3a14' }, proc: (P) => {
     P.ell(8, 8, 7, 7, 'o'); P.ell(8, 8, 6, 6, 'y'); P.ell(8, 8, 4.6, 4.6, 'b'); P.ell(8, 8, 3.4, 3.4, 'y'); P.ell(8, 8, 1.8, 1.8, 'd'); P.px(8, 8, 'w');
