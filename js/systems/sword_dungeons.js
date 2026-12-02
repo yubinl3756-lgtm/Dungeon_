@@ -106,35 +106,78 @@ Object.assign(BOSS_PATTERNS, {
 });
 
 // ── 파프니르 그림: 뒤로 늘어지는 마디 몸통(금화가 박힌 비늘) + 뿔 달린 머리 · 숨결 때 입을 벌리고 독이 흐름 · 파고들면 금화 둔덕만
+// [사용자 요청] 정성스럽게 다시 그린 파프니르: 이어진 몸통(외곽선·비늘 줄·등판·배 비늘·박힌 금화) + 날카로운 등 가시 + 관절 있는 네 다리(걸음) + 창날 꼬리
+//  + 눈썹뼈·긴 주둥이·콧김·뒤로 휜 뿔·목 갈기·여닫는 턱과 송곳니 · 페이즈가 오를수록 빛나는 독 핏줄 · 쓰러지면 머리를 떨굼
+const FAF = { dark: '#0e1a0c', body: '#2a4a22', body2: '#365a26', top: '#4a7032', belly: '#8a9a5a', belly2: '#a8b070', spike: '#1a2414', spikeHi: '#5a6a3a', horn: '#d8c8a0', horn2: '#8a7a5a', gold: '#ffd84a', gold2: '#c8901a', venom: '#9ae84a', venomHi: '#e8ff9a' };
+function fafSpine(e, ang) { // 지나온 자리(trail)를 따라 몸 마디 위치 — 처음엔 머리 뒤로 곧게
+  const tr = e.fafTrail = e.fafTrail || []; const last = tr[0]; if (!last || Math.hypot(last.x - e.x, last.y - e.y) > 2.5) { tr.unshift({ x: e.x, y: e.y }); if (tr.length > 90) tr.pop(); }
+  const N = 16, gap = 6.5, out = [{ x: e.x, y: e.y }]; let acc = 0, k = 1;
+  for (let i = 1; i < tr.length && out.length < N; i++) { const a = tr[i - 1], b = tr[i], L = Math.hypot(b.x - a.x, b.y - a.y); acc += L; while (acc >= gap * k && out.length < N) { const over = acc - gap * k, u = L ? 1 - over / L : 0; out.push({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u }); k++; } }
+  while (out.length < N) { const b = out[out.length - 1], pb = out[out.length - 2] || { x: b.x + Math.cos(ang), y: b.y + Math.sin(ang) * 0.5 }, dx = b.x - pb.x, dy = b.y - pb.y, d = Math.hypot(dx, dy) || 1; out.push({ x: b.x + dx / d * gap, y: b.y + dy / d * gap }); }
+  return out;
+}
 function drawFafnir(ctx, e) {
-  const t = performance.now() / 1000, dead = e.state === 'DEAD', k = dead ? Math.max(0, 1 - e.stateTime / 1.6) : 1; if (k <= 0) return;
-  const tr = e.fafTrail = e.fafTrail || []; const last = tr[0]; if (!last || Math.hypot(last.x - e.x, last.y - e.y) > 3) { tr.unshift({ x: e.x, y: e.y }); if (tr.length > 60) tr.pop(); }
-  if (e.fafHidden) { const M = e.fafMound; if (M) { ctx.save(); ctx.fillStyle = '#8a6a20'; ctx.beginPath(); ctx.ellipse(M.x, M.y + 2, 14, 6, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#ffd84a'; for (let i = 0; i < 6; i++) ctx.fillRect(Math.round(M.x - 10 + i * 4), Math.round(M.y - 2 + Math.sin(t * 12 + i) * 2), 2, 2); ctx.restore(); } return; }
-  const phase = e.phase || 1, enr = phase >= 3 || e.fafBlood, p = (typeof game !== 'undefined' && game.player) || { x: e.x + 1, y: e.y }, ang = Math.atan2(p.y - e.y, p.x - e.x);
-  ctx.save(); ctx.globalAlpha = k;
-  const seg = []; let acc = 0; for (let i = 1; i < tr.length && seg.length < 13; i++) { acc += Math.hypot(tr[i].x - tr[i - 1].x, tr[i].y - tr[i - 1].y); if (acc >= 7 * (seg.length + 1)) seg.push(tr[i]); }
-  while (seg.length < 13) { const b = seg[seg.length - 1] || { x: e.x, y: e.y }; seg.push({ x: b.x - Math.cos(ang) * 7, y: b.y - Math.sin(ang) * 3 }); } // 처음엔 머리 뒤로 곧게
-  ctx.fillStyle = 'rgba(0,0,0,0.3)'; for (const s of seg) { ctx.beginPath(); ctx.ellipse(s.x, s.y + 8, 9, 3, 0, 0, TAU); ctx.fill(); } // 그림자
-  for (let i = seg.length - 1; i >= 0; i--) { const s = seg[i], r = 12 - i * 0.7, wob = Math.sin(t * 4 + i) * 1.2, sx = s.x, sy = s.y - 4 + wob; // 몸통 마디
-    ctx.fillStyle = '#1a2a14'; ctx.beginPath(); ctx.arc(sx, sy + 1, r + 1, 0, TAU); ctx.fill(); ctx.fillStyle = enr ? '#3a5a1a' : '#2a4a22'; ctx.beginPath(); ctx.arc(sx, sy, r, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#6a8a3a'; ctx.beginPath(); ctx.ellipse(sx, sy + r * 0.45, r * 0.7, r * 0.35, 0, 0, TAU); ctx.fill(); // 밝은 배
-    ctx.fillStyle = '#122010'; ctx.beginPath(); ctx.moveTo(sx - 2, sy - r + 1); ctx.lineTo(sx, sy - r - 4); ctx.lineTo(sx + 2, sy - r + 1); ctx.fill(); // 등 가시
-    if (i % 2 === 0) { ctx.fillStyle = '#ffd84a'; ctx.fillRect(Math.round(sx - r * 0.4), Math.round(sy - r * 0.2), 2, 2); ctx.fillStyle = '#fff4c0'; ctx.fillRect(Math.round(sx - r * 0.4), Math.round(sy - r * 0.2), 1, 1); } // 비늘에 박힌 금화
-    if (i === 2 || i === 6) for (const sd of [-1, 1]) { const st = Math.sin(t * 6 + i + sd) * 2; ctx.fillStyle = '#1a2a14'; ctx.fillRect(Math.round(sx + sd * (r - 1)), Math.round(sy + r * 0.5), 3, 5 + st); ctx.fillStyle = '#c8c8a0'; ctx.fillRect(Math.round(sx + sd * (r - 1)) - 1, Math.round(sy + r * 0.5 + 5 + st), 5, 1); } } // 발톱 달린 다리
-  ctx.save(); ctx.translate(e.x, e.y - 6); const fl = Math.cos(ang) < 0; ctx.rotate(ang); if (fl) ctx.scale(1, -1); // 머리 (나를 향함)
-  const open = e.fafBreath ? 1 : e.fafSweep > 0 ? 0.5 : 0.15 + 0.1 * Math.sin(t * 3);
-  ctx.fillStyle = '#1a2a14'; ctx.beginPath(); ctx.ellipse(2, 0, 17, 11, 0, 0, TAU); ctx.fill(); ctx.fillStyle = enr ? '#3a5a1a' : '#2a4a22'; ctx.beginPath(); ctx.ellipse(2, -1, 16, 10, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#2a4a22'; ctx.beginPath(); ctx.moveTo(10, -6); ctx.lineTo(26, -3 - open * 4); ctx.lineTo(26, 1); ctx.lineTo(10, 2); ctx.closePath(); ctx.fill(); // 위턱
-  ctx.fillStyle = '#244018'; ctx.beginPath(); ctx.moveTo(10, 3); ctx.lineTo(24, 4 + open * 7); ctx.lineTo(10, 7); ctx.closePath(); ctx.fill(); // 아래턱
-  if (open > 0.3) { ctx.fillStyle = enr ? '#8a2a2a' : '#4a1a1a'; ctx.beginPath(); ctx.moveTo(11, 2); ctx.lineTo(25, 1); ctx.lineTo(23, 3 + open * 6); ctx.closePath(); ctx.fill(); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.6 * open; ctx.fillStyle = '#9ae84a'; ctx.beginPath(); ctx.arc(22, 2 + open * 2, 6, 0, TAU); ctx.fill(); ctx.restore(); }
-  ctx.fillStyle = '#e8e8d0'; for (let i = 0; i < 4; i++) { ctx.fillRect(13 + i * 3, 1, 1, 2); ctx.fillRect(14 + i * 3, 3 + open * 4, 1, -2); } // 이빨
-  ctx.fillStyle = '#c8b890'; ctx.beginPath(); ctx.moveTo(-6, -8); ctx.quadraticCurveTo(-14, -16, -22, -12); ctx.lineTo(-16, -9); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(-2, -9); ctx.quadraticCurveTo(-8, -20, -16, -20); ctx.lineTo(-10, -12); ctx.closePath(); ctx.fill(); // 뿔
-  ctx.fillStyle = '#122010'; for (let i = 0; i < 4; i++) ctx.fillRect(-10 + i * 4, -11 + (i % 2), 2, 3); // 머리 가시
-  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = enr ? '#ff6a3a' : '#e8ff7a'; ctx.fillRect(5, -6, 4, 2); ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.arc(7, -5, 4, 0, TAU); ctx.fill(); ctx.restore(); // 빛나는 눈
+  const t = performance.now() / 1000, dead = e.state === 'DEAD', fade = dead ? Math.max(0, 1 - e.stateTime / 1.6) : 1; if (fade <= 0) return;
+  if (e.fafHidden) { const M = e.fafMound; if (M) { ctx.save(); const r = 15 + Math.sin(t * 10) * 1.5; ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(M.x, M.y + 5, r + 3, 6, 0, 0, TAU); ctx.fill(); // 금화 둔덕만 꿈틀
+      ctx.fillStyle = FAF.gold2; ctx.beginPath(); ctx.ellipse(M.x, M.y + 1, r, 8, 0, Math.PI, 0); ctx.fill(); ctx.fillStyle = FAF.gold; ctx.beginPath(); ctx.ellipse(M.x, M.y, r * 0.7, 6, 0, Math.PI, 0); ctx.fill();
+      for (let i = 0; i < 9; i++) { ctx.fillStyle = i % 3 ? FAF.gold : '#fff4c0'; ctx.fillRect(Math.round(M.x - 12 + i * 3), Math.round(M.y - 3 - Math.abs(Math.sin(t * 9 + i)) * 4), 2, 2); } ctx.fillStyle = FAF.spike; ctx.beginPath(); ctx.moveTo(M.x - 3, M.y - 4); ctx.lineTo(M.x, M.y - 11 - Math.sin(t * 6) * 2); ctx.lineTo(M.x + 3, M.y - 4); ctx.fill(); ctx.restore(); } return; } // 등 가시 하나만 삐죽
+  const game0 = typeof game !== 'undefined' ? game : null, p = (game0 && game0.player) || { x: e.x + 1, y: e.y }, stunned = e.fafStunUntil > (game0 ? game0.time : 0);
+  let ang = Math.atan2(p.y - e.y, p.x - e.x); if (e.fafCrawl && e.pd && e.pd.ang != null) ang = e.pd.ang; // 기어갈 땐 가는 방향을 봄
+  const phase = e.phase || 1, enr = phase >= 3 || e.fafBlood, vein = phase >= 2 ? 0.35 + 0.25 * Math.sin(t * 4) + (enr ? 0.3 : 0) : 0.12;
+  const S = fafSpine(e, ang), N = S.length, R = (i) => (i === 0 ? 13 : Math.max(2.2, 13.5 - i * 0.75)) * (1 + 0.04 * Math.sin(t * 3 - i * 0.5)); // 마디 굵기 (숨 쉬듯)
+  const lift = (i) => -5 + Math.sin(t * 4 - i * 0.6) * (e.fafCrawl ? 0.5 : 1.3); // 몸을 살짝 들어 올림
+  const nrm = S.map((s, i) => { const a = S[Math.max(0, i - 1)], b = S[Math.min(N - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1; return { x: -dy / d, y: dx / d }; });
+  ctx.save(); ctx.globalAlpha = fade;
+  for (let i = N - 1; i >= 0; i -= 2) { const s = S[i]; ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(s.x, s.y + 7, R(i) * 0.95, R(i) * 0.38, 0, 0, TAU); ctx.fill(); } // 그림자
+  // 다리: 마디 3·9에 한 쌍씩 — 관절(어깨→무릎→발톱), 걸을 때 번갈아 내딛음
+  const moving = e.fafCrawl || (e.fafTrail && e.fafTrail.length > 2 && Math.hypot(e.fafTrail[0].x - e.fafTrail[2].x, e.fafTrail[0].y - e.fafTrail[2].y) > 1.5), legW = (k) => moving ? Math.sin(t * (e.fafCrawl ? 22 : 9) + k * Math.PI) : 0;
+  const leg = (i, sd, k, front) => { const s = S[i], n = nrm[i], r = R(i), sx = s.x + n.x * sd * r * 0.8, sy = s.y + lift(i) + n.y * sd * r * 0.5 + 2, st = legW(k) * 4, kx = sx + n.x * sd * 6, ky = sy + 6 - Math.abs(st) * 0.4, fx = kx + n.x * sd * 2 + st * (front ? 1 : -1) * 0.6, fy = sy + 11;
+    ctx.strokeStyle = FAF.dark; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(kx, ky); ctx.lineTo(fx, fy); ctx.stroke(); ctx.strokeStyle = FAF.body; ctx.lineWidth = 3; ctx.stroke(); // 굵은 다리
+    ctx.fillStyle = FAF.horn; for (let c = -1; c <= 1; c++) { ctx.fillRect(Math.round(fx + c * 2) - 1, Math.round(fy), 1, 3); } ctx.fillStyle = FAF.horn2; ctx.fillRect(Math.round(fx) - 3, Math.round(fy) - 1, 6, 1); }; // 발톱 셋
+  for (const sd of [-1, 1]) { if (sd * nrm[3].y < 0) { leg(3, sd, sd > 0 ? 0 : 1, true); leg(9, sd, sd > 0 ? 1 : 0, false); } } // 화면 뒤쪽 다리 먼저
+  // 몸통 리본: 외곽선 → 몸 → 위쪽 밝은 등 → 배 비늘
+  const edge = (sd, scale, off = 0) => S.map((s, i) => ({ x: s.x + nrm[i].x * R(i) * scale * sd, y: s.y + lift(i) + off + nrm[i].y * R(i) * scale * sd * 0.62 }));
+  const ribbon = (A, B, fill) => { ctx.fillStyle = fill; ctx.beginPath(); A.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); for (let i = B.length - 1; i >= 0; i--) ctx.lineTo(B[i].x, B[i].y); ctx.closePath(); ctx.fill(); };
+  const tail = S[N - 1], tdx = tail.x - S[N - 2].x, tdy = tail.y - S[N - 2].y, td = Math.hypot(tdx, tdy) || 1; // 창날 꼬리
+  ctx.fillStyle = FAF.dark; ctx.beginPath(); ctx.moveTo(tail.x + tdx / td * 12, tail.y + lift(N - 1) + tdy / td * 12); ctx.lineTo(tail.x - tdy / td * 6, tail.y + lift(N - 1) + tdx / td * 4); ctx.lineTo(tail.x + tdy / td * 6, tail.y + lift(N - 1) - tdx / td * 4); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = FAF.spikeHi; ctx.beginPath(); ctx.moveTo(tail.x + tdx / td * 10, tail.y + lift(N - 1) + tdy / td * 10); ctx.lineTo(tail.x - tdy / td * 4, tail.y + lift(N - 1) + tdx / td * 2.5); ctx.lineTo(tail.x, tail.y + lift(N - 1)); ctx.closePath(); ctx.fill();
+  ribbon(edge(1, 1.12), edge(-1, 1.12), FAF.dark); ribbon(edge(1, 1), edge(-1, 1), enr ? FAF.body2 : FAF.body);
+  const upSide = (i) => (nrm[i].y < 0 ? 1 : -1); // 화면 위쪽(등)이 되는 쪽
+  ribbon(S.map((s, i) => ({ x: s.x + nrm[i].x * R(i) * 0.95 * upSide(i), y: s.y + lift(i) + nrm[i].y * R(i) * 0.95 * upSide(i) * 0.62 })), S.map((s, i) => ({ x: s.x + nrm[i].x * R(i) * 0.15 * upSide(i), y: s.y + lift(i) - 1 })), FAF.top); // 빛 받는 등
+  ribbon(S.map((s, i) => ({ x: s.x - nrm[i].x * R(i) * 0.25 * upSide(i), y: s.y + lift(i) + R(i) * 0.25 })), S.map((s, i) => ({ x: s.x - nrm[i].x * R(i) * 0.9 * upSide(i), y: s.y + lift(i) + R(i) * 0.55 })), FAF.belly); // 배 비늘 띠
+  for (let i = 1; i < N - 1; i++) { const s = S[i], r = R(i), y0 = s.y + lift(i); // 마디마다: 배 비늘 줄 · 등 비늘 · 박힌 금화 · 독 핏줄
+    ctx.strokeStyle = FAF.belly2; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(s.x - nrm[i].x * r * 0.3 * upSide(i), y0 + r * 0.3); ctx.lineTo(s.x - nrm[i].x * r * 0.85 * upSide(i), y0 + r * 0.5); ctx.stroke();
+    ctx.fillStyle = FAF.dark; for (const f of [-0.35, 0.35]) ctx.fillRect(Math.round(s.x + f * r * nrm[i].y), Math.round(y0 - r * 0.15 + f * 2), 2, 1); // 비늘 결
+    if (i % 3 === 1) { const cx = Math.round(s.x + nrm[i].x * r * 0.4 * upSide(i)), cy = Math.round(y0 - r * 0.25); ctx.fillStyle = FAF.gold2; ctx.fillRect(cx - 1, cy - 1, 3, 3); ctx.fillStyle = FAF.gold; ctx.fillRect(cx - 1, cy - 1, 2, 2); if (Math.sin(t * 5 + i) > 0.9) { ctx.fillStyle = '#ffffff'; ctx.fillRect(cx - 1, cy - 2, 1, 1); } } // 금화
+    if (vein > 0.2) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = fade * vein; ctx.strokeStyle = FAF.venom; ctx.beginPath(); ctx.moveTo(s.x, y0); ctx.lineTo(S[i + 1].x, S[i + 1].y + lift(i + 1)); ctx.stroke(); ctx.restore(); } }
+  for (let i = 1; i < N - 1; i += 1) { const s = S[i], r = R(i), up = upSide(i), bx = s.x + nrm[i].x * r * 0.85 * up, by = s.y + lift(i) + nrm[i].y * r * 0.85 * up * 0.62, h = (i < 4 ? 8 : 6) * (1 - i / N) + 3, lean = -(S[i - 1].x - s.x) * 0.25; // 날카로운 등 가시
+    ctx.fillStyle = FAF.spike; ctx.beginPath(); ctx.moveTo(bx - 2.5, by + 1); ctx.lineTo(bx + lean, by - h); ctx.lineTo(bx + 2.5, by + 1); ctx.closePath(); ctx.fill(); ctx.fillStyle = FAF.spikeHi; ctx.beginPath(); ctx.moveTo(bx - 1, by); ctx.lineTo(bx + lean, by - h + 1); ctx.lineTo(bx, by + 1); ctx.closePath(); ctx.fill(); }
+  for (const sd of [-1, 1]) { if (sd * nrm[3].y >= 0) { leg(3, sd, sd > 0 ? 0 : 1, true); leg(9, sd, sd > 0 ? 1 : 0, false); } } // 화면 앞쪽 다리
+  // 머리 (나 또는 가는 방향을 봄)
+  ctx.save(); ctx.translate(e.x, e.y - 7 + (stunned ? 5 : 0)); const flip = Math.cos(ang) < 0; ctx.rotate(stunned ? ang + (flip ? -0.5 : 0.5) : ang); if (flip) ctx.scale(1, -1);
+  const open = stunned ? 0.35 : e.fafBreath ? 1 : e.fafSweep > 0 ? 0.55 : 0.12 + 0.08 * Math.sin(t * 2.5), O = open * 7;
+  ctx.fillStyle = FAF.dark; ctx.beginPath(); ctx.moveTo(-14, -9); ctx.quadraticCurveTo(-18, 0, -12, 9); ctx.lineTo(-2, 8); ctx.lineTo(-6, -10); ctx.closePath(); ctx.fill(); // 목 갈기 (뒤)
+  ctx.fillStyle = FAF.spikeHi; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(-10, -7 + k * 4.5); ctx.lineTo(-19 - (k % 2) * 3, -9 + k * 5); ctx.lineTo(-11, -5 + k * 4.5); ctx.fill(); }
+  ctx.fillStyle = FAF.dark; ctx.beginPath(); ctx.moveTo(-9, -9); ctx.lineTo(12, -8); ctx.lineTo(30, -4 - O * 0.4); ctx.lineTo(31, 0); ctx.lineTo(12, 2); ctx.lineTo(-9, 6); ctx.closePath(); ctx.fill(); // 위턱·머리 외곽
+  ctx.fillStyle = enr ? FAF.body2 : FAF.body; ctx.beginPath(); ctx.moveTo(-8, -8); ctx.lineTo(12, -7); ctx.lineTo(29, -3.5 - O * 0.4); ctx.lineTo(29, -0.5); ctx.lineTo(12, 1); ctx.lineTo(-8, 5); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = FAF.top; ctx.beginPath(); ctx.moveTo(-6, -7.5); ctx.lineTo(13, -6.5); ctx.lineTo(27, -3.8 - O * 0.4); ctx.lineTo(13, -4); ctx.lineTo(-6, -4); ctx.closePath(); ctx.fill(); // 콧등 빛
+  ctx.fillStyle = FAF.dark; ctx.beginPath(); ctx.moveTo(-8, 4); ctx.lineTo(12, 3); ctx.lineTo(27, 3 + O); ctx.lineTo(26, 6 + O); ctx.lineTo(10, 7); ctx.lineTo(-6, 8); ctx.closePath(); ctx.fill(); // 아래턱
+  ctx.fillStyle = FAF.belly; ctx.beginPath(); ctx.moveTo(-6, 5); ctx.lineTo(12, 4); ctx.lineTo(25, 4 + O); ctx.lineTo(10, 6); ctx.closePath(); ctx.fill();
+  if (open > 0.25) { ctx.fillStyle = enr ? '#7a1a1a' : '#3a0e10'; ctx.beginPath(); ctx.moveTo(12, 1.5); ctx.lineTo(29, -0.5); ctx.lineTo(26, 3 + O); ctx.lineTo(12, 3); ctx.closePath(); ctx.fill(); // 벌린 입 속
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.7 * open; const g = ctx.createRadialGradient(24, 1 + O * 0.4, 0, 24, 1 + O * 0.4, 10); g.addColorStop(0, FAF.venomHi); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(24, 1 + O * 0.4, 10, 0, TAU); ctx.fill(); ctx.restore(); } // 목구멍의 독빛
+  ctx.fillStyle = '#f0ead0'; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.moveTo(14 + k * 3, 1); ctx.lineTo(15 + k * 3, 3.5); ctx.lineTo(16 + k * 3, 1); ctx.fill(); ctx.beginPath(); ctx.moveTo(14 + k * 3, 3 + O * (k / 5)); ctx.lineTo(15 + k * 3, 0.8 + O * (k / 5)); ctx.lineTo(16 + k * 3, 3 + O * (k / 5)); ctx.fill(); } ctx.fillRect(27, 0, 1, 4); // 위아래 송곳니
+  ctx.fillStyle = FAF.dark; ctx.fillRect(26, -4 - O * 0.3, 2, 1); if (Math.sin(t * 3) > 0.3) { ctx.fillStyle = 'rgba(154,232,74,0.5)'; ctx.fillRect(31, -5 - O * 0.3 - ((t * 20) % 4), 2, 1); } // 콧구멍·콧김
+  ctx.fillStyle = FAF.spike; ctx.beginPath(); ctx.moveTo(2, -8); ctx.lineTo(10, -10.5); ctx.lineTo(13, -7); ctx.closePath(); ctx.fill(); // 눈썹뼈
+  if (stunned) { ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(6, -7.5); ctx.lineTo(10, -4.5); ctx.moveTo(10, -7.5); ctx.lineTo(6, -4.5); ctx.stroke(); } // 쓰러지면 X 눈
+  else { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = enr ? '#ff6a3a' : FAF.venomHi; ctx.beginPath(); ctx.moveTo(6, -6); ctx.lineTo(11, -7); ctx.lineTo(10, -5); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.arc(9, -6, 4.5, 0, TAU); ctx.fill(); ctx.restore(); ctx.fillStyle = '#000'; ctx.fillRect(9, -6.5, 1, 1.5); } // 빛나는 눈 (세로 동공)
+  ctx.fillStyle = FAF.horn2; ctx.beginPath(); ctx.moveTo(-2, -8); ctx.quadraticCurveTo(-12, -20, -26, -18); ctx.quadraticCurveTo(-14, -15, -6, -6); ctx.closePath(); ctx.fill(); // 큰 뿔 (뒤로 휨)
+  ctx.fillStyle = FAF.horn; ctx.beginPath(); ctx.moveTo(-1, -8.5); ctx.quadraticCurveTo(-11, -19.5, -24, -18.5); ctx.quadraticCurveTo(-13, -16, -4, -8); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = FAF.horn2; ctx.lineWidth = 1; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(-6 - k * 5, -12 - k * 1.8); ctx.lineTo(-5 - k * 5, -10 - k * 1.8); ctx.stroke(); } // 뿔 마디
+  ctx.fillStyle = FAF.horn; ctx.beginPath(); ctx.moveTo(4, -9); ctx.lineTo(0, -15); ctx.lineTo(7, -9); ctx.fill(); ctx.beginPath(); ctx.moveTo(-6, 6); ctx.lineTo(-13, 12); ctx.lineTo(-3, 7); ctx.fill(); // 작은 뿔·턱 가시
   ctx.restore();
-  if (Math.random() < 0.3 && !dead) game.effects.part(e.x + Math.cos(ang) * 20, e.y - 4 + Math.sin(ang) * 8, 0, 30, { color: '#9ae84a', life: 0.5, size: 2, size2: 0, drag: 1, grav: 80 }); // 턱에서 떨어지는 독
+  if (game0 && !dead && Math.random() < (e.fafBreath ? 0.9 : 0.35)) { const mx = e.x + Math.cos(ang) * 26, my = e.y - 6 + Math.sin(ang) * 10; game0.effects.part(mx, my, Math.cos(ang) * 10, 26, { color: Math.random() < 0.6 ? FAF.venom : FAF.venomHi, life: 0.6, size: 2, size2: 0, drag: 1, grav: 90 }); } // 턱에서 떨어지는 독
   if (e.fafSweep > 0) e.fafSweep -= 1 / 60;
-  ctx.restore(); ctx.globalAlpha = 1;
+  ctx.restore(); ctx.globalAlpha = 1; ctx.lineWidth = 1;
 }
 function drawFafnirWarn(ctx, e) { const W = e.fafWarn; ctx.save();
   if (W && W.kind === 'cone') { ctx.globalAlpha = 0.18 + 0.3 * W.k; ctx.fillStyle = '#9ae84a'; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.arc(e.x, e.y, W.len, W.ang - W.arc / 2, W.ang + W.arc / 2); ctx.closePath(); ctx.fill();
