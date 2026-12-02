@@ -1035,7 +1035,12 @@ class SkillAura {
     if (this.kind === 'thunder') { // 범위 안 무작위 적 2명에게 하늘에서 번개
       const list = world.enemies.filter((e) => e.targetable && Math.hypot(e.x - p.x, e.y - p.y) < this.r), all = list.slice();
       for (let i = 0; i < 2 && all.length; i++) { if (!list.length) list.push(...all); /* 적이 하나뿐이면 남은 번개도 그 적에게 */ const e = list.splice(randInt(0, list.length - 1), 1)[0];
-        world.damageEnemy(e, { damage: world.skillDmg(this.dmg), mods: p.mods, knockback: 2, status: this.status || null }, 0, 1, { quiet: true }); world.effects.lightning(e.x + randInt(-6, 6), e.y - 90, e.x, e.y); }
+        world.damageEnemy(e, { damage: world.skillDmg(this.dmg), mods: p.mods, knockback: 2, status: this.status || null }, 0, 1, { quiet: true }); thunderStrike(world, e.x, e.y, false); }
+      /* [사용자 요청] 뇌신강림 이펙트 강화: 빈 땅에도 번개가 내리꽂히고, 1.4초마다 큰 낙뢰 (연출만 — 피해는 그대로) */
+      const E = world.effects; if (!this.opened) { this.opened = true; world.screenFlash = Math.max(world.screenFlash || 0, 0.3); world.flashColor = '190,230,255'; if (world.addShake) world.addShake(0.3, 5); E.ring(p.x, p.y, this.r, '#e0f4ff'); E.ring(p.x, p.y, this.r * 0.6, '#ffffff'); }
+      for (let i = 0; i < 2; i++) { const a = Math.random() * TAU, d = this.r * (0.3 + Math.random() * 0.7); thunderStrike(world, p.x + Math.cos(a) * d, p.y + Math.sin(a) * d * 0.7, false, true); }
+      this.bigT = (this.bigT || 0) + this.tick; if (this.bigT >= 1.4) { this.bigT = 0; const tg = list.length ? list[0] : all[0], a = Math.random() * TAU, d = this.r * 0.5;
+        thunderStrike(world, tg ? tg.x : p.x + Math.cos(a) * d, tg ? tg.y : p.y + Math.sin(a) * d * 0.7, true); }
       if (list.length || Math.random() < 0.5) SFX.play('react', 0.12);
       return;
     }
@@ -1053,8 +1058,25 @@ class SkillAura {
     ctx.globalAlpha = 0.14 * k; ctx.fillStyle = this.color; ctx.beginPath(); ctx.arc(0, 0, this.r, 0, TAU); ctx.fill();
     ctx.globalAlpha = 0.8 * k; ctx.strokeStyle = this.color; ctx.lineWidth = 2;
     for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(0, 0, this.r * (0.55 + i * 0.2), rot + i * 2, rot + i * 2 + 1.6); ctx.stroke(); } // 휘도는 불길·피·번개 고리
+    if (this.kind === 'thunder') { // [사용자 요청] 뇌신강림: 바닥 뇌문(삼각 문양) + 바깥 고리를 따라 튀는 전류
+      ctx.lineWidth = 1; ctx.strokeStyle = '#e0f4ff'; ctx.globalAlpha = 0.6 * k; ctx.beginPath(); ctx.arc(0, 0, this.r, 0, TAU); ctx.stroke();
+      for (const [rr, sp] of [[0.5, 1], [0.32, -1.6]]) { ctx.beginPath(); for (let i = 0; i <= 3; i++) { const a = this.t * sp + i / 3 * TAU; i ? ctx.lineTo(Math.cos(a) * this.r * rr, Math.sin(a) * this.r * rr) : ctx.moveTo(Math.cos(a) * this.r * rr, Math.sin(a) * this.r * rr); } ctx.stroke(); }
+      ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = 0.9 * k; for (let i = 0; i < 4; i++) { const a0 = Math.random() * TAU; ctx.beginPath(); ctx.moveTo(Math.cos(a0) * this.r, Math.sin(a0) * this.r); for (let j = 1; j <= 3; j++) { const a = a0 + j * 0.08, rr = this.r * (1 + (Math.random() - 0.5) * 0.12); ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.stroke(); }
+    }
     ctx.restore(); ctx.lineWidth = 1;
+    if (this.kind === 'thunder') { // 머리 위 먹구름 (번개가 번쩍일 때 밝아짐)
+      const cy = this.y - 120, flick = Math.random() < 0.15 ? 0.35 : 0; ctx.save();
+      for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + this.t * 0.4, cx = this.x + Math.cos(a) * this.r * 0.55, cyy = cy + Math.sin(a) * 10; ctx.globalAlpha = (0.32 + flick) * k; ctx.fillStyle = flick ? '#5a6a90' : '#262a3a'; ctx.beginPath(); ctx.ellipse(cx, cyy, 30, 11, 0, 0, TAU); ctx.fill(); }
+      ctx.restore(); ctx.globalAlpha = 1; }
   }
+}
+// 뇌신강림 번개 한 줄기 (연출): 높은 하늘에서 두 갈래로 꺾여 내리꽂힘 → 충격 고리·불꽃·그을림 · big: 큰 낙뢰(섬광·흔들림)
+function thunderStrike(world, x, y, big, faint) {
+  const E = world.effects, top = y - (big ? 170 : 130);
+  E.lightning(x + randInt(-10, 10), top, x, y); if (!faint) E.lightning(x + randInt(-14, 14), top + 20, x + randInt(-2, 2), y);
+  if (big) { E.lightning(x - 8, top, x, y); E.lightning(x + 8, top, x, y); E.ring(x, y, 34, '#ffffff'); E.ring(x, y, 22, '#bfe8ff'); E.burst(x, y, '#e0f4ff', 18); world.screenFlash = Math.max(world.screenFlash || 0, 0.22); world.flashColor = '200,235,255'; if (world.addShake) world.addShake(0.18, 4); SFX.play('react', 0.25); }
+  else { E.ring(x, y, faint ? 8 : 14, faint ? '#8fc8ff' : '#e0f4ff'); }
+  for (let i = 0; i < (big ? 14 : faint ? 3 : 6); i++) { const a = Math.random() * TAU, sp = 40 + Math.random() * (big ? 120 : 70); E.part(x, y - 2, Math.cos(a) * sp, Math.sin(a) * sp * 0.6 - 30, { color: i % 2 ? '#ffffff' : '#9fdcff', life: 0.35, size: 1.5, size2: 0, drag: 3, add: true }); }
 }
 // 특이점 발생기 — 멈춘 자리에 중력정이 생겨 적을 빨아들이다 내파 폭발 (신규 메커니즘: blackhole)
 class Singularity {
@@ -1283,15 +1305,23 @@ class ExplosionSigil {
     // [사용자 결정] 공중 마법진: 큰 거 1 + 작은 거 2 (서로 다른 높이·위치·회전)
     this.circles = [{ ox: 0, oy: 0, rr: this.r * 0.7, hh: this.H, sp: 1.6 },
       { ox: -this.r * 0.44, oy: 0, rr: this.r * 0.3, hh: this.H + 16, sp: -2.3 },
-      { ox: this.r * 0.42, oy: 0, rr: this.r * 0.26, hh: this.H + 24, sp: 2.7 }];
+      { ox: this.r * 0.42, oy: 0, rr: this.r * 0.26, hh: this.H + 24, sp: 2.7 },
+      { ox: 0, oy: 0, rr: this.r * 0.42, hh: this.H + 34, sp: -1.2 }, /* [사용자 요청] 마법진 추가: 맨 위 작은 마법진 */
+      { ox: 0, oy: 0, rr: this.r * 0.9, hh: this.H - 18, sp: 0.8, thin: true }]; /* 큰 마법진 아래 얇은 바깥 고리 */
+    this.runes = Array.from({ length: 12 }, (_, i) => i); // 바닥 마법진 둘레 룬
   }
   update(dt, world) {
     this.t += dt;
     if (this.owner && this.owner.state === 'DEAD' && this.t < this.time) { this.alive = false; return; }
     if (this.t < this.time && Math.random() < 0.9) { // 중앙 얇고 긴 빛기둥을 따라 솟아오르는 불씨
       const yy = this.y - Math.random() * (this.H + 14); world.effects.part(this.x + randInt(-1, 1), yy, randInt(-5, 5), -36 - Math.random() * 44, { color: Math.random() < 0.5 ? '#ffd84a' : '#ff7a3a', life: 0.5, size: 1.5, size2: 0, drag: 1, add: true }); }
-    if (!this.boomed && this.t >= this.time) { this.boomed = true; world.effects.explosion(this.x, this.y - 4, 22, '#ffffff'); }
-    if (this.t > this.time + 0.5) this.alive = false;
+    if (!this.boomed && this.t >= this.time) { this.boomed = true; const E = world.effects; E.explosion(this.x, this.y - 4, 22, '#ffffff');
+      world.screenFlash = Math.max(world.screenFlash || 0, 0.35); world.flashColor = '255,200,120'; if (world.addShake) world.addShake(0.45, 7); /* [사용자 요청] 폭발 강화: 섬광·흔들림 */
+      for (let i = 0; i < 40; i++) { const a = Math.random() * TAU, sp = 80 + Math.random() * 160; E.part(this.x, this.y - 6, Math.cos(a) * sp, Math.sin(a) * sp * 0.6 - 60, { color: i % 3 ? '#ff9a3a' : '#fff4c0', life: 0.9, size: 2.5, size2: 0, drag: 2, grav: 120, add: true }); } }
+    if (this.boomed && !this.second && this.t >= this.time + 0.16) { this.second = true; const E = world.effects; // 가장자리를 따라 2차 폭발
+      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.3; E.explosion(this.x + Math.cos(a) * this.r * 0.75, this.y + Math.sin(a) * this.r * 0.75 * 0.6, 18, i % 2 ? '#ffd84a' : '#ff7a3a'); } }
+    if (this.boomed && !this.third && this.t >= this.time + 0.34) { this.third = true; world.effects.explosion(this.x, this.y - 10, this.r * 0.55, '#fff4c0'); world.effects.ring(this.x, this.y, this.r * 1.25, '#ffd84a'); }
+    if (this.t > this.time + 1.1) this.alive = false;
   }
   render(ctx) {
     const T = this.t, before = T < this.time, k = Math.min(1, T / 0.5), fade = before ? 1 : Math.max(0, 1 - (T - this.time) / 0.4);
@@ -1301,12 +1331,30 @@ class ExplosionSigil {
     ctx.globalAlpha = 0.5 * k * fade; ctx.fillStyle = '#ff9a3a'; ctx.fillRect(Math.round(this.x - bw), topY, Math.max(1, Math.round(bw * 2)), this.y - topY);
     ctx.globalAlpha = 0.95 * k * fade; ctx.fillStyle = '#fff4c0'; ctx.fillRect(Math.round(this.x - bw * 0.4), topY, Math.max(1, Math.round(bw * 0.8)), this.y - topY);
     const star = (rr, n, step, a0) => { ctx.beginPath(); for (let i = 0; i <= n; i++) { const a = a0 + (i * step % n) / n * TAU; i ? ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.stroke(); };
-    for (const cr of this.circles) { // 공중 마법진 3개
+    { // [사용자 요청] 바닥 마법진: 범위 전체에 겹고리 + 룬 + 육망성 (터질 때까지 점점 밝아짐)
+      const R = this.r * k, glow = before ? 0.5 + 0.5 * Math.min(1, T / this.time) : 1;
+      ctx.save(); ctx.translate(Math.round(this.x), Math.round(this.y)); ctx.scale(1, 0.6);
+      ctx.globalAlpha = 0.12 * glow * fade; ctx.fillStyle = '#ff5a2a'; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 0.9 * glow * fade; ctx.strokeStyle = '#ff9a3a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.stroke();
+      ctx.lineWidth = 1; ctx.strokeStyle = '#ffd84a'; ctx.beginPath(); ctx.arc(0, 0, R * 0.9, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, R * 0.5, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = '#ffb04a'; star(R * 0.88, 6, 2, -T * 0.6); star(R * 0.88, 6, 2, -T * 0.6 + Math.PI / 6); ctx.strokeStyle = '#ffe9a0'; star(R * 0.48, 5, 2, T * 1.4);
+      ctx.fillStyle = '#fff4c0'; for (const i of this.runes) { const a = T * 0.6 + i / this.runes.length * TAU, rx = Math.cos(a) * R * 0.95, ry = Math.sin(a) * R * 0.95; ctx.globalAlpha = (0.5 + 0.5 * Math.sin(T * 8 + i)) * glow * fade; ctx.fillRect(Math.round(rx) - 1, Math.round(ry) - 2, 2, 4); ctx.fillRect(Math.round(rx) - 2, Math.round(ry) - 1, 4, 1); }
+      ctx.restore();
+    }
+    if (!before) { // 폭발 뒤 충격파 고리 + 불기둥
+      const u = (T - this.time); ctx.save(); ctx.translate(Math.round(this.x), Math.round(this.y)); ctx.scale(1, 0.6);
+      for (let i = 0; i < 3; i++) { const v = u - i * 0.12; if (v < 0 || v > 0.6) continue; ctx.globalAlpha = (1 - v / 0.6) * 0.9; ctx.strokeStyle = i ? '#ff9a3a' : '#ffffff'; ctx.lineWidth = 3 - i; ctx.beginPath(); ctx.arc(0, 0, this.r * (0.3 + v * 1.8), 0, TAU); ctx.stroke(); }
+      ctx.restore(); ctx.lineWidth = 1;
+      if (u < 0.7) { const pw = this.r * 0.35 * (1 - u / 0.7), ph = 120 + u * 80; ctx.globalAlpha = 0.55 * (1 - u / 0.7); ctx.fillStyle = '#ff7a3a'; ctx.fillRect(Math.round(this.x - pw), Math.round(this.y - ph), Math.round(pw * 2), Math.round(ph));
+        ctx.globalAlpha = 0.8 * (1 - u / 0.7); ctx.fillStyle = '#fff4c0'; ctx.fillRect(Math.round(this.x - pw * 0.4), Math.round(this.y - ph), Math.round(pw * 0.8), Math.round(ph)); }
+    }
+    for (const cr of this.circles) { // 공중 마법진 5개
       const cx = Math.round(this.x + cr.ox), cy = Math.round(this.y - cr.hh), R = cr.rr * k, rot = T * cr.sp;
       ctx.save(); ctx.translate(cx, cy); ctx.scale(1, 0.38);
       ctx.globalAlpha = 0.16 * k * fade; ctx.fillStyle = '#ff7a3a'; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill();
       ctx.globalAlpha = 0.85 * k * fade; ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.stroke();
       ctx.lineWidth = 1; ctx.strokeStyle = '#ff9a4a'; ctx.beginPath(); ctx.arc(0, 0, R * 0.8, 0, TAU); ctx.stroke();
+      if (cr.thin) { ctx.strokeStyle = '#ffd84a'; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.arc(0, 0, R, rot, rot + TAU); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); continue; }
       ctx.strokeStyle = '#ffb04a'; star(R * 0.78, 5, 2, rot); ctx.strokeStyle = '#ffe9a0'; star(R * 0.4, 3, 1, -rot * 1.5);
       ctx.restore();
     }

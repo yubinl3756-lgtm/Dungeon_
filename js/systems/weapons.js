@@ -75,8 +75,8 @@ class WeaponSystem {
     const world = this.world;
     player.transCd = Math.max(0, (player.transCd || 0) - dt);
     if (!input.mouse.down || player.transCd > 0) return;
-    const sk = player.transformSkill || 'bearform', base = { bearform: 58, bearform2: 76, primal: 108 }[sk] || 60;
-    player.transCd = 0.3; // 베기 간격
+    const sk = player.transformSkill || 'bearform', base = { bearform: 44, bearform2: 56, primal: 108 }[sk] || 60;
+    player.transCd = sk === 'primal' ? 0.3 : 0.2; // 베기 간격 — 기동형(3진 전)은 빠르고 가볍게 (피해 58/76 → 44/56, 간격 0.3 → 0.2초)
     const a = Math.atan2(player.aim.y, player.aim.x), range = 60, arc = 2.0, dmg = world.skillDmg(base); // [변신 버프] 베기 사거리 40 → 52 → 66 → 60 ([사용자 요청])
     let hit = 0;
     for (const e of world.enemies) { if (!e.targetable) continue; const dx = e.x - player.x, dy = e.y - player.y, d = Math.hypot(dx, dy);

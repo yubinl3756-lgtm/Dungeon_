@@ -103,7 +103,7 @@ class Player extends Entity {
     this.state = 'DASH';
     this.dashDir.x = this.lastMoveDir.x; this.dashDir.y = this.lastMoveDir.y;
     this.dashRemaining = this.cfg.dashSpeed * this.cfg.dashDuration;
-    this.dashCooldown = this.dashCdMax;
+    this.dashCooldown = this.dashCdMax * (this.transformT > 0 && this.beastDash ? this.beastDash : 1); // 기동형 변신 중: 대시 쿨타임 줄어듦
     this.dashInvuln = this.cfg.dashInvuln;
   }
   updateDash(dt, map) {
