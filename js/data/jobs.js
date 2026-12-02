@@ -19,7 +19,7 @@ const JOB_LINES = {
       skills: [
         { id: 'whirlwind', name: '회오리 베기', desc: '주변을 베고 적 탄환을 지움 (도는 동안 무적)', cd: 6 },
         { id: 'whirlwind2', name: '검풍', desc: '회오리 베기 + 사방으로 검기 8줄', cd: 6 },
-        { id: 'swordrain', name: '검의 폭풍', desc: '3초간 회오리 베기를 유지하며 이동 (무적·적 탄 지움) — 넓게 베고 사방으로 검기를 계속 흩뿌림', cd: 10 }] },
+        { id: 'swordrain', name: '검의 폭풍', desc: '1초간 강력한 회오리 베기를 유지하며 이동 (무적·적 탄 지움) — 넓게 베고 사방으로 검기를 흩뿌림', cd: 10 }] },
     great: { name: '대검사', desc: '대검 · 느리지만 한 방이 강함 (이동 속도 -10)', startWeapon: 'weapon_greatsword_001', moveSpeed: -10, ranks: ['대검사', '파쇄자', '대지의 군주'], color: '#c8a070',
       skills: [
         { id: 'cleave', name: '대지 가르기', desc: '전방 일직선으로 땅을 가르는 충격파', cd: 7 },

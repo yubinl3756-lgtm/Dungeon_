@@ -2102,7 +2102,7 @@ class Game {
         for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; this.projectiles.push(new Projectile({ x: p.x, y: p.y, dx: Math.cos(a), dy: Math.sin(a), speed: 260, range: 160, damage: D(45), pierce: 99, knockback: 4, mods: p.mods, color: '#d8e0e8', size: 3, wave: true })); }
         break;
       case 'swordrain': { /* [사용자 결정] 검신 '검의 폭풍': 회오리 베기를 3초간 유지(이동 가능·무적·탄 지우기) + 주변에 검기를 계속 흩뿌림 · [숙련] 지속·범위·검기↑ */
-        const fx = p.jobSkillFx === 'swordrain'; p.whirl = fx ? 3.6 : 3; p.whirlTick = 0; p.whirlStatus = null; p.whirlStorm = { r: fx ? 56 : 48, dmg: 26, wave: 0, spin: Math.random() * TAU, n: fx ? 6 : 4 };
+        const fx = p.jobSkillFx === 'swordrain'; p.whirl = fx ? 1.2 : 1; p.whirlTick = 0; p.whirlStatus = null; p.whirlStorm = { r: fx ? 56 : 48, dmg: 72, wave: 0, /* [사용자 요청] 지속 3초 → 1초 (숙련 3.6 → 1.2초), 대신 피해 크게 ↑ (틱 26 → 72, 검기 30 → 70) */ spin: Math.random() * TAU, n: fx ? 6 : 4 };
         this.effects.ring(p.x, p.y, 48, '#e8f4ff'); this.effects.ring(p.x, p.y, 28, '#ffffff'); this.effects.burst(p.x, p.y, '#d8e0e8', 18); this.addShake(0.15, 3); SFX.play('excal', 0.5); break; }
       case 'cleave': line(A, 130, 12, 45); this.addShake(0.2, 4); SFX.play('heavy'); break;
       case 'cleave3': for (const da of [-0.38, 0, 0.38]) line(A + da, 140, 12, 60); this.addShake(0.25, 5); SFX.play('heavy'); break;
@@ -2411,8 +2411,8 @@ class Game {
         }
         for (const b of this.enemyBullets) if (!b.blade && Math.hypot(b.x - p.x, b.y - p.y) < (p.whirlStorm ? p.whirlStorm.r + 4 : 40)) { b.alive = false; this.effects.spark(b.x, b.y, '#fff'); }
       }
-      const WS = p.whirlStorm; if (WS) { WS.wave -= dt; if (WS.wave <= 0) { WS.wave = 0.3; WS.spin += 0.5; /* 검의 폭풍: 0.3초마다 돌아가며 검기 */
-        for (let i = 0; i < WS.n; i++) { const a = WS.spin + i / WS.n * TAU; this.projectiles.push(new Projectile({ x: p.x, y: p.y, dx: Math.cos(a), dy: Math.sin(a), speed: 250, range: 150, damage: this.skillDmg(30), pierce: 99, knockback: 3, mods: p.mods, color: '#e8f4ff', size: 3, wave: true })); } } }
+      const WS = p.whirlStorm; if (WS) { WS.wave -= dt; if (WS.wave <= 0) { WS.wave = 0.2; WS.spin += 0.5; /* 검의 폭풍: 0.3초마다 돌아가며 검기 */
+        for (let i = 0; i < WS.n; i++) { const a = WS.spin + i / WS.n * TAU; this.projectiles.push(new Projectile({ x: p.x, y: p.y, dx: Math.cos(a), dy: Math.sin(a), speed: 250, range: 150, damage: this.skillDmg(70), pierce: 99, knockback: 3, mods: p.mods, color: '#e8f4ff', size: 3, wave: true })); } } }
       if (p.whirl <= 0) p.whirlStorm = null;
     }
   }
