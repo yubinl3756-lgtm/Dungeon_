@@ -1863,6 +1863,36 @@ class Game {
       for (let i = 0; i < 26; i++) { const a = Math.random() * TAU, s = 20 + Math.random() * 50; this.effects.part(p.x, p.y - 4, Math.cos(a) * s, Math.sin(a) * s * 0.6 - 10, { color: i % 2 ? '#3a3a4a' : '#9aa8c8', life: 0.7, size: 2.5, size2: 0, drag: 2 }); }
       this.effects.ring(p.x, p.y, 26, '#9aa8c8'); this.screenFlash = 0.12; this.flashColor = '60,60,80';
       for (const e of this.enemies) if (e.alive && (e.state === 'CHASE' || e.state === 'TELEGRAPH') && !e.def.boss) e.setState('IDLE'); // 하던 공격을 놓침
+    } else if (T.use === 'gorgon') { // 메두사의 머리: 앞쪽 부채꼴 석화 + 받는 피해 증가
+      const mw = this.mouseWorld(), A = Math.atan2(mw.y - p.y, mw.x - p.x);
+      for (const e of this.enemies) { if (!e.targetable) continue; const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy); if (d - e.radius > T.range || (d > 8 && angleDiff(Math.atan2(dy, dx), A) > T.arc / 2)) continue;
+        const dur = e.def.boss || e.def.ccImmune ? T.bossStone : T.stone; e.stunT = Math.max(e.stunT || 0, dur); e.stoneT = this.time + dur;
+        this.damageEnemy(e, { damage: T.damage * this.scale.hp, mods: p.mods, knockback: 0, treasure: true, mark: { mult: T.weak, dur } }, 0, 0);
+        for (let i = 0; i < 6; i++) this.effects.part(e.x + randInt(-6, 6), e.y + randInt(-8, 4), randInt(-20, 20), -20 - Math.random() * 30, { color: i % 2 ? '#8a8a7a' : '#c8c8b0', life: 0.8, size: 2, size2: 1, drag: 2, grav: 60 }); }
+      this.effects.slash(p.x, p.y - 2, A, T.range, T.arc, '#9ae87a'); this.effects.slash(p.x, p.y - 2, A, T.range * 0.7, T.arc * 0.8, '#d8ffc8'); this.screenFlash = 0.15; this.flashColor = '170,230,140'; this.addShake(0.15, 3);
+    } else if (T.use === 'thread') { // 아리아드네의 실: 처음엔 실을 묶고, 다시 쓰면 되돌아감
+      const old = this.zones.find((z) => z instanceof AriadneThread && z.owner === p && z.alive);
+      if (old) { old.alive = false; this.effects.burst(p.x, p.y, '#ff6a7a', 14); p.x = old.x; p.y = old.y; p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * T.heal)); p.blinkInv = Math.max(p.blinkInv || 0, T.inv); this.snapCamera();
+        this.effects.ring(p.x, p.y, 30, '#ff6a7a'); this.effects.ring(p.x, p.y, 18, '#ffffff'); this.effects.heal(p.x, p.y); SFX.play('dash'); }
+      else { this.zones.push(new AriadneThread(p, T, this)); p.treasureCd = 0.4; this.effects.text(p.x, p.y - 34, '실을 묶었다 — 다시 쓰면 돌아옴', '#ffb0b8'); }
+    } else if (T.use === 'durandal') { // 뒤랑달: 조준 지점 내려치기 — 갈라지는 땅 + 충격
+      const mw = this.mouseWorld(), dx = mw.x - p.x, dy = mw.y - p.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, T.range / d), cx = p.x + dx * k, cy = p.y + dy * k, ux = dx / d, uy = dy / d;
+      for (const e of this.enemies) { if (!e.targetable) continue; const ex = e.x - p.x, ey = e.y - p.y, along = ex * ux + ey * uy, side = Math.abs(ex * uy - ey * ux);
+        if (along > 0 && along < T.range * k + 8 && side < 14 + e.radius) this.damageEnemy(e, { damage: T.lineDmg * this.scale.hp, mods: p.mods, knockback: 3, treasure: true }, uy, -ux); }
+      this.explodeAt(cx, cy, T.impactR, { color: '#e8f0ff', hurtEnemies: true, src: { damage: T.impact * this.scale.hp, mods: p.mods, knockback: 12, treasure: true } });
+      for (let i = 0; i <= 10; i++) { const t = i / 10; this.effects.burst(p.x + (cx - p.x) * t, p.y + (cy - p.y) * t, i % 2 ? '#a0a8b8' : '#e8f0ff', 4); }
+      this.effects.skyBeam(cx, cy, '#ffffff', 0, 10); this.effects.ring(cx, cy, T.impactR, '#ffffff'); this.effects.ring(cx, cy, T.impactR * 0.6, '#c8d8ff'); this.effects.rays(cx, cy, '#e8f0ff', 14, 80, 0.6);
+      for (let i = 0; i < 14; i++) { const a = Math.random() * TAU, s = 60 + Math.random() * 100; this.effects.part(cx, cy, Math.cos(a) * s, Math.sin(a) * s * 0.7 - 50, { color: '#8a8070', life: 0.8, size: 2, size2: 1, drag: 2, grav: 180 }); } // 튀는 돌
+      this.screenFlash = 0.2; this.flashColor = '230,240,255'; this.addShake(0.35, 6);
+    } else if (T.use === 'balmung') { // 발뭉: 커다란 황혼빛 검기 (보스·거대한 적 ×2.5)
+      const mw = this.mouseWorld(); this.zones.push(new BalmungWave(p, Math.atan2(mw.y - p.y, mw.x - p.x), T)); this.addShake(0.2, 4);
+    } else if (T.use === 'guandao') { // 청룡언월도: 앞쪽 아주 넓은 부채꼴 일격
+      const mw = this.mouseWorld(), A = Math.atan2(mw.y - p.y, mw.x - p.x);
+      for (const e of this.enemies) { if (!e.targetable) continue; const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy); if (d - e.radius > T.reach || (d > 8 && angleDiff(Math.atan2(dy, dx), A) > T.arc / 2)) continue;
+        this.damageEnemy(e, { damage: T.damage * this.scale.hp, mods: p.mods, knockback: 18, treasure: true }, dx / (d || 1), dy / (d || 1)); }
+      for (let i = 0; i < 3; i++) this.effects.slash(p.x, p.y - 2, A + (i - 1) * 0.08, T.reach * (1 - i * 0.18), T.arc * (1 - i * 0.12), i ? '#a8ffd0' : '#5ae8a0');
+      for (let i = 0; i < 18; i++) { const a = A - T.arc / 2 + (i / 17) * T.arc, r = T.reach * (0.6 + Math.random() * 0.4); this.effects.part(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, Math.cos(a) * 60, Math.sin(a) * 60, { color: i % 3 ? '#5ae8a0' : '#ffffff', life: 0.5, size: 2.5, size2: 0, drag: 2, add: true }); } // 청룡의 비늘빛
+      this.effects.text(p.x, p.y - 30, '청룡!', '#5ae8a0', true); this.addShake(0.3, 5); this.screenFlash = 0.15; this.flashColor = '120,240,180';
     } else if (T.use === 'orion') { // 오리온의 활: 하늘로 쏜 화살 → 조준 지점에 별의 화살비 → 오리온자리 일곱 별 폭발
       const mw = this.mouseWorld(), dx = mw.x - p.x, dy = mw.y - p.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, T.range / d);
       this.zones.push(new OrionVolley(p.x + dx * k, p.y + dy * k, T, p)); this.effects.skyBeam(p.x, p.y - 6, '#cfeaff', 0, 6); this.effects.ring(p.x, p.y, 26, '#9fd8ff'); SFX.play('bow');
@@ -2693,6 +2723,7 @@ class Game {
     { const wid = src.weaponId || (src.wdef && src.wdef.id) || (src.srcId && String(src.srcId).startsWith('weapon_') ? src.srcId : null); if (wid) enemy.lastWeapon = wid; } /* 마지막으로 때린 무기 (칭호 '근본' 집계) */
     if (src.trap) { if (enemy.preyT > 0 && !src.corpse && !src.pct) base *= 1 + BALANCE.TRAP.prey.bonus; if (enemy.def.boss) base *= src.equip ? BALANCE.TRAP.equipBossMult : BALANCE.TRAP.bossMult; } /* 덫 장비·망자의 파수기: 사냥터 각인 +20% · 보스에게는 배율 (보스전 최강 방지) */
     if (src.treasure) base *= this.treasureBossMult(enemy); /* 공격형 보구: 심층 보스는 절반 */
+    if (src.dragonMult && (enemy.def.boss || enemy.radius >= 18)) base *= src.dragonMult; /* 발뭉: 용을 벤 검 — 보스·거대한 적 추가 피해 */
     { const wd = src.wdef || this.data.weapons.get(src.weaponId || src.srcId), K = wd && wd.kingSlayer; /* 벗의 맹약: 길가메시 사냥 특화 */
       if (K && /^boss_gilgamesh/.test(enemy.def.id)) { base *= K.mult;
         if (enemy.alive && !(enemy.kingSlayCd > this.time) && Math.random() < K.bindChance) { enemy.kingSlayCd = this.time + K.cd; enemy.chainT = Math.max(enemy.chainT || 0, K.bind); enemy.chainMax = enemy.chainT; enemy.trChain = true; this.effects.ring(enemy.x, enemy.y, enemy.radius + 10, '#9ae8d8'); this.effects.text(enemy.x, enemy.y - 30, '벗의 사슬!', '#9ae8d8'); } } }

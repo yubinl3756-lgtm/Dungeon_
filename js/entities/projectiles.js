@@ -1632,6 +1632,30 @@ class OrionVolley {
     ctx.restore(); ctx.globalAlpha = 1; ctx.lineWidth = 1;
   }
 }
+// 아리아드네의 실: 묶어 둔 자리(실타래)에서 주인까지 붉은 실이 이어짐 — 시간이 다 되면 풀리고 보구는 재사용 대기
+class AriadneThread {
+  constructor(owner, T, world) { this.owner = owner; this.T = T; this.x = owner.x; this.y = owner.y; this.t = 0; this.alive = true; }
+  update(dt, world) { this.t += dt; if (this.owner.state === 'DEAD') { this.alive = false; return; }
+    if (this.t >= this.T.keep) { this.alive = false; this.owner.treasureCd = Math.max(this.owner.treasureCd || 0, this.T.cooldown); world.effects.text(this.x, this.y - 14, '실이 풀렸다', '#ffb0b8'); } }
+  render(ctx) { const p = this.owner, left = 1 - this.t / this.T.keep, blink = left < 0.25 && Math.sin(this.t * 14) > 0;
+    ctx.save(); ctx.globalAlpha = blink ? 0.35 : 0.85; ctx.strokeStyle = '#ff6a7a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(this.x, this.y - 3);
+    const mx = (this.x + p.x) / 2, my = (this.y + p.y) / 2 + 10 + Math.sin(this.t * 3) * 3; ctx.quadraticCurveTo(mx, my, p.x, p.y - 3); ctx.stroke(); // 늘어진 실
+    ctx.globalAlpha = 1; ctx.fillStyle = '#c03a4a'; ctx.beginPath(); ctx.arc(this.x, this.y - 3, 3.5, 0, TAU); ctx.fill(); ctx.fillStyle = '#ff9aa8'; ctx.fillRect(Math.round(this.x) - 2, Math.round(this.y) - 5, 2, 1); ctx.fillRect(Math.round(this.x), Math.round(this.y) - 3, 2, 1); // 실타래
+    ctx.strokeStyle = '#ff6a7a'; ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.arc(this.x, this.y - 3, 7, -Math.PI / 2, -Math.PI / 2 + TAU * left); ctx.stroke(); // 남은 시간
+    ctx.restore(); }
+}
+// 발뭉: 앞으로 날아가는 커다란 황혼빛 초승달 검기 — 지나가는 길의 적을 한 번씩 벰 (dragonMult: 보스·거대한 적 추가 피해)
+class BalmungWave {
+  constructor(owner, ang, T) { this.owner = owner; this.T = T; this.ang = ang; this.ox = owner.x; this.oy = owner.y - 4; this.d = 0; this.x = this.ox; this.y = this.oy; this.alive = true; this.hit = new Set(); this.t = 0; }
+  update(dt, world) { const T = this.T; this.t += dt; this.d += T.speed * dt; const ux = Math.cos(this.ang), uy = Math.sin(this.ang); this.x = this.ox + ux * this.d; this.y = this.oy + uy * this.d;
+    for (const e of world.enemies) { if (!e.targetable || this.hit.has(e)) continue; const ex = e.x - this.ox, ey = e.y - this.oy, along = ex * ux + ey * uy, side = Math.abs(ex * uy - ey * ux);
+      if (along < this.d + 6 && along > this.d - 26 && side < T.width + e.radius) { this.hit.add(e); world.damageEnemy(e, { damage: T.damage * world.scale.hp, mods: this.owner.mods, knockback: 10, treasure: true, dragonMult: T.dragon }, ux, uy); world.effects.burst(e.x, e.y, '#ffc860', 8); } }
+    for (let i = 0; i < 3; i++) { const s = (Math.random() - 0.5) * 2 * T.width; world.effects.part(this.x - uy * s, this.y + ux * s, -ux * 40, -uy * 40, { color: Math.random() < 0.5 ? '#ffc860' : '#ff8a4a', life: 0.4, size: 2, size2: 0, drag: 2, add: true }); }
+    if (this.d >= T.reach) { this.alive = false; world.effects.ring(this.x, this.y, 30, '#ffc860'); } }
+  render(ctx) { const T = this.T, k = Math.min(1, this.t / 0.08), fade = Math.min(1, (T.reach - this.d) / 60); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(this.x, this.y); ctx.rotate(this.ang);
+    for (const [w, c, a] of [[T.width * 1.15, '#ff8a4a', 0.35], [T.width, '#ffc860', 0.7], [T.width * 0.7, '#fff4d0', 0.9]]) { ctx.globalAlpha = a * k * fade; ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(0, 0, w * 0.45, w, 0, -Math.PI / 2, Math.PI / 2); ctx.ellipse(-w * 0.25, 0, w * 0.32, w * 0.85, 0, Math.PI / 2, -Math.PI / 2, true); ctx.fill(); }
+    ctx.restore(); ctx.globalAlpha = 1; }
+}
 class GaeBolgThrow {
   constructor(owner, tgt, T, aim) {
     this.owner = owner; this.tgt = tgt; this.T = T; this.x = owner.x; this.y = owner.y - 6; this.alive = true; this.t = 0; this.trail = [];
