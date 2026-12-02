@@ -421,7 +421,7 @@ class Game {
   }
   endRhongoTrial(win) { this.endTrial(win); }
   endTrial(win) {
-    const M = this.save.merlin, T = this.trialDef; SFX.stopMusic();
+    const M = this.save.merlin = this.save.merlin || {}, T = this.trialDef; SFX.stopMusic(); /* 검 던전은 멀린을 만나기 전에도 갈 수 있음 */
     if (win) { M.quest = Math.max(M.quest || 0, T.questDone || 0); this.save.bank += T.reward || 0;
       const TT = T.treasure && DATA_TREASURES.find((t) => t.id === T.treasure); if (TT) { if (!this.save.treasures.includes(TT.id)) this.save.treasures.push(TT.id); this.treasureToast = { T: TT, start: performance.now() }; } }
     this.guildEvent('runs'); writeSave(this.save);
@@ -1619,8 +1619,9 @@ class Game {
       if (o.msg) o.msg.t -= STEP; if (input.wasPressed('Escape') || input.wasPressed('KeyE')) { this.overlay = null; return; }
       let ch = -1; WAYLAND_SWORDS.forEach((_, i) => { if (input.wasPressed('Digit' + (i + 1))) ch = i; });
       if (input.wasPressed('Mouse0')) { const m = input.mouse; WAYLAND_SWORDS.forEach((_, i) => { const r = HUD.talkRect(i); if (m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h) ch = i; }); this.input.mouse.down = false; }
-      if (ch >= 0) { const id = WAYLAND_SWORDS[ch], T = DATA_TREASURES.find((t) => t.id === id), Q = WAYLAND_QUESTS[id], owned = (this.save.treasures || []).includes(id);
-        o.msg = { text: owned ? `「${T.name}은(는) 이미 네 손에 있다.」` : Q ? Q.desc : `「${T.name}의 내력은… 아직 들려줄 때가 아니다.」 (전승 퀘스트 준비 중)`, color: owned ? '#9fe89f' : '#ffd8a0', t: 3 }; SFX.play('ui'); }
+      if (ch >= 0) { const id = WAYLAND_SWORDS[ch], T = DATA_TREASURES.find((t) => t.id === id), D = SWORD_DUNGEONS[id], owned = (this.save.treasures || []).includes(id), lock = D && D.lock && D.lock(this.save); /* [사용자 결정] 검은 각자의 던전에서 직접 얻음 */
+        if (D && D.trial && !lock) { this.overlay = null; this.askTrial(D.trial); SFX.play('ui'); return; } // 이미 있어도 다시 도전 가능 (결정석)
+        o.msg = { text: lock ? `「${D.name}… 아직 그 길은 열리지 않았다.」 (${lock})` : `「${T.name}이(가) 잠든 ${D ? D.name : '곳'}… 그 길은 아직 찾는 중이다.」 (던전 준비 중)`, color: '#ffd8a0', t: 3 }; SFX.play('ui'); }
       return;
     } else if (o.type === 'explorer_talk') { // 최초의 탐험가에게 묻기
       if (input.wasPressed('Escape') || input.wasPressed('KeyE')) { this.overlay = null; return; }
@@ -2578,6 +2579,9 @@ class Game {
     if (P.hero.roomHeal && P.state !== 'DEAD' && r.type === 'combat') { P.hp = Math.min(P.maxHp, P.hp + P.hero.roomHeal); this.effects.heal(P.x, P.y); this.effects.text(P.x, P.y - 20, '+' + P.hero.roomHeal, '#7aff7a'); }
     this.map.setDoors(r, false);
     const c0 = this.map.tileCenter(r.cx, r.cy), c = this.freeSpot(r, c0.x, c0.y, 8);
+    if (r.type === 'boss' && this.trialW && this.trialDef.sword) { // [사용자 결정] 검 던전: 보물더미에 꽂힌 검을 직접 뽑아서 얻음
+      this.props.push(new SwordHoard(c.x, c.y, this.trialDef)); this.effects.rays(c.x, c.y - 20, '#ffc860', 16, 80, 1); this.showBanner('보물더미 꼭대기에 검이 꽂혀 있다', '다가가서 E — 검 뽑기', '#ffc860'); return;
+    }
     if (r.type === 'boss' && this.trialW) { // 시련 승리: 인정을 받고 로비로
       this.playCutscene(this.trialDef.winLines(), { always: true, force: true, done: () => this.endTrial(true) }); return;
     }

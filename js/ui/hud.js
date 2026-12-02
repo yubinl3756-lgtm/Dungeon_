@@ -313,13 +313,14 @@ class HUD {
     } else if (o.type === 'wayland') { /* 대장장이 웨일랜드: 검 보구 6종 */
       const m = game.input.mouse, own = game.save.treasures || [];
       hudText(ctx, '대장장이 웨일랜드', VIEW_W / 2, 26, '#ff9a4a', 'center', 14);
-      hudText(ctx, '「검의 주인이 걸었던 길을 걸어라. 그러면 그 검을 찾아 주지.」', VIEW_W / 2, 46, '#e8d0b0', 'center', 8);
+      hudText(ctx, '「검마다 잠든 곳이 있다. 그곳으로 가는 길을 알려 주지 — 검은 네 손으로 뽑아라.」', VIEW_W / 2, 46, '#e8d0b0', 'center', 8);
       WAYLAND_SWORDS.forEach((id, i) => { const T = DATA_TREASURES.find((t) => t.id === id); if (!T) return; const r = HUD.talkRect(i), hov = m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h, has = own.includes(id), Q = WAYLAND_QUESTS[id];
         ctx.fillStyle = has ? 'rgba(159,232,159,0.12)' : hov ? 'rgba(255,154,74,0.18)' : 'rgba(255,255,255,0.06)'; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.strokeStyle = has ? '#9fe89f' : '#ff9a4a'; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
         drawTreasureIcon(ctx, T, r.x + 14, r.y + r.h / 2, 1); hudText(ctx, `${i + 1}. ${T.name}`, r.x + 28, r.y + 4, has ? '#c8f0c8' : '#ffe9a0', 'left', 9); hudText(ctx, T.origin, r.x + 28, r.y + 15, '#a898c0', 'left', 6);
-        hudText(ctx, has ? '보유' : Q ? (Q.short || '전승 퀘스트') : '전승 퀘스트 준비 중', r.x + r.w - 8, r.y + 9, has ? '#9fe89f' : Q ? '#ffd8a0' : '#888', 'right', 7); });
+        const D = SWORD_DUNGEONS[id], lock = D && D.lock && D.lock(game.save), st = D && D.trial && !lock ? `${D.name} — ${has ? '다시 도전' : '도전'}` : lock ? `${D.name} — 잠김` : `${D ? D.name : ''} — 준비 중`;
+        hudText(ctx, st, r.x + r.w - 8, r.y + 4, D && D.trial && !lock ? '#ffd8a0' : '#888', 'right', 7); if (has) hudText(ctx, '보유', r.x + r.w - 8, r.y + 15, '#9fe89f', 'right', 6); });
       if (o.msg && o.msg.t > 0) hudText(ctx, o.msg.text, VIEW_W / 2, VIEW_H - 30, o.msg.color, 'center', 8, VIEW_W - 30);
-      hudText(ctx, '번호 키 / 클릭: 검의 내력 듣기   ·   Esc: 닫기', VIEW_W / 2, VIEW_H - 14, '#888', 'center', 7);
+      hudText(ctx, '번호 키 / 클릭: 그 검의 던전으로   ·   Esc: 닫기', VIEW_W / 2, VIEW_H - 14, '#888', 'center', 7);
     } else if (o.type === 'explorer_talk') { /* 최초의 탐험가에게 묻기 */
       const m = game.input.mouse, items = game.explorerTalkList();
       hudText(ctx, '최초의 탐험가', VIEW_W / 2, 30, '#e0b058', 'center', 14);
@@ -781,7 +782,7 @@ class HUD {
       hudText(ctx, TR.title, VIEW_W / 2, 60, TR.color, 'center', 16);
       hudText(ctx, TR.confirm[0], VIEW_W / 2, 86, '#e8e0f0', 'center', 10);
       hudText(ctx, TR.confirm[1], VIEW_W / 2, 104, '#aaa', 'center', 8);
-      hudText(ctx, '지거나 그만둬도 잃는 것은 없고, 언제든 멀린에게 다시 도전할 수 있습니다', VIEW_W / 2, 118, '#aaa', 'center', 8);
+      hudText(ctx, TR.again || '지거나 그만둬도 잃는 것은 없고, 언제든 멀린에게 다시 도전할 수 있습니다', VIEW_W / 2, 118, '#aaa', 'center', 8);
       hudText(ctx, '어느 진화 단계로 싸울지 고르세요', VIEW_W / 2, 130, '#bfe6ff', 'center', 8);
       ['1  1진', '2  2진', '3  3진 (최종)', '4  나중에'].forEach((t, i) => { const r = HUD.trialBtn(i), m = game.input.mouse, on = m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h;
         ctx.fillStyle = on ? 'rgba(191,230,255,0.22)' : 'rgba(255,255,255,0.06)'; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.strokeStyle = i === 3 ? '#777' : '#bfe6ff'; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
@@ -855,7 +856,7 @@ class HUD {
     } else if (o.type === 'result' && o.trial) {
       const TR = TRIALS[o.trialId] || RHONGO_TRIAL;
       hudText(ctx, o.victory ? TR.winText : '시련 실패', VIEW_W / 2, 90, o.victory ? TR.color : '#ff7070', 'center', 16);
-      hudText(ctx, o.victory ? TR.winSub : '잃은 것은 없습니다. 멀린에게 말을 걸면 다시 도전할 수 있습니다', VIEW_W / 2, 116, '#ddd', 'center', 9);
+      hudText(ctx, o.victory ? TR.winSub : TR.sword ? '잃은 것은 없습니다. 웨일랜드에게서 다시 길을 들을 수 있습니다' : '잃은 것은 없습니다. 멀린에게 말을 걸면 다시 도전할 수 있습니다', VIEW_W / 2, 116, '#ddd', 'center', 9);
       if (!IS_MOBILE) hudText(ctx, 'Enter: 로비로', VIEW_W / 2, 150, '#fff', 'center', 10);
     } else if (o.type === 'result') {
       hudText(ctx, o.victory ? '던전 정복!' : '사망했습니다', VIEW_W / 2, 70, o.victory ? '#ffd84a' : '#ff7070', 'center', 18);

@@ -960,6 +960,20 @@ const DATA_ENEMIES = [
     finalPatterns: [{ type: 'rhongo', name: '롱고미니아드', radius: 130, impact: 60, duration: 4.5, pull: 85, arms: 5, interval: 0.09, spin: 2.4, tick: 0.4, color: '#bfe6ff' }] },
   // [사용자 결정] 로드 투 카멜롯 첫 보스: 태양의 원탁의 기사 가웨인 — 롱고미니아드보다 살짝 어렵게. 패턴·보구(갈라틴)·'정오' 강화는 Claude가 정한 [제안]
   //  정오(noon): 3페이즈에 들어서면 해가 가장 높이 떠 공격력 +15% (전승: 해가 높을수록 힘이 세짐)
+  // [사용자 결정] 검 전용 던전 ① 파프니르의 동굴 — 황금을 품은 독룡 파프니르 (새 보스, 전용 그림 drawFafnir · 전용 패턴은 js/systems/sword_dungeons.js) · 수치는 [제안]
+  { id: 'boss_fafnir', name: '파프니르', title: '황금을 품은 독룡', sprite: 'abzuserpent', fafnir: true, color: '#2a4a2a', phaseColors: ['#2a4a2a', '#3a6a2a', '#6a8a1a'],
+    boss: true, aiType: 'boss', health: 6200, damage: 34, moveSpeed: 58, hitboxHalf: 16, knockbackResist: 1, attackCooldown: 0.55, bulletSpeed: 160,
+    rewardGold: 0, ultFrom: 2, ultCd: 18, patterns: [
+      { type: 'venomBreath', name: '독의 숨결', tele: 0.75, duration: 1.5, arc: 1.0, len: 210, interval: 0.05, speed: 200, splashes: 5, color: '#9ae84a' },
+      { type: 'goldRain', name: '무너지는 보물더미', waves: 3, count: 7, radius: 22, delay: 0.85, spread: 130, color: '#ffd84a' },
+      { type: 'tailSweep', name: '꼬리 휩쓸기', r0: 34, r1: 104, tele: 0.8, bullets: 14, color: '#c8e070' },
+      { type: 'aimed', volleys: 3, count: 5, spread: 0.18, color: '#9ae84a' }],
+    phase2Patterns: [
+      { type: 'hoardBurrow', name: '황금 속으로', times: 3, tele: 0.85, radius: 40, bullets: 12, color: '#ffd84a' },
+      { type: 'venomBreath', name: '독의 숨결', tele: 0.6, duration: 1.8, arc: 1.3, len: 230, interval: 0.04, speed: 210, splashes: 7, color: '#9ae84a' },
+      { type: 'goldRain', name: '무너지는 보물더미', waves: 4, count: 9, radius: 24, delay: 0.75, spread: 150, color: '#ffd84a' },
+      { type: 'tailSweep', name: '꼬리 휩쓸기', r0: 30, r1: 116, tele: 0.65, bullets: 20, color: '#c8e070' }],
+    finalPatterns: [{ type: 'dragonBlood', name: '용의 피', duration: 5, rings: 6, interval: 0.75, count: 24, speed: 120, pools: 8, color: '#7ad84a' }] },
   { id: 'boss_gawain', name: '가웨인', title: '태양의 원탁의 기사', sprite: 'boss_gawain', color: '#3a5aa8', phaseColors: ['#3a5aa8', '#c88a30', '#e0602a'],
     boss: true, aiType: 'boss', health: 6900, damage: 41, moveSpeed: 76, hitboxHalf: 14, knockbackResist: 1, attackCooldown: 0.46, bulletSpeed: 170,
     rewardGold: 0, ultFrom: 2, ultCd: 20, noon: 0.15, patterns: [

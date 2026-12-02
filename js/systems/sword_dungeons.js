@@ -1,0 +1,130 @@
+'use strict';
+// ════════════════════════════════════════════
+// [사용자 결정] 검 전용 던전 — 대장장이 웨일랜드에게서 길을 듣고, 검은 그 던전에서 직접 얻음
+//  ① 파프니르의 동굴 (발뭉) · 나머지(엑스칼리버·뒤랑달·쌍룡검·아론다이트·무라마사)는 차례로 추가 예정
+//  대사는 모두 [임시] — 사용자가 정하면 바꿈 · 수치는 [제안]
+// ════════════════════════════════════════════
+const FAFNIR_INTRO_LINES = [ // [임시]
+  '황금 더미가 산처럼 쌓인 동굴 깊은 곳. 금화 사이로 거대한 무언가가 꿈틀거린다.',
+  '「…또 내 황금을 노리고 온 도둑인가.」',
+  '「이 보물도, 그 위에 꽂힌 검도 내 것이다. 독에 녹아 사라져라.」'
+];
+const FAFNIR_WIN_LINES = [ // [임시] 검을 뽑은 뒤
+  '쓰러진 용의 피가 황금 위로 흘러내린다.',
+  '보물더미 꼭대기에서 뽑아 든 검이 황혼빛으로 타오른다 — 용을 벤 검, 발뭉.'
+];
+const SWORD_DUNGEONS = { // 검 → 던전 (웨일랜드 창에서 고름) · lock: 해금 조건 (sv) → 문구(잠김) 또는 null(열림)
+  treasure_balmung: { trial: 'fafnir', name: '파프니르의 동굴' },
+  treasure_excalibur: { name: '호수의 성소', lock: () => '해금 조건 준비 중' }, // [사용자 결정] 엑스칼리버·아론다이트는 조건을 채워야 열림 (조건은 미정)
+  treasure_arondight: { name: '호수의 기사의 성', lock: () => '해금 조건 준비 중' },
+  treasure_durandal: { name: '론세스바예스 고개' }, treasure_twin_dragon: { name: '명량 해협' }, treasure_muramasa: { name: '요도의 대장간' }
+};
+TRIALS.fafnir = {
+  id: 'fafnir', title: '파프니르의 동굴', color: '#9ae84a', intro: '황금 더미 위에서 독룡이 눈을 뜬다', sword: 'treasure_balmung', reward: 0, againReward: 300,
+  confirm: ['황금을 품은 독룡 파프니르의 동굴 — 보물더미 꼭대기에 용을 벤 검이 꽂혀 있다고 합니다', '고른 진화 단계·축복을 받고, 도감의 무기 중 2개를 골라 +3 강화해 들고 갑니다 · 파프니르를 쓰러뜨리면 검을 뽑을 수 있습니다'],
+  again: '지거나 그만둬도 잃는 것은 없고, 언제든 웨일랜드에게서 다시 길을 들을 수 있습니다',
+  winText: '발뭉을 손에 넣었습니다', winSub: '보구 발뭉 — 로비의 보구 보관대에서 장착할 수 있습니다', winLines: () => FAFNIR_WIN_LINES, introLines: () => FAFNIR_INTRO_LINES,
+  world: 13,
+  W: { name: '파프니르의 동굴', boss: 'boss_fafnir', trial: true, rooms: 3, waves: 1, sanctum: false, deep: false, bossRoom: [25, 19],
+    enemies: [['enemy_bat_001', 3], ['enemy_mole_001', 2], ['enemy_cgolem_001', 1]],
+    palette: { style: 'cave', accent: '#ffd84a', floor: ['#3a2e1e', '#3d3120'], corridor: ['#2a2218', '#2c241a'], wall: '#3a3020', wallTop: '#4e4228', wallFace: '#6a5a30', faceLine: '#5a4a28', deco: 'rgba(255,216,74,0.35)' } },
+  kit: { hp: 130, rarity: ['legendary', 'epic'], lv: 3, buffs: 4 }
+};
+
+// ── 파프니르 전용 패턴
+Object.assign(BOSS_PATTERNS, {
+  // 독의 숨결: 부채꼴 예고 → 입을 벌려 독 탄을 부채꼴로 내뿜음 → 끝에 독이 튄 자리마다 독 웅덩이가 터짐
+  venomBreath: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 0) + dt;
+    if (!d.st) { d.st = 'warn'; d.t = 0; d.ang = Math.atan2(p.y - e.y, p.x - e.x); e.fafWarn = { kind: 'cone', ang: d.ang, arc: P.arc, len: P.len, k: 0 }; SFX.play('heavy', 0.05); }
+    if (d.st === 'warn') { e.fafWarn.k = Math.min(1, d.t / (P.tele / spd)); if (d.t >= P.tele / spd) { d.st = 'breath'; d.t = 0; d.shot = 0; e.fafWarn = null; e.fafBreath = true; world.addShake(0.2, 3); } return false; }
+    if (d.st === 'breath') { d.shot -= dt; while (d.shot <= 0) { d.shot += P.interval / spd; const a = d.ang + (Math.random() - 0.5) * P.arc; world.enemyShoot(e.x + Math.cos(d.ang) * 14, e.y - 6 + Math.sin(d.ang) * 10, a, P.speed * (0.8 + Math.random() * 0.4), e.damage, Math.random() < 0.3 ? '#e8ff9a' : P.color, 4); }
+      if (Math.random() < 0.6) world.effects.part(e.x + Math.cos(d.ang) * 16, e.y - 6, Math.cos(d.ang) * 120, Math.sin(d.ang) * 120, { color: '#9ae84a', life: 0.5, size: 3, size2: 0, drag: 1.5, add: true });
+      if (d.t >= P.duration / spd) { d.st = 'rest'; d.t = 0; e.fafBreath = false; for (let i = 0; i < P.splashes; i++) { const a = d.ang + (Math.random() - 0.5) * P.arc, r = 50 + Math.random() * (P.len - 50); world.hazards.push(new Hazard(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, { r: 24, delay: (0.5 + i * 0.08) / spd, damage: e.damage, bullets: 5, color: P.color })); } } return false; }
+    return d.t >= 0.5 / spd; } },
+  // 무너지는 보물더미: 천장에서 금화·금덩이가 떨어짐 — 내 자리 + 주변에 차례로 (여러 번, 매번 다시 겨눔)
+  goldRain: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 99) + dt; if (d.k === undefined) d.k = 0;
+    if (d.k < P.waves && d.t >= 1.0 / spd) { d.t = 0; d.k++; world.addShake(0.15, 2); SFX.play('crate', 0.05);
+      for (let i = 0; i < P.count; i++) { const tx = i === 0 ? p.x : p.x + (Math.random() - 0.5) * P.spread * 2, ty = i === 0 ? p.y : p.y + (Math.random() - 0.5) * P.spread * 1.4; world.hazards.push(new Hazard(tx, ty, { r: P.radius, delay: (P.delay + i * 0.06) / spd, damage: e.damage, bullets: 0, color: P.color })); world.fafCoins = (world.fafCoins || []); world.fafCoins.push({ x: tx, y: ty, t: 0, T: (P.delay + i * 0.06) / spd }); } }
+    return d.k >= P.waves && d.t >= (P.delay + 0.6) / spd; } },
+  // 꼬리 휩쓸기: 머리 바로 앞은 안전한 도넛 모양 예고 → 꼬리로 한 바퀴 → 금화 탄이 사방으로 (근접이 유리)
+  tailSweep: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd; d.t = (d.t || 0) + dt;
+    if (!d.st) { d.st = 'warn'; d.t = 0; e.fafWarn = { kind: 'ring', r0: P.r0, r1: P.r1, k: 0 }; }
+    if (d.st === 'warn') { e.fafWarn.k = Math.min(1, d.t / (P.tele / spd)); if (d.t >= P.tele / spd) { d.st = 'hit'; d.t = 0; e.fafWarn = null; e.fafSweep = 0.4;
+        world.eachTarget((q) => { const r = Math.hypot(q.x - e.x, q.y - e.y); if (r > P.r0 && r < P.r1 + q.half) world.damagePlayer(Math.round(e.damage * 1.3)); });
+        world.effects.slash(e.x, e.y, 0, P.r1, TAU - 0.05, '#c8e070'); world.effects.ring(e.x, e.y, P.r1, '#e8ff9a'); world.addShake(0.3, 6); SFX.play('heavy', 0.05);
+        for (let i = 0; i < P.bullets; i++) world.enemyShoot(e.x, e.y, i / P.bullets * TAU, 140, Math.round(e.damage * 0.7), '#ffd84a', 3); } return false; }
+    return d.t >= 0.6 / spd; } },
+  // 황금 속으로: 보물더미 속으로 파고듦 (맞지 않음) → 금화 둔덕이 나를 쫓아옴 → 발밑에서 솟구침 (여러 번)
+  hoardBurrow: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 0) + dt;
+    if (!d.st) { d.st = 'dive'; d.t = 0; d.n = 0; world.effects.burst(e.x, e.y, '#ffd84a', 20); SFX.play('crate', 0.05); }
+    if (d.st === 'dive') { if (d.t >= 0.35 / spd) { e.fafHidden = true; e.intangible = true; d.st = 'chase'; d.t = 0; d.mx = e.x; d.my = e.y; } return false; }
+    if (d.st === 'chase') { const k = Math.min(1, dt * 3.2 * spd); d.mx += (p.x - d.mx) * k; d.my += (p.y - d.my) * k; e.fafMound = { x: d.mx, y: d.my, k: Math.min(1, d.t / (P.tele / spd)), r: P.radius };
+      if (Math.random() < 0.5) world.effects.part(d.mx + randInt(-8, 8), d.my, randInt(-30, 30), -40, { color: '#ffd84a', life: 0.4, size: 2, size2: 0, drag: 2, grav: 160 });
+      if (d.t >= P.tele / spd) { e.x = d.mx; e.y = d.my; e.fafMound = null; e.fafHidden = false; d.st = 'erupt'; d.t = 0; d.n++;
+        world.eachTarget((q) => { if (Math.hypot(q.x - e.x, q.y - e.y) < P.radius + q.half) world.damagePlayer(Math.round(e.damage * 1.2)); });
+        world.effects.explosion(e.x, e.y, P.radius, '#ffd84a'); world.addShake(0.3, 6); SFX.play('heavy', 0.05); for (let i = 0; i < P.bullets; i++) world.enemyShoot(e.x, e.y, i / P.bullets * TAU + d.n, 130, Math.round(e.damage * 0.7), i % 2 ? '#ffd84a' : '#9ae84a', 3); } return false; }
+    if (d.st === 'erupt') { if (d.t >= 0.5 / spd) { if (d.n >= P.times) { e.intangible = false; return true; } e.fafHidden = true; d.st = 'chase'; d.t = 0; } return false; }
+    return true; } },
+  // 궁극기 — 용의 피: 몸에서 독피가 솟구쳐 고리 모양 독 탄이 연달아 퍼지고, 바닥 곳곳에 독 웅덩이가 터짐
+  dragonBlood: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 0) + dt; d.r = (d.r || 0) - dt; if (d.k === undefined) { d.k = 0; e.fafBlood = true; world.screenFlash = 0.25; world.flashColor = '120,220,80'; world.addShake(0.4, 6); }
+    if (d.k < P.rings && d.r <= 0) { d.r = P.interval / spd; d.k++; for (let i = 0; i < P.count; i++) world.enemyShoot(e.x, e.y, i / P.count * TAU + d.k * 0.13, P.speed, e.damage, d.k % 2 ? P.color : '#e8ff9a', 4);
+      for (let i = 0; i < Math.ceil(P.pools / P.rings) + 1; i++) { const a = Math.random() * TAU, r = 40 + Math.random() * 140; world.hazards.push(new Hazard(i ? e.x + Math.cos(a) * r : p.x, i ? e.y + Math.sin(a) * r * 0.7 : p.y, { r: 26, delay: 0.8 / spd, damage: e.damage, bullets: 4, color: P.color })); } }
+    if (d.t >= P.duration / spd) { e.fafBlood = false; return true; } return false; } }
+});
+
+// ── 파프니르 그림: 뒤로 늘어지는 마디 몸통(금화가 박힌 비늘) + 뿔 달린 머리 · 숨결 때 입을 벌리고 독이 흐름 · 파고들면 금화 둔덕만
+function drawFafnir(ctx, e) {
+  const t = performance.now() / 1000, dead = e.state === 'DEAD', k = dead ? Math.max(0, 1 - e.stateTime / 1.6) : 1; if (k <= 0) return;
+  const tr = e.fafTrail = e.fafTrail || []; const last = tr[0]; if (!last || Math.hypot(last.x - e.x, last.y - e.y) > 3) { tr.unshift({ x: e.x, y: e.y }); if (tr.length > 60) tr.pop(); }
+  if (e.fafHidden) { const M = e.fafMound; if (M) { ctx.save(); ctx.fillStyle = '#8a6a20'; ctx.beginPath(); ctx.ellipse(M.x, M.y + 2, 14, 6, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#ffd84a'; for (let i = 0; i < 6; i++) ctx.fillRect(Math.round(M.x - 10 + i * 4), Math.round(M.y - 2 + Math.sin(t * 12 + i) * 2), 2, 2); ctx.restore(); } return; }
+  const phase = e.phase || 1, enr = phase >= 3 || e.fafBlood, p = (typeof game !== 'undefined' && game.player) || { x: e.x + 1, y: e.y }, ang = Math.atan2(p.y - e.y, p.x - e.x);
+  ctx.save(); ctx.globalAlpha = k;
+  const seg = []; let acc = 0; for (let i = 1; i < tr.length && seg.length < 13; i++) { acc += Math.hypot(tr[i].x - tr[i - 1].x, tr[i].y - tr[i - 1].y); if (acc >= 7 * (seg.length + 1)) seg.push(tr[i]); }
+  while (seg.length < 13) { const b = seg[seg.length - 1] || { x: e.x, y: e.y }; seg.push({ x: b.x - Math.cos(ang) * 7, y: b.y - Math.sin(ang) * 3 }); } // 처음엔 머리 뒤로 곧게
+  ctx.fillStyle = 'rgba(0,0,0,0.3)'; for (const s of seg) { ctx.beginPath(); ctx.ellipse(s.x, s.y + 8, 9, 3, 0, 0, TAU); ctx.fill(); } // 그림자
+  for (let i = seg.length - 1; i >= 0; i--) { const s = seg[i], r = 12 - i * 0.7, wob = Math.sin(t * 4 + i) * 1.2, sx = s.x, sy = s.y - 4 + wob; // 몸통 마디
+    ctx.fillStyle = '#1a2a14'; ctx.beginPath(); ctx.arc(sx, sy + 1, r + 1, 0, TAU); ctx.fill(); ctx.fillStyle = enr ? '#3a5a1a' : '#2a4a22'; ctx.beginPath(); ctx.arc(sx, sy, r, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#6a8a3a'; ctx.beginPath(); ctx.ellipse(sx, sy + r * 0.45, r * 0.7, r * 0.35, 0, 0, TAU); ctx.fill(); // 밝은 배
+    ctx.fillStyle = '#122010'; ctx.beginPath(); ctx.moveTo(sx - 2, sy - r + 1); ctx.lineTo(sx, sy - r - 4); ctx.lineTo(sx + 2, sy - r + 1); ctx.fill(); // 등 가시
+    if (i % 2 === 0) { ctx.fillStyle = '#ffd84a'; ctx.fillRect(Math.round(sx - r * 0.4), Math.round(sy - r * 0.2), 2, 2); ctx.fillStyle = '#fff4c0'; ctx.fillRect(Math.round(sx - r * 0.4), Math.round(sy - r * 0.2), 1, 1); } // 비늘에 박힌 금화
+    if (i === 2 || i === 6) for (const sd of [-1, 1]) { const st = Math.sin(t * 6 + i + sd) * 2; ctx.fillStyle = '#1a2a14'; ctx.fillRect(Math.round(sx + sd * (r - 1)), Math.round(sy + r * 0.5), 3, 5 + st); ctx.fillStyle = '#c8c8a0'; ctx.fillRect(Math.round(sx + sd * (r - 1)) - 1, Math.round(sy + r * 0.5 + 5 + st), 5, 1); } } // 발톱 달린 다리
+  ctx.save(); ctx.translate(e.x, e.y - 6); const fl = Math.cos(ang) < 0; ctx.rotate(ang); if (fl) ctx.scale(1, -1); // 머리 (나를 향함)
+  const open = e.fafBreath ? 1 : e.fafSweep > 0 ? 0.5 : 0.15 + 0.1 * Math.sin(t * 3);
+  ctx.fillStyle = '#1a2a14'; ctx.beginPath(); ctx.ellipse(2, 0, 17, 11, 0, 0, TAU); ctx.fill(); ctx.fillStyle = enr ? '#3a5a1a' : '#2a4a22'; ctx.beginPath(); ctx.ellipse(2, -1, 16, 10, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#2a4a22'; ctx.beginPath(); ctx.moveTo(10, -6); ctx.lineTo(26, -3 - open * 4); ctx.lineTo(26, 1); ctx.lineTo(10, 2); ctx.closePath(); ctx.fill(); // 위턱
+  ctx.fillStyle = '#244018'; ctx.beginPath(); ctx.moveTo(10, 3); ctx.lineTo(24, 4 + open * 7); ctx.lineTo(10, 7); ctx.closePath(); ctx.fill(); // 아래턱
+  if (open > 0.3) { ctx.fillStyle = enr ? '#8a2a2a' : '#4a1a1a'; ctx.beginPath(); ctx.moveTo(11, 2); ctx.lineTo(25, 1); ctx.lineTo(23, 3 + open * 6); ctx.closePath(); ctx.fill(); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.6 * open; ctx.fillStyle = '#9ae84a'; ctx.beginPath(); ctx.arc(22, 2 + open * 2, 6, 0, TAU); ctx.fill(); ctx.restore(); }
+  ctx.fillStyle = '#e8e8d0'; for (let i = 0; i < 4; i++) { ctx.fillRect(13 + i * 3, 1, 1, 2); ctx.fillRect(14 + i * 3, 3 + open * 4, 1, -2); } // 이빨
+  ctx.fillStyle = '#c8b890'; ctx.beginPath(); ctx.moveTo(-6, -8); ctx.quadraticCurveTo(-14, -16, -22, -12); ctx.lineTo(-16, -9); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(-2, -9); ctx.quadraticCurveTo(-8, -20, -16, -20); ctx.lineTo(-10, -12); ctx.closePath(); ctx.fill(); // 뿔
+  ctx.fillStyle = '#122010'; for (let i = 0; i < 4; i++) ctx.fillRect(-10 + i * 4, -11 + (i % 2), 2, 3); // 머리 가시
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = enr ? '#ff6a3a' : '#e8ff7a'; ctx.fillRect(5, -6, 4, 2); ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.arc(7, -5, 4, 0, TAU); ctx.fill(); ctx.restore(); // 빛나는 눈
+  ctx.restore();
+  if (Math.random() < 0.3 && !dead) game.effects.part(e.x + Math.cos(ang) * 20, e.y - 4 + Math.sin(ang) * 8, 0, 30, { color: '#9ae84a', life: 0.5, size: 2, size2: 0, drag: 1, grav: 80 }); // 턱에서 떨어지는 독
+  if (e.fafSweep > 0) e.fafSweep -= 1 / 60;
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+function drawFafnirWarn(ctx, e) { const W = e.fafWarn; ctx.save();
+  if (W && W.kind === 'cone') { ctx.globalAlpha = 0.18 + 0.3 * W.k; ctx.fillStyle = '#9ae84a'; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.arc(e.x, e.y, W.len, W.ang - W.arc / 2, W.ang + W.arc / 2); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 0.8; ctx.strokeStyle = '#e8ff9a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(e.x, e.y, W.len * W.k, W.ang - W.arc / 2, W.ang + W.arc / 2); ctx.stroke(); }
+  if (W && W.kind === 'ring') { ctx.globalAlpha = 0.15 + 0.3 * W.k; ctx.fillStyle = '#ff5a3a'; ctx.beginPath(); ctx.arc(e.x, e.y, W.r1, 0, TAU); ctx.arc(e.x, e.y, W.r0, 0, TAU, true); ctx.fill('evenodd');
+    ctx.globalAlpha = 0.9; ctx.strokeStyle = '#ffd84a'; ctx.beginPath(); ctx.arc(e.x, e.y, W.r0 + (W.r1 - W.r0) * W.k, 0, TAU); ctx.stroke(); ctx.strokeStyle = '#9fe89f'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(e.x, e.y, W.r0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); } // 초록 점선 안쪽은 안전
+  if (e.fafMound) { const M = e.fafMound; ctx.globalAlpha = 0.2 + 0.35 * M.k; ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.arc(M.x, M.y, M.r, 0, TAU); ctx.fill(); ctx.globalAlpha = 0.9; ctx.strokeStyle = '#ff5a3a'; ctx.beginPath(); ctx.arc(M.x, M.y, M.r * M.k, 0, TAU); ctx.stroke(); }
+  if (typeof game !== 'undefined' && game.fafCoins) { game.fafCoins = game.fafCoins.filter((c) => (c.t += 1 / 60) < c.T + 0.05); for (const c of game.fafCoins) { const u = Math.min(1, c.t / c.T), yy = c.y - 150 * (1 - u); ctx.globalAlpha = 1; ctx.fillStyle = '#ffd84a'; ctx.fillRect(Math.round(c.x) - 2, Math.round(yy) - 2, 4, 4); ctx.fillStyle = '#fff4c0'; ctx.fillRect(Math.round(c.x) - 1, Math.round(yy) - 2, 1, 1); } } // 떨어지는 금덩이
+  ctx.restore(); ctx.globalAlpha = 1; }
+
+// ── 던전 끝: 보물더미 꼭대기에 꽂힌 검 — 직접 뽑아서 얻음 (이미 있으면 결정석)
+class SwordHoard {
+  constructor(x, y, T) { this.x = x; this.y = y; this.T = T; this.radius = 24; this.taken = false; }
+  label() { return this.taken ? null : `[E] ${(DATA_TREASURES.find((t) => t.id === this.T.sword) || {}).name || '검'} 뽑기`; }
+  get labelColor() { return '#ffc860'; }
+  interact(game) { if (this.taken) return; this.taken = true; const sv = game.save, S = DATA_TREASURES.find((t) => t.id === this.T.sword), had = (sv.treasures || []).includes(S.id);
+    if (!had) { sv.treasures.push(S.id); game.treasureToast = { T: S, start: performance.now() }; } else sv.bank += this.T.againReward || 0;
+    writeSave(sv); game.effects.skyBeam(this.x, this.y - 10, '#ffc860', 0, 14); game.effects.rays(this.x, this.y - 10, '#ffc860', 20, 90, 1); game.screenFlash = 0.3; game.flashColor = '255,200,96'; game.addShake(0.3, 4); SFX.play('excal', 0.3);
+    game.showBanner(had ? `${S.name} — 이미 가지고 있음` : `${S.name} 획득!`, had ? `${CUR.name} +${this.T.againReward || 0}` : this.T.winSub, '#ffc860');
+    game.playCutscene(this.T.winLines(), { always: true, force: true, focus: { x: this.x, y: this.y }, done: () => game.endTrial(true) }); }
+  render(ctx, game) { const x = Math.round(this.x), y = Math.round(this.y), t = game ? game.time : 0; // 금화 산 + 꽂힌 검
+    ctx.fillStyle = '#6a4a14'; ctx.beginPath(); ctx.ellipse(x, y + 4, 30, 10, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#c8901a'; ctx.beginPath(); ctx.ellipse(x, y, 26, 12, 0, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.ellipse(x, y - 2, 18, 9, 0, Math.PI, 0); ctx.fill();
+    for (let i = 0; i < 14; i++) { ctx.fillStyle = i % 3 ? '#ffd84a' : '#fff4c0'; ctx.fillRect(x - 22 + (i * 7) % 44, y - 4 - ((i * 5) % 9), 2, 2); }
+    if (!this.taken) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 + 0.2 * Math.sin(t * 3); const g = ctx.createRadialGradient(x, y - 24, 0, x, y - 24, 26); g.addColorStop(0, '#ffc860'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 24, 26, 0, TAU); ctx.fill(); ctx.restore();
+      ctx.fillStyle = '#e8c070'; ctx.fillRect(x - 2, y - 40, 4, 30); ctx.fillStyle = '#fff4d0'; ctx.fillRect(x - 1, y - 40, 1, 30); ctx.fillStyle = '#ffd84a'; ctx.fillRect(x - 7, y - 42, 14, 3); ctx.fillStyle = '#3a7ad0'; ctx.fillRect(x - 1, y - 42, 2, 2); ctx.fillStyle = '#6a4a3a'; ctx.fillRect(x - 1, y - 50, 3, 8); } } // 황혼빛 대검 발뭉
+}
