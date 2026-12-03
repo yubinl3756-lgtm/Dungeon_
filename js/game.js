@@ -353,7 +353,7 @@ class Game {
     const R = BABYLON_RIGHTS[n - 1], p = this.player; if (!R || (this.zoneRights || 0) >= n) return; this.zoneRights = n;
     if (R.id === 'rank1' || R.id === 'rank2') { const want = R.id === 'rank1' ? 1 : 2; while (p.rank < want) { const br = p.rank === 0 && branchesAtEvolve(p.hero.id) ? jobLines(p.hero.id).find((l) => l.id === p.lineChoice) : null; const r0 = p.rank; this.evolve(null, br || null); if (p.rank === r0) break; } }
     else if (R.id === 'bless') { const b = pick(DATA_BUFFS); b.apply(p); p.buffs.push(b.id); }
-    else if (R.id === 'treasure') { if (p.treasure && p.treasure.apply) p.treasure.apply(p); p.treasureCd = 0; }
+    else if (R.id === 'treasure') { if (p.treasure && p.treasure.apply) p.treasure.apply(p); p.treasureCd = 0; this.treasureFill(p); }
     else if (R.id === 'king') { p.maxHp += 40; p.hp += 40; p.maxEnergy += 60; p.energy = p.maxEnergy; for (const w of p.weapons) w.lv = (w.lv || 0) + 2; }
     this.effects.ring(p.x, p.y, 34, '#ffd84a'); this.effects.ring(p.x, p.y, 54, '#fff4c0'); this.effects.goldBurst(p.x, p.y - 6, 18); this.effects.rays(p.x, p.y, '#ffd84a', 14, 70, 0.8); SFX.play('solomon', 0.5);
     const gift = R.id === 'king'; /* 왕을 마주할 권리: 빼앗긴 게 아니라 엔키두가 새로 건넨 권리 */
@@ -442,7 +442,7 @@ class Game {
     const A = this.admin, d = this.mode === 'dungeon', p = this.player;
     return [
       { name: `무적 ${A.god ? '[켜짐]' : '[꺼짐]'}`, run: () => { A.god = !A.god; } },
-      { name: `쿨타임 없음 (스킬·보구) ${A.nocd ? '[켜짐]' : '[꺼짐]'}`, run: () => { A.nocd = !A.nocd; } },
+      { name: `쿨타임 없음 (스킬·보구 게이지) ${A.nocd ? '[켜짐]' : '[꺼짐]'}`, run: () => { A.nocd = !A.nocd; } },
       { name: '체력·보호막·에너지 모두 회복', ok: d, run: () => { p.hp = p.maxHp; p.shield = p.maxShield; p.energy = p.maxEnergy; } },
       { name: '던전 골드 +5000', ok: d && !this.trialW, run: () => { this.gold += 5000; } },
       { name: '다음 진화 단계로', ok: d && p.line && p.rank < 2, run: () => this.evolve() },
@@ -1148,7 +1148,7 @@ class Game {
     if (tr && !s.treasures.includes(tr.id)) { s.treasures.push(tr.id); if (!s.treasureEquipped) s.treasureEquipped = tr.id; this.treasureToast = { T: tr, start: performance.now() }; }
     writeSave(s);
     const p = this.player;
-    if (tr && !p.treasure) { p.treasure = tr; p.treasureCd = 0; } // 이번 탐험부터 바로 R로 사용
+    if (tr && !p.treasure) { p.treasure = tr; p.treasureCd = 0; this.treasureFill(p); } // 이번 탐험부터 바로 R로 사용
     if (tr && this.coop && this.coop.guest) Net.relay({ k: 'trpick', id: tr.id }, this.coop.hostId); // 멀티 참가자: 방장 쪽 내 캐릭터에도 (보구가 없을 때)
     this.overlay = null; this.input.mouse.down = false;
     const c = this.portalSpot || { x: p.x, y: p.y - 30 }, next = worldDef(this.worldIdx + 1);
@@ -1407,7 +1407,7 @@ class Game {
 
     const p = this.player;
     this.updateNet(dt);
-    if (this.admin && this.admin.nocd) { p.skillCooldown = 0; p.treasureCd = 0; }
+    if (this.admin && this.admin.nocd) { p.skillCooldown = 0; p.treasureCd = 0; this.treasureFill(p); }
     const wasDash = p.state === 'DASH';
     p.update(dt, input, this.map, this.mouseWorld());
     if (!wasDash && p.state === 'DASH') SFX.play('dash');
@@ -1840,13 +1840,24 @@ class Game {
     }
   }
 
+  // ── 보구 게이지 [사용자 결정]: 쿨타임 대신 잡몹 처치·보스에게 준 피해로 참
+  treasureNeed(p) { return p && p.treasure ? p.treasure.cooldown || 60 : 60; }
+  treasureFrac(p) { return Math.min(1, (p.treasureCharge || 0) / this.treasureNeed(p)); }
+  treasureReady(p) { return !!(p && p.treasure) && (p.treasureCharge || 0) >= this.treasureNeed(p); }
+  treasureFill(p) { if (p && p.treasure) p.treasureCharge = this.treasureNeed(p); }
+  treasureGain(p, pts) {
+    if (!p || !p.treasure || this.mode !== 'dungeon' || !(pts > 0) || p.state === 'DEAD') return; const need = this.treasureNeed(p), was = p.treasureCharge || 0; if (was >= need) return;
+    p.treasureCharge = Math.min(need, was + pts);
+    if (p.treasureCharge >= need) { this.effects.text(p.x, p.y - 30, `${p.treasure.name} 준비!`, p.treasure.color || '#ffd84a', true); this.effects.ring(p.x, p.y, 22, p.treasure.color || '#ffd84a'); if (p === this.player) SFX.play('react', 0.15); }
+  }
   // ── 보구 (R): 무기·스킬과 별개인 제3의 도구
   useTreasure() {
     const p = this.player, T = p.treasure;
     if (!T || this.mode !== 'dungeon') return;
     if (!this.zoneRight('treasure')) { this.effects.text(p.x, p.y - 18, '보구의 권리를 빼앗겼다', '#ffd84a'); return; } /* 귀환길: 보구 봉인 */
-    if (p.treasureCd > 0) { this.effects.text(p.x, p.y - 18, `${T.name} ${Math.ceil(p.treasureCd)}초`, '#999'); return; }
-    p.treasureCd = T.cooldown;
+    if (p.treasureCd > 0) return; /* 짧은 재입력 잠금 */
+    if (!this.treasureReady(p)) { this.effects.text(p.x, p.y - 18, `${T.name} 게이지 ${Math.floor(this.treasureFrac(p) * 100)}%`, '#999'); return; }
+    p.treasureCharge = 0; p.treasureCd = 0.3; p.treasureUsedAt = this.time;
     this.effects.text(p.x, p.y - 24, T.name + '!', T.color, true); SFX.play(T.sfx || 'react', 0.3);
     this.cutin = { kind: 'treasure', name: T.name, sub: `${T.origin}의 보구`, color: T.color, T, start: performance.now() }; // 보구 컷인
     const ownFx = ['reflect', 'scabbard', 'fleece', 'gorgon', 'thread', 'durandal', 'balmung', 'guandao', 'twindragon', 'lake', 'muramasa', 'terracotta', 'brahma', 'moses', 'orion', 'longinus'].includes(T.use); /* 고유 연출이 있는 보구는 공통 빛살을 약하게 (고유 연출이 가려지지 않게) */
@@ -1862,7 +1873,7 @@ class Game {
       const cand = this.enemies.filter((e) => e.targetable && Math.hypot(e.x - p.x, e.y - p.y) < T.range);
       const tgt = cand.find((e) => e.def.boss) || cand.sort((a, b) => b.hp - a.hp)[0] || null;
       if (tgt) { this.zones.push(new HeavenChains(p, tgt, T, this)); this.effects.rays(tgt.x, tgt.y, T.color, 14, 60, 0.6); }
-      else { this.effects.text(p.x, p.y - 34, '묶을 적이 없음', '#9ae8d8'); p.treasureCd = 3; }
+      else { this.effects.text(p.x, p.y - 34, '묶을 적이 없음', '#9ae8d8'); this.treasureFill(p); p.treasureCd = 1; } /* 헛방: 게이지 돌려줌 */
     } else if (T.use === 'horn') { /* 하늘의 황소의 뿔: 조준 방향으로 무적 돌진 */
       const A = Math.atan2(p.aim.y, p.aim.x); p.hornT = T.dist / T.speed; this.zones.push(new BullHornCharge(p, A, T));
       this.addShake(0.2, 4); SFX.play('dash', 0.2);
@@ -1901,7 +1912,7 @@ class Game {
       const old = this.zones.find((z) => z instanceof AriadneThread && z.owner === p && z.alive);
       if (old) { old.alive = false; this.effects.burst(p.x, p.y, '#ff6a7a', 14); this.zones.push(new TreasureFx('threadPull', p, { x: old.x, y: old.y, fx: p.x, fy: p.y })); p.x = old.x; p.y = old.y; p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * T.heal)); p.blinkInv = Math.max(p.blinkInv || 0, T.inv); this.snapCamera();
         this.effects.ring(p.x, p.y, 30, '#ff6a7a'); this.effects.ring(p.x, p.y, 18, '#ffffff'); this.effects.heal(p.x, p.y); SFX.play('dash'); }
-      else { this.zones.push(new AriadneThread(p, T, this)); this.zones.push(new TreasureFx('threadTie', p, { x: p.x, y: p.y })); p.treasureCd = 0.4; this.effects.text(p.x, p.y - 34, '실을 묶었다 — 다시 쓰면 돌아옴', '#ffb0b8'); }
+      else { this.zones.push(new AriadneThread(p, T, this)); this.zones.push(new TreasureFx('threadTie', p, { x: p.x, y: p.y })); this.treasureFill(p); p.treasureCd = 0.4; this.effects.text(p.x, p.y - 34, '실을 묶었다 — 다시 쓰면 돌아옴', '#ffb0b8'); }
     } else if (T.use === 'durandal') { // 뒤랑달: 조준 지점 내려치기 — 갈라지는 땅 + 충격
       const mw = this.mouseWorld(), dx = mw.x - p.x, dy = mw.y - p.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, T.range / d), cx = p.x + dx * k, cy = p.y + dy * k, ux = dx / d, uy = dy / d;
       for (const e of this.enemies) { if (!e.targetable) continue; const ex = e.x - p.x, ey = e.y - p.y, along = ex * ux + ey * uy, side = Math.abs(ex * uy - ey * ux);
@@ -2813,7 +2824,9 @@ class Game {
     const wasFrozen = enemy.slow > 0; // 이 타격 '이전'의 빙결 상태 (산산조각 판정용)
     let { amount, crit } = rollDamage(base, src.mods);
     if (src.capHp && enemy.hp > enemy.maxHp * (src.capAbove || 0.35)) amount = Math.min(amount, enemy.maxHp * src.capHp); // 막타용 스킬: 체력이 많은 적에게는 한 번에 최대 체력의 일부까지만
-    if (!enemy.takeHit(amount)) return;
+    const hpBefore = enemy.hp; if (!enemy.takeHit(amount)) return;
+    { const own = src.owner instanceof Player ? src.owner : this.player; if (!enemy.def.dummy) { enemy.lastHitOwner = own; enemy.lastHitTreasure = !!src.treasure; } /* 보구 게이지: 보스에게 준 피해 (보구 자체 피해 제외) */
+      if (enemy.def.boss && !src.treasure && !enemy.def.dummy && enemy.maxHp > 0) this.treasureGain(own, Math.max(0, hpBefore - Math.max(0, enemy.hp)) / enemy.maxHp * BALANCE.treasureGauge.bossFull); }
     if (src.prey) enemy.preyT = BALANCE.TRAP.prey.dur; /* 사냥터 각인 (중첩 없이 시간만 갱신) */
     if (src.shockStack && enemy.alive) this.applyShock(enemy); /* 감전 누적 */
     if (!enemy.alive && enemy.huntT > 0 && enemy.huntOwner) { const o = enemy.huntOwner, left = enemy.huntT; o.skillCooldown *= 0.5; enemy.huntT = 0; /* 사냥꾼의 표적: 쓰러지면 쿨타임 절반 + 남은 시간만큼 가까운 다음 강한 적에게 옮겨 감 */
@@ -3130,6 +3143,7 @@ class Game {
     { const fp = this.player; if (fp && fp.jobKillHeal && fp.state !== 'DEAD' && !enemy.def.dummy) { fp.hp = Math.min(fp.maxHp, fp.hp + fp.jobKillHeal); } } /* [직업 숙련] 망자의 수확: 처치 시 체력 회복 */
     if (!enemy.def.boss && !enemy.def.dummy && !enemy.def.master) { const C = this.corpses || (this.corpses = []); C.push({ x: enemy.x, y: enemy.y, t: this.time, used: false, maxHp: enemy.maxHp }); if (C.length > 40) C.shift(); } /* 시체 (망자의 파수기용, BALANCE.TRAP.corpseLife초) */
     this.kills++;
+    if (!enemy.def.boss && !enemy.def.dummy && !enemy.lastHitTreasure) { const G2 = BALANCE.treasureGauge, own = enemy.lastHitOwner || this.player; this.treasureGain(own, enemy.elite ? G2.elite : G2.kill); } /* 보구 게이지: 잡몹 처치 */
     { const fp = this.player, F = BALANCE.feast; if (fp && fp.line && fp.line.id === 'feast' && fp.hero.id === 'hero_berserker' && this.mode === 'dungeon' && !enemy.def.dummy && !enemy.def.boss) { /* 소울 이터: 혼 포식 (처치 수와 따로) */
       const before = fp.feast || 0, gain = enemy.feastHit && this.time - enemy.feastHit < 0.6 ? F.perSkillKill : F.perKill; fp.feast = before + gain;
       const penaltyReleased = before < (F.penaltyRemoveAt || 500) && fp.feast >= (F.penaltyRemoveAt || 500) ? this.releaseFeastStartPenalty(fp) : false;

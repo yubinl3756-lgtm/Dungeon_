@@ -271,6 +271,6 @@ if (typeof Game !== 'undefined') {
   const _reset = G.resetWorldLists; G.resetWorldLists = function (...a) { UVFX.clear(); return _reset.apply(this, a); };
   const _collect = G.collect; G.collect = function (pk) { const r = _collect.call(this, pk); UVFX.event(this, this.player, 'pickup'); return r; };
   const _give = G.giveWeapon; G.giveWeapon = function (...a) { const r = _give.apply(this, a); UVFX.event(this, this.player, 'pickup'); return r; };
-  const _treasure = G.useTreasure; G.useTreasure = function (...a) { const p = this.player, cd = p && p.treasureCd; const r = _treasure.apply(this, a); if (p && p.treasureCd > (cd || 0)) UVFX.event(this, p, 'use'); return r; };
+  const _treasure = G.useTreasure; G.useTreasure = function (...a) { const p = this.player, cd = p && p.treasureUsedAt; const r = _treasure.apply(this, a); if (p && p.treasureUsedAt !== cd) UVFX.event(this, p, 'use'); return r; };
   const _interact = G.updateInteraction; G.updateInteraction = function (input) { const pressed = input && input.wasPressed && input.wasPressed('KeyE'); const r = _interact.call(this, input); if (pressed && this.interactTarget) UVFX.event(this, this.player, 'use'); return r; };
 }

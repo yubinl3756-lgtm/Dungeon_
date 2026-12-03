@@ -45,7 +45,7 @@ const RUNS = +(process.argv[2] || 8);
       if (window.__power) { // POWER=1: 무기 강화·직업 진화·보구까지 갖춘 플레이어를 흉내
         for (const wi of p.weapons) wi.lv = Math.min(5, Math.floor(w / 2));
         const L = jobLines(p.hero.id)[0]; if (L) { g.applyVariant(L); p.weapons = LOAD[Math.min(w, LOAD.length - 1)].map((r) => new WeaponInstance(pickW(r), Math.min(5, Math.floor(w / 2)))); g.setJob(p, L, w >= 9 ? 2 : w >= 4 ? 1 : 0); }
-        if (w >= 9) { p.treasure = DATA_TREASURES[run % DATA_TREASURES.length]; p.treasureCd = 0; }
+        if (w >= 9) { p.treasure = DATA_TREASURES[run % DATA_TREASURES.length]; p.treasureCd = 0; g.treasureFill(p); }
       }
       const room = g.map.roomOf('boss'), c = g.map.tileCenter(room.cx, room.cy + 5);
       p.x = c.x; p.y = c.y;
@@ -54,7 +54,7 @@ const RUNS = +(process.argv[2] || 8);
       while (t < 60 * 180) {
         if (g.overlay) break;
         Bot.step(g, st); t++;
-        if (window.__power && p.treasure && p.treasureCd <= 0 && boss && boss.targetable && Math.hypot(boss.x - p.x, boss.y - p.y) < 220) g.useTreasure(); // 보구는 쿨타임마다 보스에게
+        if (window.__power && p.treasure && p.treasureCd <= 0 && g.treasureReady(p) && boss && boss.targetable && Math.hypot(boss.x - p.x, boss.y - p.y) < 220) g.useTreasure(); // 보구는 쿨타임마다 보스에게
         boss = boss || g.enemies.find((e) => e.def.boss);
         if (boss && boss.phase >= 2 && enrageAt === null) enrageAt = t / 60;
         if (p.state === 'DEAD' || (boss && !boss.alive)) break;

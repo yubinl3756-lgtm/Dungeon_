@@ -1662,7 +1662,7 @@ class OrionVolley {
 class AriadneThread {
   constructor(owner, T, world) { this.owner = owner; this.T = T; this.x = owner.x; this.y = owner.y; this.t = 0; this.alive = true; }
   update(dt, world) { this.t += dt; if (this.owner.state === 'DEAD') { this.alive = false; return; }
-    if (this.t >= this.T.keep) { this.alive = false; this.owner.treasureCd = Math.max(this.owner.treasureCd || 0, this.T.cooldown); world.effects.text(this.x, this.y - 14, '실이 풀렸다', '#ffb0b8'); } }
+    if (this.t >= this.T.keep) { this.alive = false; this.owner.treasureCharge = 0; /* 실이 풀리면 게이지 소모 */ world.effects.text(this.x, this.y - 14, '실이 풀렸다', '#ffb0b8'); } }
   render(ctx) { const p = this.owner, left = 1 - this.t / this.T.keep, blink = left < 0.25 && Math.sin(this.t * 14) > 0;
     ctx.save(); ctx.globalAlpha = blink ? 0.35 : 0.85; ctx.strokeStyle = '#ff6a7a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(this.x, this.y - 3);
     const mx = (this.x + p.x) / 2, my = (this.y + p.y) / 2 + 10 + Math.sin(this.t * 3) * 3; ctx.quadraticCurveTo(mx, my, p.x, p.y - 3); ctx.stroke(); // 늘어진 실

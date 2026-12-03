@@ -183,12 +183,12 @@ class HUD {
     const w = p.weapon;
     ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(VIEW_W - 172, VIEW_H - 38, 168, 34);
     if (p.treasure) { // 장착한 보구 (R) — 무기 칸과 별도
-      const T = p.treasure, ready = p.treasureCd <= 0, bx = VIEW_W - 172, by = VIEW_H - 54;
+      const T = p.treasure, fr = Math.min(1, (p.treasureCharge || 0) / (T.cooldown || 60)), ready = fr >= 1, bx = VIEW_W - 172, by = VIEW_H - 54;
       ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(bx, by, 168, 14);
-      ctx.fillStyle = ready ? T.color : '#555'; ctx.fillRect(bx, by + 12, Math.round(168 * (ready ? 1 : 1 - p.treasureCd / T.cooldown)), 2);
+      ctx.fillStyle = ready ? T.color : '#555'; ctx.fillRect(bx, by + 12, Math.round(168 * fr), 2);
       ctx.globalAlpha = ready ? 1 : 0.45; drawTreasureIcon(ctx, T, bx + 8, by + 6, 0.85, (typeof uLocalTheme === 'function' ? uLocalTheme() : undefined)); ctx.globalAlpha = 1;
       hudText(ctx, `[R] ${T.name}`, bx + 17, by + 2, ready ? T.color : '#888', 'left', 8);
-      hudText(ctx, ready ? '준비' : `${Math.ceil(p.treasureCd)}초`, bx + 164, by + 2, ready ? '#fff' : '#888', 'right', 8);
+      hudText(ctx, ready ? '준비' : `${Math.floor(fr * 100)}%`, bx + 164, by + 2, ready ? '#fff' : '#888', 'right', 8);
     }
     if (w) {
       ctx.strokeStyle = RARITY_COLOR[w.def.rarity]; ctx.strokeRect(VIEW_W - 168.5, VIEW_H - 34.5, 34, 26);
@@ -831,7 +831,7 @@ class HUD {
         if (t.origin) hudText(ctx, t.origin, r.x + r.w / 2, r.y + 59, '#a898c0', 'center', 8);
         if (pick) hudText(ctx, '?', r.x + r.w / 2, r.y + 86, '#a898c0', 'center', 16); // [사용자 결정] 성역의 보구 선택에서는 효과를 보여 주지 않음 (보관대에서 확인)
         else { if (t.desc) hudWrap(ctx, t.desc, r.x + r.w / 2, r.y + 73, r.w - 12, '#ddd', 8, 11);
-          if (t.cooldown) hudText(ctx, `R키 · 쿨타임 ${t.cooldown}초`, r.x + r.w / 2, r.y + r.h - 28, '#c8b890', 'center', 8); }
+          if (t.cooldown) hudText(ctx, `R키 · 게이지 ${t.cooldown}`, r.x + r.w / 2, r.y + r.h - 28, '#c8b890', 'center', 8); }
         if (eq) hudText(ctx, '장착됨', r.x + r.w / 2, r.y + r.h - 14, '#ffd84a', 'center', 8);
       });
       if (pages > 1 && !had) { for (const d of [0, 1]) { const r = HUD.treasurePageBtn(d), on = d ? pg < pages - 1 : pg > 0; ctx.fillStyle = on ? 'rgba(255,233,160,0.18)' : 'rgba(255,255,255,0.04)'; ctx.fillRect(r.x, r.y, r.w, r.h); hudText(ctx, d ? '▶' : '◀', r.x + r.w / 2, r.y + r.h / 2 - 6, on ? '#ffe9a0' : '#555', 'center', 12); }

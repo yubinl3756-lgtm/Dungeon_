@@ -90,7 +90,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ')
     UVFX.clear(); p.hp -= 5; T.step(2); out.hit = cnt('hit');
     UVFX.clear(); T.step(30); p.hp = Math.min(p.maxHp, p.hp + 3); T.step(2); out.heal = cnt('heal');
     UVFX.clear(); g.collect({ kind: 'coin', value: 1, x: p.x, y: p.y }); out.pickup = cnt('pickup');
-    UVFX.clear(); g.player.treasure = DATA_TREASURES[0]; g.player.treasureCd = 0; g.mode = 'dungeon'; try { g.useTreasure(); } catch (e) { out.treErr = e.message; } out.use = cnt('use');
+    UVFX.clear(); g.player.treasure = DATA_TREASURES[0]; g.player.treasureCd = 0; g.mode = 'dungeon';  g.treasureFill(g.player); try { g.useTreasure(); } catch (e) { out.treErr = e.message; } out.use = cnt('use');
     UVFX.clear(); p.hp = 0; p.state = 'DEAD'; T.step(2); out.death = cnt('death');
     for (let i = 0; i < 600; i++) g.update(1 / 60); out.leftAfter10s = UVFX.list.length;
     // 렌더 함수가 오라·대기를 그리는지
