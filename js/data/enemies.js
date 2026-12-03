@@ -977,6 +977,20 @@ const DATA_ENEMIES = [
       { type: 'warlordCharge', name: '대장군 돌진', times: 3, tele: 0.55, speed: 470, len: 320, w: 16, mult: 1.6, bullets: 12 },
       { type: 'crossfire', name: '십자 화망', waves: 5, interval: 0.85, reach: 240, span: 150, step: 13, gap: 34, speed: 165 }],
     finalPatterns: [{ type: 'warHorn', name: '대군의 뿔나팔', troops: 6, max: 10, volleys: 3 }] },
+  { id: 'boss_copperknight', name: '구리 기사', title: '슬픔의 성을 지키는 마법 갑옷', sprite: 'ironknight', copper: true, color: '#b8703a', phaseColors: ['#b8703a', '#4aa088', '#8ad8c8'],
+    boss: true, aiType: 'boss', health: 4300, damage: 39, moveSpeed: 58, hitboxHalf: 15, knockbackResist: 1, attackCooldown: 0.6, bulletSpeed: 170, /* [사용자 결정] 아론다이트 던전 — 같은 월드(9), 마법 갑옷(30%)·간파 균열을 감안 */
+    rewardGold: 0, ultFrom: 2, ultCd: 20, patterns: [
+      { type: 'lanceCharge', name: '기마창 돌격', times: 1, tele: 0.8, speed: 430, len: 300, w: 14, mult: 1.5 },
+      { type: 'greatSweep', name: '대검 휩쓸기', times: 1, reach: 88, arc: 3.6, tele: 0.85, tele2: 0.5, mult: 1.4 },
+      { type: 'gateShock', name: '성문 내려치기', rings: 2, gap: 0.5, speed: 150, maxR: 230, tele: 0.8, mult: 1.3 },
+      { type: 'wallKnights', name: '성벽의 기사들', count: 3, max: 6 },
+      { type: 'copperVolley', name: '구리 깃 화살', volleys: 3, count: 7, arc: 0.9, speed: 180, interval: 0.45 }],
+    phase2Patterns: [
+      { type: 'lanceCharge', name: '기마창 돌격', times: 2, tele: 0.65, speed: 470, len: 320, w: 14, mult: 1.5 },
+      { type: 'greatSweep', name: '대검 휩쓸기', times: 2, reach: 92, arc: 3.6, tele: 0.75, tele2: 0.45, mult: 1.5 },
+      { type: 'gateShock', name: '성문 내려치기', rings: 3, gap: 0.45, speed: 165, maxR: 250, tele: 0.7, mult: 1.4 },
+      { type: 'shadowStep', name: '그림자 걸음', times: 3, hide: 0.45, dist: 46, reach: 70, arc: 2.4, tele: 0.45, mult: 1.4 }], /* [변칙] 등 뒤에서 나타남 */
+    finalPatterns: [{ type: 'sorrowBells', name: '슬픔의 종소리', bells: 7, gap: 0.45, tele: 0.9, speed: 150, maxR: 150, mult: 1.4 }] },
   { id: 'boss_yodo', name: '요도에 홀린 검귀', title: '피를 머금은 대장간의 주인', sprite: 'gladghost', yodo: true, color: '#3a1a1e', phaseColors: ['#3a1a1e', '#6a1a22', '#a01a2a'],
     boss: true, aiType: 'boss', health: 4300, damage: 37, moveSpeed: 66, hitboxHalf: 14, knockbackResist: 1, attackCooldown: 0.55, bulletSpeed: 170, /* [사용자 요청] 무라마사 던전 — 같은 월드(9), 저주에 따른 피해(25~115%)를 감안 */
     rewardGold: 0, ultFrom: 2, ultCd: 19, patterns: [
@@ -984,12 +998,16 @@ const DATA_ENEMIES = [
       { type: 'crossCuts', name: '열십자 베기', waves: 2, tele: 0.8, len: 280, w: 9, mult: 1.3, curse: 10 },
       { type: 'bladeRain', name: '요도의 비', waves: 3, count: 7, radius: 20, delay: 0.85, spread: 120 },
       { type: 'sparkRing', name: '대장간 불똥', rings: 4, count: 16, speed: 120, interval: 0.4 },
-      { type: 'cursedSlash', name: '저주 베기', reach: 80, arc: 2.2, tele: 0.65, mult: 1.4, curse: 25 }],
+      { type: 'cursedSlash', name: '저주 베기', reach: 80, arc: 2.2, tele: 0.65, mult: 1.4, curse: 25 },
+      { type: 'bladeBoomerang', name: '요도 회수', times: 1, tele: 0.7, dur: 1.6, len: 280, mult: 1.3, curse: 10 }],
     phase2Patterns: [
       { type: 'iaiDash', name: '발도 섬광', times: 5, tele: 0.42, len: 280, w: 12, delay: 0.25, mult: 1.5, curse: 12 },
       { type: 'bladeOrbit', name: '검륜', count: 8, r0: 24, r1: 130, spin: 2.2, duration: 4, mult: 1.2, curse: 8 },
       { type: 'echoCuts', name: '잔상 베기', count: 8, every: 0.22, lag: 0.8, r: 20, mult: 1.3, curse: 10 },
-      { type: 'crossCuts', name: '열십자 베기', waves: 3, tele: 0.65, len: 300, w: 9, mult: 1.4, curse: 10 }],
+      { type: 'crossCuts', name: '열십자 베기', waves: 3, tele: 0.65, len: 300, w: 9, mult: 1.4, curse: 10 },
+      { type: 'feintIai', name: '허초 발도', times: 3, tele: 0.75, tele2: 0.34, len: 280, w: 12, delay: 0.22, mult: 1.5, curse: 12 }, /* [사용자 요청] 변칙: 예고 도중 다시 겨눔 */
+      { type: 'bladeBoomerang', name: '요도 회수', times: 2, tele: 0.6, dur: 1.5, len: 300, mult: 1.3, curse: 10 }, /* [사용자 요청] 변칙: 휘어 갔다 다른 길로 돌아오는 칼 */
+      { type: 'curseFlip', name: '혈류 역전', duration: 7, count: 20 }], /* [사용자 요청] 변칙: 저주 규칙이 잠깐 뒤집힘 */
     finalPatterns: [{ type: 'thousandFold', name: '천 번 접쇠', lines: 10, tele: 0.9, stagger: 0.2, w: 10, mult: 1.5, curse: 15 }] },
   { id: 'boss_flagship', name: '흑조의 기함', title: '울돌목을 메운 망령 선단', sprite: 'anchorwraith', flagship: true, color: '#1a3a4a', phaseColors: ['#1a3a4a', '#1a5a5a', '#2a8a6a'],
     boss: true, aiType: 'boss', health: 4600, damage: 39, moveSpeed: 44, hitboxHalf: 22, knockbackResist: 1, attackCooldown: 0.6, bulletSpeed: 160, /* [사용자 요청] 쌍룡검 던전 — 파프니르·대장군과 같은 월드(9), 선단의 방진(35%)·철쇄 창을 감안 */
