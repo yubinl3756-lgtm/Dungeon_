@@ -228,6 +228,16 @@ class SwordHoard {
       if (!this.taken) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 + 0.2 * Math.sin(t * 3); const g = ctx.createRadialGradient(x, y - 26, 0, x, y - 26, 26); g.addColorStop(0, '#fff4c0'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 26, 26, 0, TAU); ctx.fill(); ctx.restore();
         ctx.fillStyle = '#c8d0e0'; ctx.fillRect(x - 2, y - 40, 4, 34); ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 1, y - 40, 1, 34); ctx.fillStyle = '#ffd84a'; ctx.fillRect(x - 9, y - 42, 18, 3); ctx.fillStyle = '#5a3a20'; ctx.fillRect(x - 1, y - 50, 3, 8); ctx.fillStyle = '#e03040'; ctx.fillRect(x - 2, y - 53, 5, 4); ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 1, y - 53, 1, 1); } // 성유물의 붉은 끝장식
       return; }
+    if (this.T.swordProp === 'pier') { // 잔잔해진 바닷목의 부두 말뚝에 꽂힌 쌍룡검 (곧은 칼날·붉은 술)
+      ctx.strokeStyle = 'rgba(224,248,255,0.5)'; for (let i = 0; i < 2; i++) { const u = (t * 0.6 + i / 2) % 1; ctx.globalAlpha = 1 - u; ctx.beginPath(); ctx.ellipse(x, y + 6, 18 + u * 14, 5 + u * 3, 0, 0, TAU); ctx.stroke(); } ctx.globalAlpha = 1;
+      ctx.fillStyle = '#3a2a1e'; ctx.fillRect(x - 24, y - 2, 48, 6); ctx.fillStyle = '#5a4430'; ctx.fillRect(x - 24, y - 2, 48, 2); for (let i = 0; i < 4; i++) { ctx.fillStyle = '#2a1e14'; ctx.fillRect(x - 22 + i * 13, y + 4, 3, 6); } // 부두 널판·말뚝
+      ctx.fillStyle = '#4a3624'; ctx.fillRect(x - 6, y - 14, 12, 14); ctx.fillStyle = '#6a5038'; ctx.fillRect(x - 6, y - 14, 12, 2); ctx.fillStyle = '#c8b890'; ctx.fillRect(x - 6, y - 8, 12, 2); // 굵은 말뚝 + 밧줄
+      if (!this.taken) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 + 0.2 * Math.sin(t * 3); const g = ctx.createRadialGradient(x, y - 32, 0, x, y - 32, 28); g.addColorStop(0, '#bfe8ff'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - 28, y - 60, 56, 56); ctx.restore();
+        ctx.fillStyle = '#d8e0ec'; ctx.fillRect(x - 1, y - 48, 3, 36); ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y - 48, 1, 36); ctx.fillStyle = '#a8b0c0'; ctx.fillRect(x - 1, y - 50, 3, 2); // 곧은 칼날 (말뚝에 박힘)
+        ctx.fillStyle = '#c8a040'; ctx.fillRect(x - 5, y - 52, 11, 2); ctx.fillStyle = '#2a1a14'; ctx.fillRect(x - 1, y - 60, 3, 8); ctx.fillStyle = '#c8a040'; ctx.fillRect(x - 2, y - 62, 5, 2); // 코등이·자루·자루끝
+        const sw = Math.sin(t * 2.2) * 2; ctx.fillStyle = '#c83030'; ctx.fillRect(x + 2, y - 61, 2, 2); ctx.fillRect(Math.round(x + 3 + sw * 0.5), y - 59, 2, 4); ctx.fillRect(Math.round(x + 3 + sw), y - 55, 2, 3); // 붉은 술
+        if (Math.random() < 0.08) game.effects.part(x + randInt(-8, 8), y - 30 - randInt(0, 20), 0, -12, { color: '#e0f8ff', life: 0.6, size: 1, size2: 0, add: true }); }
+      return; }
     // 금화 산 + 꽂힌 검 (파프니르)
     ctx.fillStyle = '#6a4a14'; ctx.beginPath(); ctx.ellipse(x, y + 4, 30, 10, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#c8901a'; ctx.beginPath(); ctx.ellipse(x, y, 26, 12, 0, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.ellipse(x, y - 2, 18, 9, 0, Math.PI, 0); ctx.fill();
     for (let i = 0; i < 14; i++) { ctx.fillStyle = i % 3 ? '#ffd84a' : '#fff4c0'; ctx.fillRect(x - 22 + (i * 7) % 44, y - 4 - ((i * 5) % 9), 2, 2); }
@@ -293,9 +303,10 @@ TRIALS.roncevaux = {
     hudText(ctx, full ? '올리펀트 가득 — 뿔피리 앞에서 E!' : `올리펀트 ${c}/${OLIFANT_NEED}`, VIEW_W / 2, y + 7, full ? '#ffd84a' : '#e8dcc0', 'center', 7);
     if (ls > 0) hudText(ctx, `최후의 저항 +${ls}%`, VIEW_W / 2, y + 17, ls > 50 ? '#ff6a4a' : '#ffb080', 'center', 7); }
 };
+const RON_TROOP_HP = 1.25, RON_TROOP_DMG = 1.15; // [사용자 요청] 고개의 군사 살짝 버프 (체력 +25%·공격력 +15%)
 function ronSpawnTroops(game, n, max) { const br = game.map.rooms.find((r) => r.type === 'boss'); if (!br) return 0; let alive = game.enemies.filter((e) => e.alive && !e.def.boss).length, k = 0;
   for (let i = 0; i < n && alive < max; i++, alive++, k++) { const left = i % 2 === 0, tx = left ? br.x0 + 2 : br.x0 + br.w - 3, ty = br.y0 + 3 + Math.floor(Math.random() * (br.h - 6)), c = game.map.tileCenter(tx, ty);
-    const e = game.spawnEnemy(Math.random() < 0.65 ? 'enemy_ironknight_001' : 'enemy_camxbow_001', c.x, c.y, br); if (e) e.ronTroop = true; game.effects.burst(c.x, c.y, '#8a6a5a', 8); }
+    const e = game.spawnEnemy(Math.random() < 0.65 ? 'enemy_ironknight_001' : 'enemy_camxbow_001', c.x, c.y, br); if (e) { e.ronTroop = true; e.maxHp = Math.round(e.maxHp * RON_TROOP_HP); e.hp = e.maxHp; e.damage = Math.round(e.damage * RON_TROOP_DMG); } game.effects.burst(c.x, c.y, '#8a6a5a', 8); }
   return k; }
 
 // ── 흑철의 대장군 패턴
@@ -451,3 +462,209 @@ Object.assign(BOSS_PATTERNS, {
         for (let x = p.x - P.span * 1.4; x <= p.x + P.span * 1.4; x += P.step) { if (Math.abs(x - g0) < P.gap / 2 || x < R.x0 || x > R.x1 || overlapsSolid(x, y, 2, world.map)) continue; world.enemyShoot(x, y, s > 0 ? Math.PI / 2 : -Math.PI / 2, P.speed, dmg, '#ffb08a', 3); } } }
     return d.k >= P.waves && d.t >= 1.2 / spd; } }
 });
+
+// ════════════════════════════════════════════
+// [사용자 요청] ③ 명량 해협 (쌍룡검) — 보스전 패러다임: 조류와 철쇄
+//  · 해협의 조류가 한쪽으로 세차게 흐르다가 잠깐 멎고 방향이 뒤집힘 — 나·적·적의 기함이 모두 떠밀림
+//  · 기함은 '선단의 방진' 때문에 평소엔 피해 35%만 들어감
+//  · 해협 가운데를 가로지르는 철쇄: 위·아래 권양기에서 E로 끌어올림 (6초) — 올라간 철쇄를 기함이 지나가면 걸려서
+//    큰 피해 + 4.5초 동안 꼼짝 못 함 (그동안 방진 없이 온전한 피해) → 조류 방향을 보고 기함을 철쇄 쪽으로 끌어들여야 함
+//  수치는 [제안] · 대사는 [임시]
+// ════════════════════════════════════════════
+const FLEET_ARMOR = 0.35, SNAG_DMG = 0.06, SNAG_STUN = 4.5, CHAIN_UP = 6, CHAIN_CD = 9, TIDE_PUSH = 62, TIDE_BOSS = 46, TIDE_SLACK = 2.5;
+const MYEONGNYANG_INTRO_LINES = [ // [임시]
+  '울음을 우는 좁은 바닷목. 안개 너머로 끝도 없는 망령 선단의 돛이 해협을 메운다.',
+  '그 한가운데, 검은 물살을 두른 거대한 기함이 뱃머리를 돌린다.',
+  '물살은 곧 뒤집힌다 — 바다 밑에 가라앉은 철쇄가 그때를 기다리고 있다.'
+];
+const MYEONGNYANG_WIN_LINES = [ // [임시]
+  '철쇄에 걸린 기함이 물살에 휘말려 부서지고, 망령 선단의 돛이 하나둘 안개 속으로 사라진다.',
+  '잔잔해진 바닷목, 부두 말뚝에 꽂혀 있던 검이 물빛을 받아 빛난다 — 쌍룡검.'
+];
+function myRoom(game) { return game.map.rooms.find((r) => r.type === 'boss'); }
+class TideWinch { // 철쇄 권양기: 굵은 쇠사슬을 감은 나무 물레
+  constructor(x, y, top) { this.x = x; this.y = y; this.top = top; this.radius = 22; }
+  label(game) { const now = game.time; if (game.chainUntil > now) return `철쇄가 올라가 있다 (${Math.ceil(game.chainUntil - now)}초)`; if (game.chainCd > now) return `권양기를 다시 감는 중… (${Math.ceil(game.chainCd - now)}초)`; return '[E] 철쇄를 끌어올린다'; }
+  get labelColor() { return '#bfe8ff'; }
+  interact(game) { const now = game.time; if (game.chainUntil > now || game.chainCd > now) { game.effects.text(this.x, this.y - 30, '아직 감기지 않았다…', '#a8c0d0'); return; }
+    game.chainUntil = now + CHAIN_UP; game.chainCd = now + CHAIN_UP + CHAIN_CD; game.addShake(0.25, 4); SFX.play('heavy', 0.06); SFX.play('gate', 0.25);
+    game.effects.text(game.chainX, this.y + (this.top ? 30 : -30), '철쇄를 올려라!', '#bfe8ff', true);
+    for (let i = 0; i < 24; i++) { const R = myRoom(game); if (!R) break; const yy = (R.y0 + 1) * TILE + Math.random() * (R.h - 2) * TILE; game.effects.part(game.chainX + randInt(-4, 4), yy, randInt(-30, 30), -40, { color: '#bfe8ff', life: 0.6, size: 2, size2: 0, drag: 2, grav: 120 }); } }
+  render(ctx, game) { const x = Math.round(this.x), y = Math.round(this.y), t = game ? game.time : 0, up = game && game.chainUntil > t, spin = up ? t * 6 : 0;
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(x, y + 8, 15, 5, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#4a3a2a'; ctx.fillRect(x - 13, y - 2, 26, 9); ctx.fillStyle = '#6a5038'; ctx.fillRect(x - 13, y - 2, 26, 2); // 받침 나무
+    ctx.fillStyle = '#5a4430'; ctx.fillRect(x - 11, y - 14, 3, 14); ctx.fillRect(x + 8, y - 14, 3, 14); // 기둥
+    ctx.fillStyle = '#3a3a44'; ctx.fillRect(x - 8, y - 12, 16, 8); ctx.fillStyle = '#6a6a78'; for (let i = 0; i < 4; i++) ctx.fillRect(x - 7 + i * 4, y - 11 + ((i + Math.floor(spin)) % 2), 3, 2); // 감긴 쇠사슬
+    ctx.save(); ctx.translate(x, y - 8); ctx.rotate(spin); ctx.fillStyle = '#8a6a48'; for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.fillRect(-1, -14, 2, 8); } ctx.restore(); // 손잡이 살
+    const ready = game && !(game.chainCd > t); if (ready) { ctx.globalAlpha = 0.5 + 0.4 * Math.sin(t * 5); ctx.fillStyle = '#bfe8ff'; ctx.fillRect(x - 1, y - 24, 2, 4); ctx.globalAlpha = 1; } }
+}
+class TideFlow { // 해협의 물살(바닥 위 흐르는 물결) + 철쇄 그림 — 보스방에만
+  constructor(game) { this.map = game.map; this.alive = true; }
+  update() { if (typeof game === 'undefined' || game.map !== this.map || !game.tide) this.alive = false; }
+  render(ctx) { const G = game, T = G.tide, R = myRoom(G); if (!T || !R) return; const x0 = (R.x0 + 1) * TILE, x1 = (R.x0 + R.w - 1) * TILE, y0 = (R.y0 + 1) * TILE, y1 = (R.y0 + R.h - 1) * TILE, W = x1 - x0, t = G.time;
+    ctx.save(); ctx.fillStyle = 'rgba(30,110,150,0.10)'; ctx.fillRect(x0, y0, W, y1 - y0);
+    T.off = (T.off || 0) + T.dir * (20 + 90 * T.k) / 60;
+    for (let i = 0; i < 70; i++) { const h1 = (i * 9301 + 49297) % 233280 / 233280, h2 = (i * 7919 + 1237) % 1000 / 1000, yy = y0 + 6 + h1 * (y1 - y0 - 12), len = 8 + h2 * 14 + 16 * T.k;
+      let xx = x0 + (((h2 * W + T.off * (0.7 + h1 * 0.6)) % W) + W) % W; ctx.globalAlpha = 0.12 + 0.3 * T.k * (0.5 + h1 * 0.5); ctx.fillStyle = i % 3 ? '#8ad8f0' : '#e0f8ff';
+      ctx.fillRect(Math.round(xx), Math.round(yy + Math.sin(t * 2 + i) * 1.5), Math.round(Math.min(len, x1 - xx)), 1); }
+    if (T.st === 'slack') { ctx.globalAlpha = 0.5 + 0.3 * Math.sin(t * 8); ctx.fillStyle = '#ffd84a'; const nd = -T.dir; for (let k = 0; k < 6; k++) { const ax = x0 + W * (k + 0.5) / 6, ay = (y0 + y1) / 2 + (k % 2 ? 40 : -40); ctx.beginPath(); ctx.moveTo(ax + nd * 8, ay); ctx.lineTo(ax - nd * 4, ay - 6); ctx.lineTo(ax - nd * 4, ay + 6); ctx.fill(); } } // 다음 조류 방향
+    const cx = G.chainX, up = G.chainUntil > t; // 철쇄
+    if (up) { ctx.globalAlpha = 1; for (let yy = y0; yy < y1; yy += 6) { const sag = Math.sin((yy - y0) / (y1 - y0) * Math.PI) * 3 * T.dir * T.k; ctx.fillStyle = '#2a2a34'; ctx.fillRect(Math.round(cx + sag) - 3, yy, 6, 5); ctx.fillStyle = (yy / 6) % 2 ? '#8a8a9a' : '#5a5a6a'; ctx.fillRect(Math.round(cx + sag) - 2, yy + 1, 4, 3); }
+      ctx.globalAlpha = 0.6; ctx.fillStyle = '#e0f8ff'; for (let k = 0; k < 8; k++) { const yy = y0 + ((t * 40 + k * 53) % (y1 - y0)); ctx.fillRect(Math.round(cx) - 5, Math.round(yy), 10, 1); } }
+    else { ctx.globalAlpha = 0.28; ctx.fillStyle = '#1a2a34'; for (let yy = y0; yy < y1; yy += 8) ctx.fillRect(Math.round(cx) - 2, yy, 4, 4); } // 가라앉은 철쇄
+    ctx.restore(); }
+}
+class FireBoat { // 화공선: 불붙은 작은 배가 물살을 타고 떠내려와 가까이 오면 터짐
+  constructor(x, y, o) { Object.assign(this, o); this.x = x; this.y = y; this.t = 0; this.alive = true; this.half = 6; }
+  update(dt) { const G = game, T = G.tide || { dir: 1, k: 0 }, p = G.player; this.t += dt; if (!p) { this.alive = false; return; }
+    const vx = (T.st === 'slack' || T.k < 0.2 ? Math.sign(p.x - this.x) * this.speed * 0.6 : T.dir * (this.speed * 0.5 + TIDE_PUSH * T.k)), vy = clamp(p.y - this.y, -1, 1) * 22;
+    const hit = moveAndCollide(this, vx * dt, vy * dt, G.map);
+    if (Math.random() < 0.5) G.effects.part(this.x + randInt(-4, 4), this.y - 8, randInt(-10, 10), -40, { color: Math.random() < 0.5 ? '#ff8a3a' : '#ffd84a', life: 0.4, size: 2, size2: 0, add: true });
+    if (hit.x || this.t > this.life || Math.hypot(p.x - this.x, p.y - this.y) < 22) { this.alive = false; G.hazards.push(new Hazard(this.x, this.y, { r: this.r, delay: 0.35, damage: this.damage, bullets: 6, color: '#ff8a3a' })); G.effects.burst(this.x, this.y, '#ff8a3a', 10); } }
+  render(ctx) { const x = Math.round(this.x), y = Math.round(this.y), t = performance.now() / 1000;
+    ctx.fillStyle = 'rgba(200,240,255,0.35)'; ctx.fillRect(x - 10, y + 4, 20, 1); ctx.fillStyle = '#3a2a1a'; ctx.beginPath(); ctx.moveTo(x - 10, y); ctx.lineTo(x + 10, y); ctx.lineTo(x + 7, y + 4); ctx.lineTo(x - 7, y + 4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#5a3a20'; ctx.fillRect(x - 1, y - 9, 2, 9);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { const fx = x - 6 + i * 4, fh = 5 + Math.sin(t * 12 + i * 2) * 2; ctx.fillStyle = i % 2 ? '#ff8a3a' : '#ffd84a'; ctx.fillRect(fx - 1, Math.round(y - fh), 3, Math.round(fh)); } ctx.restore(); }
+}
+TRIALS.myeongnyang = {
+  id: 'myeongnyang', title: '명량 해협', color: '#7ad0ff', intro: '울음을 우는 바닷목에 망령 선단이 몰려온다', sword: 'treasure_twin_dragon', swordProp: 'pier', reward: 0, againReward: 300,
+  confirm: ['물살이 우는 좁은 바닷목 — 끝없는 망령 선단과 그 기함이 해협을 메우고 있습니다', '조류는 때때로 뒤집힙니다 · 권양기로 철쇄를 끌어올려 기함을 걸면 선단의 방진이 무너집니다'],
+  again: '지거나 그만둬도 잃는 것은 없고, 언제든 웨일랜드에게서 다시 길을 들을 수 있습니다',
+  winText: '쌍룡검을 손에 넣었습니다', winSub: '보구 쌍룡검 — 로비의 보구 보관대에서 장착할 수 있습니다', winLines: () => MYEONGNYANG_WIN_LINES, introLines: () => MYEONGNYANG_INTRO_LINES,
+  world: 9,
+  W: { name: '명량 해협', boss: 'boss_flagship', trial: true, rooms: 3, waves: 1, sanctum: false, deep: false, arena: [59, 25], mid: [21, 13],
+    enemies: [['enemy_drowned_001', 3], ['enemy_eel_001', 2], ['enemy_gullghost_001', 1]],
+    palette: { style: 'sunken', accent: '#7ad0ff', floor: ['#1a3c4c', '#1c4050'], corridor: ['#12303c', '#14323e'], wall: '#2a3a40', wallTop: '#3a4e56', wallFace: '#5a7078', faceLine: '#4a6068', deco: 'rgba(122,208,255,0.35)' } },
+  kit: { hp: 130, rarity: ['legendary', 'epic'], lv: 3, buffs: 4 },
+  setup(game) { const br = myRoom(game); if (!br) return; game.chainX = game.map.tileCenter(br.cx, br.cy).x; game.chainUntil = 0; game.chainCd = 0; game.myTip = false;
+    game.tide = { dir: Math.random() < 0.5 ? 1 : -1, st: 'flow', t: 0, k: 0 };
+    for (const top of [true, false]) { const c = game.map.tileCenter(br.cx + 2, top ? br.y0 + 2 : br.y0 + br.h - 3); game.props.push(new TideWinch(c.x, c.y, top)); }
+    game.zones.push(new TideFlow(game)); },
+  onKill(game, e) { if (e.def.flagship) { game.tide.k = 0; game.tide.st = 'calm'; for (const q of game.enemies) if (q !== e && q.alive) { q.alive = false; q.hp = 0; q.setState('DEAD'); q.rewardGiven = true; } } },
+  tick(game, dt) { const B = game.enemies.find((e) => e.alive && e.def.flagship && e.state !== 'SPAWN' && e.state !== 'INTRO'), T = game.tide; if (!B || !T || T.st === 'calm') return;
+    if (!game.myTip) { game.myTip = true; game.showBanner('조류와 철쇄', '물살이 뒤집히는 때를 보고, 권양기로 철쇄를 올려 기함을 걸어라', '#7ad0ff'); }
+    const per = (B.phase || 1) >= 2 ? 11 : 14; T.t += dt;
+    if (T.st === 'flow') { T.k = Math.min(1, T.t / 1.5); if (T.t >= per) { T.st = 'slack'; T.t = 0; game.effects.text(game.player.x, game.player.y - 40, '물살이 멎는다 — 곧 뒤집힌다!', '#ffd84a', true); SFX.play('gate', 0.15); } }
+    else { T.k = Math.max(0, 1 - T.t / 1.0); if (T.t >= TIDE_SLACK) { T.st = 'flow'; T.t = 0; T.dir *= -1; game.addShake(0.2, 3); game.effects.text(game.player.x, game.player.y - 40, T.dir > 0 ? '조류 → 동쪽으로!' : '조류 ← 서쪽으로!', '#7ad0ff', true); } }
+    const now = game.time, push = T.dir * T.k * dt, p = game.player, br = myRoom(game);
+    if (p && p.state !== 'DEAD' && game.activeRoom === br) moveAndCollide(p, push * TIDE_PUSH, 0, game.map);
+    for (const e of game.enemies) if (e.alive && !e.def.boss && e.state !== 'DEAD') moveAndCollide(e, push * TIDE_PUSH * 0.7, 0, game.map);
+    const snagged = B.tideSnagUntil > now; if (!snagged && B.state !== 'DEAD') moveAndCollide(B, push * TIDE_BOSS, 0, game.map);
+    const side = Math.sign(B.x - game.chainX) || B.prevSide; // 철쇄에 걸림
+    if (!snagged && game.chainUntil > now && B.prevSide && side !== B.prevSide) {
+      B.tideSnagUntil = now + SNAG_STUN; B.stunT = SNAG_STUN; game.chainUntil = 0; game.chainCd = now + CHAIN_CD + 3; B.x = game.chainX - side * 4;
+      game.damageEnemy(B, { damage: B.maxHp * SNAG_DMG, mods: { attackBonus: 0, critChance: 0, critMultiplier: 1 }, knockback: 0, snag: true }, 0, 0);
+      game.effects.text(B.x, B.y - 48, '철쇄에 걸렸다! — 방진 붕괴', '#bfe8ff', true); game.effects.burst(B.x, B.y, '#bfe8ff', 26); game.effects.rays(B.x, B.y, '#e0f8ff', 16, 80, 0.6);
+      game.screenFlash = 0.3; game.flashColor = '190,232,255'; game.addShake(0.5, 8); game.hitStop && game.hitStop(0.12); SFX.play('excal', 0.2); SFX.play('heavy', 0.08); }
+    B.prevSide = side; },
+  hud(ctx, game) { const T = game.tide; if (!T) return; const y = 44, now = game.time, up = game.chainUntil > now, cd = game.chainCd > now;
+    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(VIEW_W / 2 - 80, y, 160, 6); ctx.fillStyle = T.st === 'slack' ? '#ffd84a' : '#7ad0ff'; const w = Math.round(80 * T.k);
+    if (T.dir > 0) ctx.fillRect(VIEW_W / 2, y, w, 6); else ctx.fillRect(VIEW_W / 2 - w, y, w, 6); ctx.fillStyle = '#e0f8ff'; ctx.fillRect(VIEW_W / 2, y - 1, 1, 8);
+    hudText(ctx, T.st === 'slack' ? '물살이 멎음 — 곧 뒤집힘' : (T.dir > 0 ? '조류 ▶▶' : '◀◀ 조류'), VIEW_W / 2, y + 7, T.st === 'slack' ? '#ffd84a' : '#bfe8ff', 'center', 7);
+    hudText(ctx, up ? `철쇄 올라감 ${Math.ceil(game.chainUntil - now)}초` : cd ? `권양기 감는 중 ${Math.ceil(game.chainCd - now)}초` : '철쇄 준비됨 — 권양기에서 E', VIEW_W / 2, y + 17, up ? '#bfe8ff' : cd ? '#8aa0b0' : '#e0f8ff', 'center', 7); }
+};
+SWORD_DUNGEONS.treasure_twin_dragon.trial = 'myeongnyang';
+
+// ── 흑조의 기함 패턴
+Object.assign(BOSS_PATTERNS, {
+  broadside: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 0) + dt; // 현측 일제포격: 세로 줄 예고가 차례로 → 포탄이 줄을 따라 쏟아짐 (줄 사이 좁은 틈은 안전)
+    if (!d.st || !d.lanes) { const R = swordRoomRect(world); d.st = 'warn'; d.t = 0; const dirS = Math.random() < 0.5 ? 1 : -1; d.lanes = []; for (let i = 0; i < P.lanes; i++) { const k = dirS > 0 ? i : P.lanes - 1 - i; d.lanes.push({ x: p.x + (k - (P.lanes - 1) / 2) * P.gap + (Math.random() - 0.5) * 6, delay: i * P.stagger, fired: false }); }
+      e.shipWarn = d.W = { kind: 'lanesV', lanes: d.lanes, y0: R.y0, y1: R.y1, w: P.w, k: 0 }; e.shipFire = 0.6; world.effects.text(e.x, e.y - 52, '현측, 쏴라!', '#7ad0ff'); SFX.play('heavy', 0.04); }
+    if (d.st === 'warn') { d.W.k = Math.min(1, d.t / (P.tele / spd)); let all = true;
+      for (const L of d.lanes) { if (L.fired) continue; if (d.t < (P.tele + L.delay) / spd) { all = false; continue; } L.fired = true;
+        world.eachTarget((q) => { if (Math.abs(q.x - L.x) < P.w + q.half * 0.5) world.damagePlayer(Math.round(e.damage * P.mult)); });
+        for (let yy = d.W.y0; yy < d.W.y1; yy += 22) world.effects.burst(L.x + randInt(-3, 3), yy + randInt(-4, 4), Math.random() < 0.5 ? '#ffd84a' : '#e0f8ff', 3);
+        world.addShake(0.12, 3); SFX.play('heavy', 0.03); }
+      if (all) { e.shipWarn = null; d.st = 'rest'; d.t = 0; } return false; }
+    return d.t >= 0.4 / spd; } },
+  fireShips: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 0) + dt; // 화공선: 물살 위쪽에서 불붙은 배들이 떠내려옴
+    if (!d.st) { d.st = 1; const R = swordRoomRect(world), T = world.tide || { dir: 1, st: 'flow' }, dir = T.st === 'slack' ? (p.x > (R.x0 + R.x1) / 2 ? 1 : -1) : T.dir; world.effects.text(e.x, e.y - 52, '화공선을 띄워라!', '#ff8a3a', true);
+      for (let i = 0; i < P.count; i++) { const x = dir > 0 ? R.x0 + 10 : R.x1 - 10, y = clamp(p.y + (i - (P.count - 1) / 2) * 38 + randInt(-8, 8), R.y0 + 10, R.y1 - 10); world.zones.push(new FireBoat(x, y, { speed: P.speed, life: P.life, r: P.r, damage: e.damage })); } }
+    return d.t >= 0.8 / spd; } },
+  grapeshot: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 0) + dt; d.v = (d.v || 0) - dt; if (d.k === undefined) d.k = 0; // 산탄 포격: 부채꼴로 산탄을 연달아
+    if (d.k < P.volleys && d.v <= 0) { d.v = P.interval / spd; d.k++; const a0 = Math.atan2(p.y - e.y, p.x - e.x); e.shipFire = 0.3; SFX.play('heavy', 0.03);
+      for (let i = 0; i < P.count; i++) world.enemyShoot(e.x + Math.cos(a0) * 30, e.y - 4, a0 + (i / (P.count - 1) - 0.5) * P.arc + (Math.random() - 0.5) * 0.05, P.speed * (0.9 + Math.random() * 0.2), Math.round(e.damage * 0.75), i % 2 ? '#e0f8ff' : '#7ad0ff', 3); }
+    return d.k >= P.volleys && d.v <= 0; } },
+  boarding: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd; d.t = (d.t || 0) + dt; // 도선하라: 기함에서 망령 수병이 뛰어내림
+    if (!d.st) { d.st = 1; world.effects.text(e.x, e.y - 52, '도선하라!', '#7ad0ff', true); const br = myRoom(world); let alive = world.enemies.filter((q) => q.alive && !q.def.boss).length;
+      for (let i = 0; i < P.count && alive < P.max; i++, alive++) { const a = Math.random() * TAU, x = e.x + Math.cos(a) * 46, y = e.y + Math.sin(a) * 30; if (overlapsSolid(x, y, 8, world.map)) continue; const q = world.spawnEnemy(Math.random() < 0.6 ? 'enemy_drowned_001' : 'enemy_anchorwraith_001', x, y, br); world.effects.burst(x, y, '#7ad0ff', 8); } }
+    return d.t >= 0.7 / spd; } },
+  ram: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 0) + dt; d.n = d.n || 0; // 충각 돌격: 뱃머리 충각으로 들이받음 (물살을 타면 더 빠름)
+    if (!d.st) { d.st = 'warn'; d.t = 0; d.ang = Math.atan2(p.y - e.y, p.x - e.x); d.len = Math.min(P.len, (typeof beamLength === 'function' ? beamLength(e, d.ang, world.map) : 400) - 10); e.shipWarn = d.W = { kind: 'path', ang: d.ang, len: d.len, w: P.w, k: 0 }; }
+    if (d.st === 'warn') { d.W.k = Math.min(1, d.t / (P.tele / spd)); if (d.t >= P.tele / spd) { d.st = 'go'; d.t = 0; d.went = 0; e.shipWarn = null; e.hits = null; SFX.play('heavy', 0.05); } return false; }
+    if (d.st === 'go') { const T = world.tide || { dir: 0, k: 0 }, boost = 1 + 0.35 * T.k * Math.cos(d.ang) * T.dir, mv = P.speed * boost * spd * dt, x0 = e.x, y0 = e.y, hit = moveAndCollide(e, Math.cos(d.ang) * mv, Math.sin(d.ang) * mv, world.map); d.went += mv;
+      world.eachTarget((q) => { if (segmentCircleHit(x0, y0, e.x, e.y, q.x, q.y, P.w + q.half) >= 0) world.hitOnce(e, 'hits', q, () => world.damagePlayer(Math.round(e.damage * P.mult))); });
+      if (Math.random() < 0.9) world.effects.part(e.x - Math.cos(d.ang) * 30, e.y + 6, randInt(-30, 30), -30, { color: '#e0f8ff', life: 0.5, size: 2, size2: 0, drag: 2, grav: 80 });
+      if (hit.x || hit.y || d.went >= d.len) { const wall = hit.x || hit.y; world.addShake(wall ? 0.35 : 0.15, wall ? 6 : 3);
+        if (wall) { world.effects.ring(e.x, e.y, 46, '#7ad0ff'); for (let i = 0; i < P.bullets; i++) world.enemyShoot(e.x, e.y, i / P.bullets * TAU, 130, Math.round(e.damage * 0.7), '#7ad0ff', 4); }
+        d.n++; if (d.n >= P.times) return true; d.st = null; d.t = 0; } return false; }
+    return true; } },
+  whirlpool: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 0) + dt; // 회오리 물살: 발밑에 소용돌이 → 가운데로 빨아들이며 나선 물탄
+    if (!d.st) { const R = swordRoomRect(world); d.st = 'warn'; d.t = 0; d.cx = clamp(p.x, R.x0 + 40, R.x1 - 40); d.cy = clamp(p.y, R.y0 + 40, R.y1 - 40); d.a = 0; d.shot = 0; d.hurt = 0; e.shipWarn = d.W = { kind: 'vortex', x: d.cx, y: d.cy, r: P.r, k: 0 }; world.effects.text(d.cx, d.cy - 30, '소용돌이!', '#7ad0ff', true); }
+    if (d.st === 'warn') { d.W.k = Math.min(1, d.t / (P.tele / spd)); if (d.t >= P.tele / spd) { d.st = 'spin'; d.t = 0; d.W.go = true; SFX.play('gate', 0.15); } return false; }
+    if (d.st === 'spin') { d.W.k = 1; d.a += 2.4 * spd * dt; d.shot -= dt; d.hurt -= dt;
+      world.eachTarget((q) => { const dx = d.cx - q.x, dy = d.cy - q.y, dd = Math.hypot(dx, dy) || 1; if (dd < P.r * 1.6 && q === world.player) moveAndCollide(q, dx / dd * P.pull * spd * dt, dy / dd * P.pull * spd * dt, world.map); if (dd < 18 && d.hurt <= 0) { d.hurt = 0.5; world.damagePlayer(Math.round(e.damage * 0.8)); } });
+      while (d.shot <= 0) { d.shot += P.interval / spd; for (let i = 0; i < P.arms; i++) world.enemyShoot(d.cx, d.cy, d.a + i / P.arms * TAU, 95, Math.round(e.damage * 0.65), '#bfe8ff', 3); }
+      if (d.t >= P.duration / spd) { e.shipWarn = null; return true; } return false; }
+    return true; } },
+  fleetBarrage: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd; d.t = (d.t || 0) + dt; // 궁극기 — 망령 선단 일제포격: 해협을 가로로 덮는 포격 띠가 위(아래)부터 차례로
+    if (!d.st) { const R = swordRoomRect(world), down = Math.random() < 0.5, H = (R.y1 - R.y0) / P.rows; d.st = 'go'; d.t = 0; d.rows = []; for (let i = 0; i < P.rows; i++) { const k = down ? i : P.rows - 1 - i; d.rows.push({ y: R.y0 + H * (k + 0.5), h: H * P.fill / 2, delay: i * P.stagger, fired: false }); }
+      e.shipWarn = d.W = { kind: 'rows', rows: d.rows, x0: R.x0, x1: R.x1, tele: P.tele, t: 0 }; world.screenFlash = 0.25; world.flashColor = '122,208,255'; world.showBanner('망령 선단 일제포격', '해협을 덮는 포격 — 터진 줄로 빠져나가라', '#7ad0ff'); SFX.play('boss', 0.1);
+      const T = world.tide || { dir: 1 }; for (let i = 0; i < P.boats; i++) { const x = T.dir > 0 ? R.x0 + 10 : R.x1 - 10, y = R.y0 + 20 + Math.random() * (R.y1 - R.y0 - 40); world.zones.push(new FireBoat(x, y, { speed: 60, life: 8, r: 30, damage: e.damage })); } }
+    d.W.t = d.t * spd; let all = true;
+    for (const L of d.rows) { if (L.fired) continue; if (d.t < (P.tele + L.delay) / spd) { all = false; continue; } L.fired = true; L.boom = d.t;
+      world.eachTarget((q) => { if (Math.abs(q.y - L.y) < L.h + q.half * 0.5) world.damagePlayer(Math.round(e.damage * P.mult)); });
+      for (let xx = d.W.x0; xx < d.W.x1; xx += 26) world.effects.burst(xx + randInt(-4, 4), L.y + randInt(-4, 4), Math.random() < 0.5 ? '#ffd84a' : '#e0f8ff', 3); world.addShake(0.2, 4); SFX.play('heavy', 0.04); }
+    if (all && d.t >= (P.tele + d.rows[d.rows.length - 1].delay + 0.6) / spd) { e.shipWarn = null; return true; } return false; } }
+});
+function drawFlagshipWarn(ctx, e) { const W = e.shipWarn; ctx.save();
+  if (W && W.kind === 'lanesV') for (const L of W.lanes) { if (L.fired) continue; ctx.globalAlpha = 0.14 + 0.32 * W.k; ctx.fillStyle = '#ff5a3a'; ctx.fillRect(L.x - W.w, W.y0, W.w * 2, W.y1 - W.y0); ctx.globalAlpha = 0.9; ctx.fillStyle = '#ffd84a'; ctx.fillRect(Math.round(L.x) - 1, W.y0, 2, Math.round((W.y1 - W.y0) * W.k)); }
+  if (W && W.kind === 'path') { ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(W.ang); ctx.globalAlpha = 0.16 + 0.3 * W.k; ctx.fillStyle = '#ff5a3a'; ctx.fillRect(0, -W.w, W.len, W.w * 2); ctx.globalAlpha = 0.9; ctx.fillStyle = '#7ad0ff'; ctx.fillRect(0, -1, W.len * W.k, 2); ctx.restore(); }
+  if (W && W.kind === 'vortex') { const t = performance.now() / 1000; ctx.globalAlpha = W.go ? 0.35 : 0.12 + 0.3 * W.k; ctx.strokeStyle = '#7ad0ff'; ctx.lineWidth = 1; for (let i = 0; i < 4; i++) { ctx.beginPath(); for (let a = 0; a < TAU * 1.5; a += 0.2) { const r = W.r * a / (TAU * 1.5), aa = a + t * (W.go ? 4 : 1) + i * Math.PI / 2; ctx.lineTo(W.x + Math.cos(aa) * r, W.y + Math.sin(aa) * r * 0.7); } ctx.stroke(); }
+    ctx.globalAlpha = 0.9; ctx.strokeStyle = '#ff5a3a'; ctx.beginPath(); ctx.arc(W.x, W.y, 18, 0, TAU); ctx.stroke(); }
+  if (W && W.kind === 'rows') for (const L of W.rows) { if (L.fired) continue; const k = clamp((W.t - L.delay) / W.tele, 0, 1); ctx.globalAlpha = 0.08 + 0.34 * k; ctx.fillStyle = '#ff5a3a'; ctx.fillRect(W.x0, L.y - L.h, W.x1 - W.x0, L.h * 2); if (k > 0) { ctx.globalAlpha = 0.9; ctx.fillStyle = '#ffd84a'; ctx.fillRect(W.x0, Math.round(L.y) - 1, Math.round((W.x1 - W.x0) * k), 2); } }
+  if (e.tideSnagUntil > (typeof game !== 'undefined' ? game.time : 0) && e.state !== 'DEAD') { const t = performance.now() / 1000; for (let i = 0; i < 3; i++) { const a = t * 4 + i * 2.1; ctx.globalAlpha = 1; ctx.fillStyle = '#bfe8ff'; ctx.fillRect(Math.round(e.x + Math.cos(a) * 20) - 1, Math.round(e.y - 52 + Math.sin(a) * 4) - 1, 3, 3); } hudText(ctx, '방진 붕괴!', e.x, e.y - 64, '#bfe8ff', 'center', 8); }
+  ctx.restore(); ctx.globalAlpha = 1; }
+// ── 흑조의 기함 그림: 망령 선단의 거대한 전선 — 검게 썩은 선체·노·포문·충각, 찢어진 돛 두 장(조류 쪽으로 부풂), 녹빛 망령 등불
+//  포를 쏠 때 포문 섬광, 철쇄에 걸리면 사슬이 감기고 기울어짐, 쓰러지면 가라앉음
+function drawFlagship(ctx, e) {
+  const t = performance.now() / 1000, dead = e.state === 'DEAD', fade = dead ? Math.max(0, 1 - e.stateTime / 2.2) : 1; if (fade <= 0) return;
+  const G = typeof game !== 'undefined' ? game : null, p = (G && G.player) || { x: e.x + 1 }, T = (G && G.tide) || { dir: 1, k: 0 }, snag = e.tideSnagUntil > (G ? G.time : 0);
+  const face = p.x >= e.x ? 1 : -1, wind = T.dir * face * (0.3 + 0.7 * T.k), enr = (e.phase || 1) >= 3, fire = e.shipFire > 0; if (e.shipFire > 0) e.shipFire -= 1 / 60;
+  const SC = 1.1, x = Math.round(e.x), y = Math.round(e.y), bob = Math.sin(t * 1.6) * 1.2, roll = snag ? 0.07 * Math.sin(t * 9) + 0.05 : Math.sin(t * 1.3) * 0.02;
+  ctx.save(); ctx.globalAlpha = fade; ctx.translate(x, y);
+  // 물결·항적 (배 아래)
+  ctx.fillStyle = 'rgba(0,20,30,0.35)'; ctx.beginPath(); ctx.ellipse(0, 12, 66, 11, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(224,248,255,0.55)'; ctx.lineWidth = 1; for (let i = 0; i < 3; i++) { const u = (t * 0.8 + i / 3) % 1; ctx.globalAlpha = fade * (1 - u) * 0.7; ctx.beginPath(); ctx.ellipse(0, 12, 58 + u * 22, 8 + u * 5, 0, 0, TAU); ctx.stroke(); }
+  ctx.globalAlpha = fade;
+  if (dead) { ctx.translate(0, e.stateTime * 12); ctx.rotate(e.stateTime * 0.12 * face); }
+  ctx.scale(SC * face, SC); ctx.translate(0, bob); ctx.rotate(roll);
+  if (!snag && !dead) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = fade * (0.16 + 0.06 * Math.sin(t * 2)); const g = ctx.createRadialGradient(0, -10, 10, 0, -10, 70); g.addColorStop(0, '#3ac8a0'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, -10, 72, 40, 0, 0, TAU); ctx.fill(); ctx.restore(); } // 선단의 방진 (녹빛 기운)
+  // 노 (흔들리며 물을 젓는)
+  ctx.strokeStyle = '#5a4430'; ctx.lineWidth = 1.5; for (let i = 0; i < 7; i++) { const ox = -30 + i * 10, a = Math.sin(t * 3 + i * 0.5) * 0.35; ctx.beginPath(); ctx.moveTo(ox, 4); ctx.lineTo(ox + Math.sin(a) * 10, 18); ctx.stroke(); } ctx.lineWidth = 1;
+  // 돛대·돛 (뒤 돛대 먼저)
+  const sail = (mx, top, bot, wdt, col) => { ctx.fillStyle = '#4a3624'; ctx.fillRect(mx - 1.5, top - 6, 3, bot - top + 14); ctx.fillStyle = '#3a2a1c'; ctx.fillRect(mx - wdt / 2 - 2, top, wdt + 4, 2); ctx.fillRect(mx - wdt / 2 - 1, bot, wdt + 2, 2);
+    const bl = wind * 9; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(mx - wdt / 2, top + 2); ctx.quadraticCurveTo(mx - wdt / 2 + bl, (top + bot) / 2, mx - wdt / 2 + 2, bot); ctx.lineTo(mx + wdt / 2 - 3, bot); ctx.lineTo(mx + wdt / 2 - 1, bot - 4); ctx.quadraticCurveTo(mx + wdt / 2 + bl, (top + bot) / 2, mx + wdt / 2, top + 2); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(20,14,10,0.7)'; for (let k = 1; k < 5; k++) { const yy = top + (bot - top) * k / 5; ctx.beginPath(); ctx.moveTo(mx - wdt / 2 + bl * 0.6, yy); ctx.lineTo(mx + wdt / 2 + bl * 0.6, yy); ctx.stroke(); } // 돛살
+    ctx.fillStyle = 'rgba(8,10,14,0.9)'; ctx.beginPath(); ctx.arc(mx - wdt * 0.15 + bl * 0.5, top + (bot - top) * 0.35, 3, 0, TAU); ctx.fill(); ctx.fillRect(Math.round(mx + wdt * 0.2 + bl * 0.4), Math.round(top + (bot - top) * 0.62), 4, 3); // 찢어진 구멍
+    ctx.fillStyle = col; for (let k = 0; k < 4; k++) ctx.fillRect(Math.round(mx - wdt / 2 + 3 + k * wdt / 4), bot + 2, 2, 2 + ((k + Math.floor(t * 4)) % 2)); }; // 너덜너덜한 끝
+  sail(-22, -58, -16, 30, '#4a4452'); sail(8, -76, -14, 40, '#5a5262');
+  ctx.save(); ctx.translate(8, -82); const fl = Math.sin(t * 6); ctx.fillStyle = '#121016'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-wind * 0 - 14 * face * 0 - 14, 2 + fl); ctx.lineTo(-11, 5 + fl); ctx.lineTo(-15, 8 + fl * 1.4); ctx.lineTo(0, 8); ctx.closePath(); ctx.fill(); ctx.restore(); // 깃발
+  // 선체
+  ctx.fillStyle = '#20160f'; ctx.beginPath(); ctx.moveTo(-52, -24); ctx.lineTo(-36, -24); ctx.lineTo(-34, -9); ctx.lineTo(42, -9); ctx.lineTo(56, -18); ctx.lineTo(50, 2); ctx.lineTo(36, 12); ctx.lineTo(-34, 12); ctx.lineTo(-50, 4); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#2e2016'; ctx.beginPath(); ctx.moveTo(-50, -20); ctx.lineTo(-37, -20); ctx.lineTo(-35, -6); ctx.lineTo(43, -6); ctx.lineTo(53, -13); ctx.lineTo(48, 1); ctx.lineTo(35, 9); ctx.lineTo(-33, 9); ctx.lineTo(-47, 2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#5a4030'; ctx.fillRect(-35, -9, 77, 2); ctx.fillStyle = '#3e2c1e'; for (const yy of [-1, 4]) ctx.fillRect(-44, yy, 90, 1); // 뱃전·널판
+  ctx.fillStyle = '#16241e'; ctx.fillRect(-36, 9, 72, 3); ctx.fillStyle = '#2a4a3a'; for (let i = 0; i < 9; i++) ctx.fillRect(-34 + i * 8, 11, 2, 2 + (i % 3)); // 물이끼
+  for (let i = 0; i < 6; i++) { const px = -26 + i * 12; ctx.fillStyle = '#0c0806'; ctx.fillRect(px - 2, -5, 5, 4); ctx.fillStyle = '#4a4a56'; ctx.fillRect(px - 1, -4, 3, 2); // 포문
+    if (fire) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = i % 2 ? '#ffd84a' : '#fff4c0'; ctx.fillRect(px - 3, -7 + Math.random() * 2, 7, 6); ctx.restore(); } }
+  ctx.fillStyle = '#6a6a78'; ctx.beginPath(); ctx.moveTo(55, -19); ctx.lineTo(68, -14); ctx.lineTo(54, -9); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#9a9aa8'; ctx.fillRect(56, -16, 8, 1); // 충각
+  ctx.fillStyle = '#3a2a1e'; ctx.fillRect(-52, -34, 18, 12); ctx.fillStyle = '#2a1e14'; ctx.fillRect(-54, -36, 22, 3); // 고물 누각
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; const lg = 0.7 + 0.3 * Math.sin(t * 5); ctx.fillStyle = '#7affc8'; ctx.globalAlpha = fade * lg; ctx.fillRect(-49, -30, 3, 3); ctx.fillRect(-43, -30, 3, 3); ctx.fillRect(-49, -25, 3, 2); // 누각 창의 망령 불빛
+  for (const [lx, ly] of [[-44, -42], [48, -26]]) { ctx.fillStyle = '#3affa8'; ctx.globalAlpha = fade * 0.3 * lg; ctx.beginPath(); ctx.arc(lx, ly, 7, 0, TAU); ctx.fill(); ctx.globalAlpha = fade; ctx.fillStyle = '#c8fff0'; ctx.fillRect(lx - 1, ly - 2, 3, 4); } ctx.restore(); // 등불
+  ctx.strokeStyle = '#3a2a1e'; ctx.beginPath(); ctx.moveTo(-44, -36); ctx.lineTo(-44, -42); ctx.moveTo(48, -18); ctx.lineTo(48, -26); ctx.stroke();
+  ctx.strokeStyle = 'rgba(90,70,50,0.8)'; ctx.beginPath(); ctx.moveTo(8, -80); ctx.lineTo(54, -16); ctx.moveTo(8, -80); ctx.lineTo(-36, -22); ctx.moveTo(-22, -62); ctx.lineTo(-48, -34); ctx.stroke(); // 밧줄
+  if (enr && !dead) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 5; i++) { const fx = -28 + i * 14, fh = 6 + Math.sin(t * 11 + i * 1.7) * 3; ctx.fillStyle = i % 2 ? '#3affa8' : '#a8ffe0'; ctx.globalAlpha = fade * 0.8; ctx.fillRect(fx - 1, -9 - fh, 3, fh); } ctx.restore(); } // 마지막 페이즈: 갑판에 망령불
+  if (snag) { ctx.fillStyle = '#5a5a6a'; for (let i = 0; i < 12; i++) { const u = i / 11; ctx.fillRect(Math.round(-30 + u * 64) - 2, Math.round(-12 + u * 22) - 1, 4, 3); ctx.fillRect(Math.round(30 - u * 60) - 2, Math.round(-14 + u * 24) - 1, 4, 3); } ctx.fillStyle = '#9a9aaa'; ctx.fillRect(-2, -2, 4, 3); } // 감긴 철쇄
+  ctx.restore(); ctx.globalAlpha = 1;
+  if (dead && Math.random() < 0.5 && G) G.effects.part(e.x + randInt(-50, 50), e.y + 8, randInt(-10, 10), -30, { color: '#e0f8ff', life: 0.6, size: 2, size2: 0, drag: 2 }); // 가라앉는 거품
+}

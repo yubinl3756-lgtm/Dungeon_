@@ -977,6 +977,20 @@ const DATA_ENEMIES = [
       { type: 'warlordCharge', name: '대장군 돌진', times: 3, tele: 0.55, speed: 470, len: 320, w: 16, mult: 1.6, bullets: 12 },
       { type: 'crossfire', name: '십자 화망', waves: 5, interval: 0.85, reach: 240, span: 150, step: 13, gap: 34, speed: 165 }],
     finalPatterns: [{ type: 'warHorn', name: '대군의 뿔나팔', troops: 6, max: 10, volleys: 3 }] },
+  { id: 'boss_flagship', name: '흑조의 기함', title: '울돌목을 메운 망령 선단', sprite: 'anchorwraith', flagship: true, color: '#1a3a4a', phaseColors: ['#1a3a4a', '#1a5a5a', '#2a8a6a'],
+    boss: true, aiType: 'boss', health: 4600, damage: 39, moveSpeed: 44, hitboxHalf: 22, knockbackResist: 1, attackCooldown: 0.6, bulletSpeed: 160, /* [사용자 요청] 쌍룡검 던전 — 파프니르·대장군과 같은 월드(9), 선단의 방진(35%)·철쇄 창을 감안 */
+    rewardGold: 0, ultFrom: 2, ultCd: 20, patterns: [
+      { type: 'broadside', name: '현측 일제포격', lanes: 6, gap: 46, w: 12, tele: 0.95, stagger: 0.12, mult: 1.3 },
+      { type: 'fireShips', name: '화공선', count: 4, speed: 70, life: 7, r: 34 },
+      { type: 'grapeshot', name: '산탄 포격', volleys: 3, count: 9, arc: 0.8, speed: 190, interval: 0.45 },
+      { type: 'boarding', name: '도선하라', count: 3, max: 7 },
+      { type: 'ram', name: '충각 돌격', times: 1, tele: 0.8, speed: 360, len: 320, w: 20, mult: 1.5, bullets: 12 }],
+    phase2Patterns: [
+      { type: 'broadside', name: '현측 일제포격', lanes: 9, gap: 36, w: 12, tele: 0.8, stagger: 0.09, mult: 1.4 },
+      { type: 'whirlpool', name: '회오리 물살', tele: 1.0, duration: 3.6, pull: 75, r: 110, arms: 3, interval: 0.14 },
+      { type: 'ram', name: '충각 돌격', times: 2, tele: 0.65, speed: 400, len: 340, w: 20, mult: 1.5, bullets: 14 },
+      { type: 'fireShips', name: '화공선', count: 6, speed: 80, life: 7, r: 36 }],
+    finalPatterns: [{ type: 'fleetBarrage', name: '망령 선단 일제포격', rows: 7, fill: 0.62, tele: 0.9, stagger: 0.32, mult: 1.5, boats: 3 }] },
   { id: 'boss_fafnir', name: '파프니르', title: '황금을 품은 독룡', sprite: 'abzuserpent', fafnir: true, color: '#2a4a2a', phaseColors: ['#2a4a2a', '#3a6a2a', '#6a8a1a'],
     boss: true, aiType: 'boss', health: 4800, damage: 39, moveSpeed: 58, hitboxHalf: 16, /* [사용자 요청] 롱고미니아드(6400·37)보다 조금 어렵게 — 같은 월드(9)에서 황금 비늘(피해 30%)·쓰러짐 창을 감안한 실효 체력 약 1.15~1.2배 */ knockbackResist: 1, attackCooldown: 0.55, bulletSpeed: 160,
     rewardGold: 0, ultFrom: 2, ultCd: 18, patterns: [
