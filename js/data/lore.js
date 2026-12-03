@@ -96,7 +96,7 @@ const DATA_TREASURES = [
     keep: 20, heal: 0.15, inv: 1, color: '#ff6a7a',
     desc: '처음 쓰면 그 자리에 실을 묶어 둠 — 20초 안에 다시 쓰면 실을 따라 그 자리로 되돌아가며 체력 15% 회복·1초 무적 (위기 탈출)' },
   { id: 'treasure_durandal', name: '뒤랑달', origin: '롤랑', use: 'durandal', cooldown: 56, sfx: 'excal', icon: 'durandal', questOnly: true, swordQuest: true, /* [사용자 결정] 심층 드롭 없음 — 웨일랜드의 전승 퀘스트로만 */
-    range: 150, lineDmg: 220, impact: 560, impactR: 66, color: '#e8f0ff',
+    range: 130, lineDmg: 220, impact: 560, impactR: 66, color: '#e8f0ff',
     desc: '부러지지 않는 성검으로 조준한 곳을 내려쳐 바위를 가르듯 땅을 쪼갬 — 갈라진 길 위의 적과 내려친 자리 주변에 큰 피해' },
   { id: 'treasure_balmung', name: '발뭉', origin: '지크프리트', use: 'balmung', cooldown: 60, sfx: 'excal', icon: 'balmung', questOnly: true, swordQuest: true, /* [사용자 결정] 심층 드롭 없음 — 웨일랜드의 전승 퀘스트로만 */
     damage: 380, width: 34, speed: 340, reach: 280, dragon: 2.5, color: '#ffc860',
