@@ -972,7 +972,10 @@ const DATA_ENEMIES = [
     phase2Patterns: [
       { type: 'cavalryCharge', name: '기병 돌격', lanes: 5, gap: 30, tele: 0.85, speed: 480, w: 12, mult: 1.4 },
       { type: 'arrowRain', name: '화살비', waves: 4, count: 10, radius: 22, delay: 0.7, spread: 140 },
-      { type: 'halberdSweep', name: '도끼창 휩쓸기', reach: 86, arc: 2.6, tele: 0.6, waves: 10, mult: 1.5 }],
+      { type: 'halberdSweep', name: '도끼창 휩쓸기', reach: 86, arc: 2.6, tele: 0.6, waves: 10, mult: 1.5 },
+      { type: 'pincerWall', name: '방진 협공', dist: 210, speed: 150, gap: 20, lag: 0.8, tele: 1.0, mult: 1.4 }, /* [사용자 요청] 고난도: 양쪽 방진의 빈틈을 차례로 빠져나가기 */
+      { type: 'warlordCharge', name: '대장군 돌진', times: 3, tele: 0.55, speed: 470, len: 320, w: 16, mult: 1.6, bullets: 12 },
+      { type: 'crossfire', name: '십자 화망', waves: 5, interval: 0.85, reach: 240, span: 150, step: 13, gap: 34, speed: 165 }],
     finalPatterns: [{ type: 'warHorn', name: '대군의 뿔나팔', troops: 6, max: 10, volleys: 3 }] },
   { id: 'boss_fafnir', name: '파프니르', title: '황금을 품은 독룡', sprite: 'abzuserpent', fafnir: true, color: '#2a4a2a', phaseColors: ['#2a4a2a', '#3a6a2a', '#6a8a1a'],
     boss: true, aiType: 'boss', health: 4800, damage: 39, moveSpeed: 58, hitboxHalf: 16, /* [사용자 요청] 롱고미니아드(6400·37)보다 조금 어렵게 — 같은 월드(9)에서 황금 비늘(피해 30%)·쓰러짐 창을 감안한 실효 체력 약 1.15~1.2배 */ knockbackResist: 1, attackCooldown: 0.55, bulletSpeed: 160,
@@ -987,8 +990,11 @@ const DATA_ENEMIES = [
       { type: 'hoardBurrow', name: '황금 속으로', times: 3, tele: 0.85, radius: 40, bullets: 12, color: '#ffd84a' },
       { type: 'venomBreath', name: '독의 숨결', tele: 0.6, duration: 1.8, arc: 1.3, len: 230, interval: 0.04, speed: 210, splashes: 7, color: '#9ae84a' },
       { type: 'goldRain', name: '무너지는 보물더미', waves: 4, count: 9, radius: 24, delay: 0.75, spread: 150, color: '#ffd84a' },
-      { type: 'tailSweep', name: '꼬리 휩쓸기', r0: 30, r1: 116, tele: 0.65, bullets: 20, color: '#c8e070' }],
-    finalPatterns: [{ type: 'dragonBlood', name: '용의 피', duration: 5, rings: 6, interval: 0.75, count: 24, speed: 120, pools: 8, color: '#7ad84a' }] },
+      { type: 'tailSweep', name: '꼬리 휩쓸기', r0: 30, r1: 116, tele: 0.65, bullets: 20, color: '#c8e070' },
+      { type: 'venomSpiral', name: '독룡의 소용돌이', tele: 0.7, duration: 4.2, arms: 4, spin: 1.7, interval: 0.12, speed: 105 }, /* [사용자 요청] 고난도: 엇갈려 도는 나선 탄막 */
+      { type: 'rampage', name: '광란의 돌진', times: 3, tele: 0.6, speed: 390, w: 20, over: 70, mult: 1.5, bullets: 10 }], /* [사용자 요청] 고난도: 짧은 예고로 3연속 기어가기 (구덩이로 끊을 수 있음) */
+    finalPatterns: [{ type: 'miasma', name: '독무', waves: 3, safe: 3, radius: 26, tele: 1.5, mult: 1.6 }, /* [사용자 요청] 고난도 궁극기: 빈자리 찾기 */
+      { type: 'dragonBlood', name: '용의 피', duration: 5, rings: 6, interval: 0.75, count: 24, speed: 120, pools: 8, color: '#7ad84a' }] },
   { id: 'boss_gawain', name: '가웨인', title: '태양의 원탁의 기사', sprite: 'boss_gawain', color: '#3a5aa8', phaseColors: ['#3a5aa8', '#c88a30', '#e0602a'],
     boss: true, aiType: 'boss', health: 6900, damage: 41, moveSpeed: 76, hitboxHalf: 14, knockbackResist: 1, attackCooldown: 0.46, bulletSpeed: 170,
     rewardGold: 0, ultFrom: 2, ultCd: 20, noon: 0.15, patterns: [

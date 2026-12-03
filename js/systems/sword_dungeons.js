@@ -75,7 +75,7 @@ Object.assign(BOSS_PATTERNS, {
       if (d.t >= P.duration / spd) { d.st = 'rest'; d.t = 0; e.fafBreath = false; for (let i = 0; i < P.splashes; i++) { const a = d.ang + (Math.random() - 0.5) * P.arc, r = 50 + Math.random() * (P.len - 50); world.hazards.push(new Hazard(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, { r: 24, delay: (0.5 + i * 0.08) / spd, damage: e.damage, bullets: 5, color: P.color })); } } return false; }
     return d.t >= 0.5 / spd; } },
   // 무너지는 보물더미: 천장에서 금화·금덩이가 떨어짐 — 내 자리 + 주변에 차례로 (여러 번, 매번 다시 겨눔)
-  goldRain: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 99) + dt; if (d.k === undefined) d.k = 0;
+  goldRain: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t === undefined ? 99 : d.t) + dt; if (d.k === undefined) d.k = 0;
     if (d.k < P.waves && d.t >= 1.0 / spd) { d.t = 0; d.k++; world.addShake(0.15, 2); SFX.play('crate', 0.05);
       for (let i = 0; i < P.count; i++) { const tx = i === 0 ? p.x : p.x + (Math.random() - 0.5) * P.spread * 2, ty = i === 0 ? p.y : p.y + (Math.random() - 0.5) * P.spread * 1.4; world.hazards.push(new Hazard(tx, ty, { r: P.radius, delay: (P.delay + i * 0.06) / spd, damage: e.damage, bullets: 0, color: P.color })); world.fafCoins = (world.fafCoins || []); world.fafCoins.push({ x: tx, y: ty, t: 0, T: (P.delay + i * 0.06) / spd }); } }
     return d.k >= P.waves && d.t >= (P.delay + 0.6) / spd; } },
@@ -202,6 +202,8 @@ function drawFafnirWarn(ctx, e) { const W = e.fafWarn; ctx.save();
     ctx.globalAlpha = 0.9; ctx.strokeStyle = '#ffd84a'; ctx.beginPath(); ctx.arc(e.x, e.y, W.r0 + (W.r1 - W.r0) * W.k, 0, TAU); ctx.stroke(); ctx.strokeStyle = '#9fe89f'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(e.x, e.y, W.r0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); } // 초록 점선 안쪽은 안전
   if (W && W.kind === 'path') { ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(W.ang); ctx.globalAlpha = 0.16 + 0.3 * W.k; ctx.fillStyle = '#ff5a3a'; ctx.fillRect(0, -W.w, W.len, W.w * 2); // 기어갈 길 (구덩이 칸은 금빛으로 깜박임)
     ctx.globalAlpha = 0.9; ctx.fillStyle = '#ffd84a'; ctx.fillRect(0, -1, W.len * W.k, 2); for (let x = 20; x < W.len * W.k; x += 18) { ctx.beginPath(); ctx.moveTo(x, -5); ctx.lineTo(x + 6, 0); ctx.lineTo(x, 5); ctx.fill(); } ctx.restore(); }
+  if (W && W.kind === 'safe') { const R = W.rect, t = performance.now() / 1000; ctx.globalAlpha = 0.12 + 0.3 * W.k; ctx.fillStyle = '#5ac83a'; ctx.beginPath(); ctx.rect(R.x0, R.y0, R.x1 - R.x0, R.y1 - R.y0); for (const c of W.circles) { ctx.moveTo(c.x + c.r, c.y); ctx.arc(c.x, c.y, c.r, 0, TAU, true); } ctx.fill('evenodd'); /* 독 안개 (빈자리만 뚫림) */
+    ctx.globalAlpha = 0.9; for (const c of W.circles) { ctx.strokeStyle = '#e8ffe0'; ctx.setLineDash([4, 3]); ctx.lineDashOffset = -t * 20; ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.strokeStyle = '#ff5a3a'; ctx.beginPath(); ctx.arc(c.x, c.y, c.r + 40 * (1 - W.k), 0, TAU); ctx.stroke(); } }
   if (e.fafStunUntil > (typeof game !== 'undefined' ? game.time : 0) && e.state !== 'DEAD') { const t = performance.now() / 1000; ctx.globalAlpha = 1; for (let i = 0; i < 3; i++) { const a = t * 4 + i * 2.1; ctx.fillStyle = '#ffd84a'; ctx.fillRect(Math.round(e.x + Math.cos(a) * 14) - 1, Math.round(e.y - 30 + Math.sin(a) * 4) - 1, 3, 3); } hudText(ctx, '약점 노출!', e.x, e.y - 44, '#ffd84a', 'center', 8); } // 쓰러진 동안: 빙빙 도는 별 + 약점 노출
   if (e.fafMound) { const M = e.fafMound; ctx.globalAlpha = 0.2 + 0.35 * M.k; ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.arc(M.x, M.y, M.r, 0, TAU); ctx.fill(); ctx.globalAlpha = 0.9; ctx.strokeStyle = '#ff5a3a'; ctx.beginPath(); ctx.arc(M.x, M.y, M.r * M.k, 0, TAU); ctx.stroke(); }
   if (typeof game !== 'undefined' && game.fafCoins) { game.fafCoins = game.fafCoins.filter((c) => (c.t += 1 / 60) < c.T + 0.05); for (const c of game.fafCoins) { const u = Math.min(1, c.t / c.T), yy = c.y - 150 * (1 - u); ctx.globalAlpha = 1; ctx.fillStyle = '#ffd84a'; ctx.fillRect(Math.round(c.x) - 2, Math.round(yy) - 2, 4, 4); ctx.fillStyle = '#fff4c0'; ctx.fillRect(Math.round(c.x) - 1, Math.round(yy) - 2, 1, 1); } } // 떨어지는 금덩이
@@ -311,7 +313,7 @@ Object.assign(BOSS_PATTERNS, {
         if (Math.random() < 0.6) world.effects.part(L.x, L.y + 6, -d.dir * 40, -20, { color: '#8a7a6a', life: 0.4, size: 2, size2: 0, drag: 2, grav: 100 }); }
       if (done) { e.warWarn = null; return true; } return false; }
     return true; } },
-  arrowRain: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 99) + dt; if (d.k === undefined) d.k = 0; // 화살비: 내 자리와 주변에 화살이 쏟아짐
+  arrowRain: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t === undefined ? 99 : d.t) + dt; if (d.k === undefined) d.k = 0; // 화살비: 내 자리와 주변에 화살이 쏟아짐
     if (d.k < P.waves && d.t >= 0.9 / spd) { d.t = 0; d.k++; SFX.play('bow', 0.03);
       for (let i = 0; i < P.count; i++) { const tx = i === 0 ? p.x : p.x + (Math.random() - 0.5) * P.spread * 2, ty = i === 0 ? p.y : p.y + (Math.random() - 0.5) * P.spread; world.hazards.push(new Hazard(tx, ty, { r: P.radius, delay: (P.delay + i * 0.05) / spd, damage: e.damage, bullets: 0, color: '#ff8a6a' })); (world.ronArrows = world.ronArrows || []).push({ x: tx, y: ty, t: 0, T: (P.delay + i * 0.05) / spd }); } }
     return d.k >= P.waves && d.t >= (P.delay + 0.5) / spd; } },
@@ -371,5 +373,81 @@ function drawWarlordWarn(ctx, e) { const W = e.warWarn; ctx.save();
       ctx.fillStyle = '#2a2420'; ctx.fillRect(-10, -4, 16, 7); ctx.fillRect(4, -9, 5, 6); ctx.fillRect(7, -10, 4, 3); const lg = Math.sin(performance.now() / 40); ctx.fillRect(-9 + lg * 2, 3, 2, 5); ctx.fillRect(3 - lg * 2, 3, 2, 5); // 말
       ctx.fillStyle = '#1a1820'; ctx.fillRect(-4, -12, 5, 8); ctx.fillStyle = '#8a1a22'; ctx.fillRect(-6, -10, 3, 7); ctx.fillStyle = '#c8c8d0'; ctx.fillRect(0, -9, 16, 1); ctx.restore(); } }
   if (W && W.kind === 'cone') { ctx.globalAlpha = 0.18 + 0.3 * W.k; ctx.fillStyle = '#ff5a3a'; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.arc(e.x, e.y, W.len, W.ang - W.arc / 2, W.ang + W.arc / 2); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 0.9; ctx.strokeStyle = '#ffd84a'; ctx.beginPath(); ctx.arc(e.x, e.y, W.len * W.k, W.ang - W.arc / 2, W.ang + W.arc / 2); ctx.stroke(); }
+  if (W && W.kind === 'path') { ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(W.ang); ctx.globalAlpha = 0.16 + 0.3 * W.k; ctx.fillStyle = '#ff5a3a'; ctx.fillRect(0, -W.w, W.len, W.w * 2); ctx.globalAlpha = 0.9; ctx.fillStyle = '#ffd84a'; ctx.fillRect(0, -1, W.len * W.k, 2); ctx.restore(); } // 대장군 돌진 길
+  if (W && W.kind === 'walls') for (const L of W.walls) { // 창병 방진 (빈틈은 비워 둠)
+    const x = Math.round(L.x), g0 = L.gap - W.gap, g1 = L.gap + W.gap;
+    if (!W.go) { ctx.globalAlpha = 0.15 + 0.3 * W.k; ctx.fillStyle = '#ff5a3a'; ctx.fillRect(x - 6, W.y0, 12, g0 - W.y0); ctx.fillRect(x - 6, g1, 12, W.y1 - g1); ctx.globalAlpha = 0.9; ctx.strokeStyle = '#9fe89f'; ctx.setLineDash([3, 3]); ctx.strokeRect(x - 8, g0, 16, g1 - g0); ctx.setLineDash([]);
+      ctx.fillStyle = '#ffd84a'; for (let i = 0; i < 3; i++) { const ax = x - L.s * (10 + i * 10) * W.k; ctx.beginPath(); ctx.moveTo(ax, L.gap - 4); ctx.lineTo(ax - L.s * 6, L.gap); ctx.lineTo(ax, L.gap + 4); ctx.fill(); } }
+    else { ctx.globalAlpha = 1; for (let y = W.y0 + 4; y < W.y1; y += 11) { if (y > g0 - 4 && y < g1 + 4) continue; ctx.fillStyle = '#1a1820'; ctx.fillRect(x - 3, y - 5, 6, 9); ctx.fillStyle = '#5a5662'; ctx.fillRect(x - 2, y - 7, 4, 3); ctx.fillStyle = '#8a1a22'; ctx.fillRect(x - 4 * L.s - 1, y - 4, 2, 7); ctx.fillStyle = '#c8c8d0'; ctx.fillRect(x - L.s * 14, y - 1, 12, 1); ctx.fillRect(L.s > 0 ? x - 16 : x + 14, y - 2, 2, 3); } } }
   if (typeof game !== 'undefined' && game.ronArrows) { game.ronArrows = game.ronArrows.filter((c) => (c.t += 1 / 60) < c.T + 0.05); ctx.globalAlpha = 1; ctx.strokeStyle = '#d8c8a0'; ctx.lineWidth = 1; for (const c of game.ronArrows) { const u = Math.min(1, c.t / c.T), yy = c.y - 160 * (1 - u); ctx.beginPath(); ctx.moveTo(c.x - 2, yy - 8); ctx.lineTo(c.x, yy); ctx.stroke(); ctx.fillStyle = '#ff8a6a'; ctx.fillRect(Math.round(c.x) - 1, Math.round(yy) - 1, 2, 2); } } // 쏟아지는 화살
   ctx.restore(); ctx.globalAlpha = 1; }
+
+// ── [사용자 요청] 피하기 어려운 고난도 패턴 (2페이즈부터)
+class MiasmaSafeMarks { // 독무의 빈자리 테두리를 거대한 파프니르 위에도 그려서 가려지지 않게
+  constructor(e, W) { this.e = e; this.W = W; this.alive = true; }
+  update() { if (this.e.fafWarn !== this.W || !this.e.alive) this.alive = false; }
+  render() {}
+  renderTop(ctx) { const W = this.W, t = performance.now() / 1000; ctx.save(); ctx.globalAlpha = 0.95; ctx.lineWidth = 1; for (const c of W.circles) { ctx.strokeStyle = '#e8ffe0'; ctx.setLineDash([4, 3]); ctx.lineDashOffset = -t * 20; ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#e8ffe0'; ctx.fillRect(Math.round(c.x) - 1, Math.round(c.y) - 1, 2, 2); } ctx.restore(); }
+}
+function swordRoomRect(world) { const br = world.map.rooms.find((r) => r.type === 'boss'); if (!br) { const p = world.player; return { x0: p.x - 240, y0: p.y - 140, x1: p.x + 240, y1: p.y + 140 }; } return { x0: (br.x0 + 1) * TILE, y0: (br.y0 + 1) * TILE, x1: (br.x0 + br.w - 1) * TILE, y1: (br.y0 + br.h - 1) * TILE }; }
+Object.assign(BOSS_PATTERNS, {
+  // 독룡의 소용돌이: 제자리에서 몸을 말고 → 서로 엇갈려 도는 독 탄 나선 (빈틈을 따라 돌며 피해야 함)
+  venomSpiral: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd; d.t = (d.t || 0) + dt;
+    if (!d.st) { d.st = 'coil'; d.t = 0; d.a = Math.random() * TAU; d.shot = 0; d.n = 0; e.fafBreath = true; world.effects.ring(e.x, e.y, 60, '#9ae84a'); SFX.play('heavy', 0.05); }
+    if (d.st === 'coil') { if (Math.random() < 0.7) { const a = Math.random() * TAU; world.effects.part(e.x + Math.cos(a) * 50, e.y + Math.sin(a) * 36, -Math.cos(a) * 90, -Math.sin(a) * 70, { color: '#9ae84a', life: 0.5, size: 2, size2: 0, add: true }); } if (d.t >= P.tele / spd) { d.st = 'spin'; d.t = 0; world.addShake(0.2, 3); } return false; }
+    if (d.st === 'spin') { d.a += P.spin * spd * dt; d.shot -= dt;
+      while (d.shot <= 0) { d.shot += P.interval / spd; d.n++; const dmg = Math.round(e.damage * 0.7);
+        for (let i = 0; i < P.arms; i++) world.enemyShoot(e.x, e.y - 4, d.a + i / P.arms * TAU, P.speed, dmg, '#9ae84a', 4);
+        if (d.n % 2 === 0) for (let i = 0; i < P.arms; i++) world.enemyShoot(e.x, e.y - 4, -d.a * 0.8 + (i + 0.5) / P.arms * TAU, P.speed * 0.8, dmg, '#e8ff9a', 3); }
+      if (d.t >= P.duration / spd) { e.fafBreath = false; d.st = 'rest'; d.t = 0; } return false; }
+    return d.t >= 0.6 / spd; } },
+  // 광란의 돌진: 짧은 예고로 기어가기를 연달아 (매번 다시 겨눔) — 벽에 부딪힐 때마다 금화 탄이 튐 · 구덩이에서 배를 찌르면 멈춤
+  rampage: { update(e, dt, world, ctx, spd) { const d = e.pd; d.n = d.n || 0; if (!d.sub) d.sub = {};
+    const keep = e.pd; e.pd = d.sub; const done = BOSS_PATTERNS.crawl.update(e, dt, world, ctx, spd); const sub = e.pd; e.pd = keep;
+    if (!done) return false; if (sub.stop) return true;
+    for (let i = 0; i < e.pat.bullets; i++) world.enemyShoot(e.x, e.y, i / e.pat.bullets * TAU + d.n * 0.3, 135, Math.round(e.damage * 0.7), i % 2 ? '#ffd84a' : '#9ae84a', 3);
+    world.effects.ring(e.x, e.y, 40, '#ffd84a'); d.n++; if (d.n >= e.pat.times) return true; d.sub = {}; return false; } },
+  // 궁극기 — 독무: 동굴 전체가 독 안개로 덮임 · 숨을 쉴 수 있는 작은 빈자리 몇 곳만 남음 (매번 자리가 바뀜)
+  miasma: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 0) + dt;
+    if (!d.st) { d.st = 'warn'; d.t = 0; d.k = 0; world.screenFlash = 0.2; world.flashColor = '120,220,80'; world.showBanner('독무', '독 안개를 피해 빈자리로!', '#9ae84a'); }
+    if (d.st === 'warn' && !e.fafWarn) { const R = swordRoomRect(world), cs = []; let guard = 0;
+      while (cs.length < P.safe && guard++ < 200) { const near = cs.length === 0; const x = near ? clamp(p.x + (Math.random() - 0.5) * 220, R.x0 + 30, R.x1 - 30) : R.x0 + 30 + Math.random() * (R.x1 - R.x0 - 60), y = near ? clamp(p.y + (Math.random() - 0.5) * 140, R.y0 + 30, R.y1 - 30) : R.y0 + 30 + Math.random() * (R.y1 - R.y0 - 60);
+        if (overlapsSolid(x, y, 10, world.map) || (near && Math.hypot(x - p.x, y - p.y) < 70) || cs.some((c) => Math.hypot(c.x - x, c.y - y) < 90)) continue; cs.push({ x, y, r: P.radius }); }
+      e.fafWarn = { kind: 'safe', circles: cs, rect: R, k: 0 }; world.zones.push(new MiasmaSafeMarks(e, e.fafWarn)); d.t = 0; SFX.play('heavy', 0.04); }
+    if (d.st === 'warn') { e.fafWarn.k = Math.min(1, d.t / (P.tele / spd)); if (d.t >= P.tele / spd) { const W = e.fafWarn; e.fafWarn = null; d.k++; d.st = 'gap'; d.t = 0;
+        world.eachTarget((q) => { if (!W.circles.some((c) => Math.hypot(q.x - c.x, q.y - c.y) < c.r - 2)) world.damagePlayer(Math.round(e.damage * P.mult)); });
+        world.screenFlash = 0.3; world.flashColor = '120,220,80'; world.addShake(0.35, 6); SFX.play('heavy', 0.06);
+        for (let i = 0; i < 40; i++) world.effects.part(W.rect.x0 + Math.random() * (W.rect.x1 - W.rect.x0), W.rect.y0 + Math.random() * (W.rect.y1 - W.rect.y0), randInt(-20, 20), -30, { color: '#7ad84a', life: 0.8, size: 4, size2: 0, add: true }); } return false; }
+    if (d.st === 'gap') { if (d.t >= 0.35 / spd) { if (d.k >= P.waves) return true; d.st = 'warn'; d.t = 0; } return false; }
+    return true; } },
+
+  // 방진 협공: 양옆에서 창병 방진이 좁혀 옴 — 방진마다 빈틈이 하나씩 (두 빈틈을 차례로 빠져나가야 함)
+  pincerWall: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 0) + dt;
+    if (!d.st) { const R = swordRoomRect(world); d.st = 'warn'; d.t = 0; d.walls = (Math.random() < 0.5 ? [-1, 1] : [1, -1]).map((s, i) => ({ s, delay: i * P.lag, x: clamp(p.x + s * P.dist, R.x0, R.x1), gap: clamp(p.y + (Math.random() - 0.5) * 120, R.y0 + P.gap, R.y1 - P.gap), went: 0 }));
+      e.warWarn = { kind: 'walls', walls: d.walls, y0: R.y0, y1: R.y1, gap: P.gap, k: 0 }; world.effects.text(e.x, e.y - 46, '방진, 앞으로!', '#ff8a6a', true); SFX.play('boss', 0.08); }
+    if (d.st === 'warn') { e.warWarn.k = Math.min(1, d.t / (P.tele / spd)); if (d.t >= P.tele / spd) { d.st = 'go'; d.t = 0; e.warWarn.go = true; e.hitsL = null; e.hitsR = null; } return false; }
+    if (d.st === 'go') { const mv = P.speed * spd * dt; let done = true;
+      for (const W of d.walls) { if (d.t < W.delay / spd) { done = false; continue; } const x0 = W.x; W.x -= W.s * mv; W.went += mv; if (W.went < P.dist * 2) done = false; else continue;
+        world.eachTarget((q) => { if (Math.abs(q.y - W.gap) < P.gap - q.half) return; if ((q.x - x0) * (q.x - W.x) <= 0 || Math.abs(q.x - W.x) < 5 + q.half) world.hitOnce(e, W.s < 0 ? 'hitsL' : 'hitsR', q, () => world.damagePlayer(Math.round(e.damage * P.mult))); }); }
+      if (done) { e.warWarn = null; return true; } return false; }
+    return true; } },
+  // 대장군 돌진: 대장군이 직접 짧은 예고 후 연달아 돌진 — 벽에 부딪히면 충격파 탄
+  warlordCharge: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 0) + dt; d.n = d.n || 0;
+    if (!d.st) { d.st = 'warn'; d.t = 0; d.ang = Math.atan2(p.y - e.y, p.x - e.x); d.len = Math.min(P.len, (typeof beamLength === 'function' ? beamLength(e, d.ang, world.map) : 400) - 10); e.warWarn = { kind: 'path', ang: d.ang, len: d.len, w: P.w, k: 0 }; e.warRaise = 0.4; }
+    if (d.st === 'warn') { e.warWarn.k = Math.min(1, d.t / (P.tele / spd)); if (d.t >= P.tele / spd) { d.st = 'go'; d.t = 0; d.went = 0; e.warWarn = null; e.hits = null; SFX.play('heavy', 0.05); } return false; }
+    if (d.st === 'go') { const mv = P.speed * spd * dt, x0 = e.x, y0 = e.y, hit = moveAndCollide(e, Math.cos(d.ang) * mv, Math.sin(d.ang) * mv, world.map); d.went += mv;
+      world.eachTarget((q) => { if (segmentCircleHit(x0, y0, e.x, e.y, q.x, q.y, P.w + q.half) >= 0) world.hitOnce(e, 'hits', q, () => world.damagePlayer(Math.round(e.damage * P.mult))); });
+      if (Math.random() < 0.8) world.effects.part(e.x, e.y + 8, randInt(-30, 30), -20, { color: '#8a7a6a', life: 0.4, size: 2, size2: 0, drag: 2, grav: 100 });
+      if (hit.x || hit.y || d.went >= d.len) { const wall = hit.x || hit.y; world.addShake(wall ? 0.35 : 0.15, wall ? 6 : 3);
+        if (wall) { world.effects.ring(e.x, e.y, 40, '#ff8a6a'); for (let i = 0; i < P.bullets; i++) world.enemyShoot(e.x, e.y, i / P.bullets * TAU, 140, Math.round(e.damage * 0.7), '#ff8a6a', 4); }
+        d.n++; if (d.n >= P.times) return true; d.st = null; d.t = 0; } return false; }
+    return true; } },
+  // 십자 화망: 고개 양쪽 궁수대가 번갈아 일제 사격 — 가로·세로로 화살 줄이 날아오고 빈틈은 한 곳뿐
+  crossfire: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t === undefined ? 99 : d.t) + dt; if (d.k === undefined) { d.k = 0; world.effects.text(e.x, e.y - 46, '궁수대, 쏴라!', '#ff8a6a', true); }
+    if (d.k < P.waves && d.t >= P.interval / spd) { d.t = 0; const R = swordRoomRect(world), vert = d.k % 2 === 1, s = Math.random() < 0.5 ? 1 : -1, dmg = Math.round(e.damage * 0.8); d.k++; SFX.play('bow', 0.04);
+      if (!vert) { const x = s > 0 ? Math.max(R.x0 + 4, p.x - P.reach) : Math.min(R.x1 - 4, p.x + P.reach), g0 = p.y + (Math.random() - 0.5) * 100;
+        for (let y = p.y - P.span; y <= p.y + P.span; y += P.step) { if (Math.abs(y - g0) < P.gap / 2 || y < R.y0 || y > R.y1 || overlapsSolid(x, y, 2, world.map)) continue; world.enemyShoot(x, y, s > 0 ? 0 : Math.PI, P.speed, dmg, '#ffb08a', 3); } }
+      else { const y = s > 0 ? Math.max(R.y0 + 4, p.y - P.reach * 0.7) : Math.min(R.y1 - 4, p.y + P.reach * 0.7), g0 = p.x + (Math.random() - 0.5) * 140;
+        for (let x = p.x - P.span * 1.4; x <= p.x + P.span * 1.4; x += P.step) { if (Math.abs(x - g0) < P.gap / 2 || x < R.x0 || x > R.x1 || overlapsSolid(x, y, 2, world.map)) continue; world.enemyShoot(x, y, s > 0 ? Math.PI / 2 : -Math.PI / 2, P.speed, dmg, '#ffb08a', 3); } } }
+    return d.k >= P.waves && d.t >= 1.2 / spd; } }
+});
