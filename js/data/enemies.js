@@ -977,6 +977,20 @@ const DATA_ENEMIES = [
       { type: 'warlordCharge', name: '대장군 돌진', times: 3, tele: 0.55, speed: 470, len: 320, w: 16, mult: 1.6, bullets: 12 },
       { type: 'crossfire', name: '십자 화망', waves: 5, interval: 0.85, reach: 240, span: 150, step: 13, gap: 34, speed: 165 }],
     finalPatterns: [{ type: 'warHorn', name: '대군의 뿔나팔', troops: 6, max: 10, volleys: 3 }] },
+  { id: 'boss_yodo', name: '요도에 홀린 검귀', title: '피를 머금은 대장간의 주인', sprite: 'gladghost', yodo: true, color: '#3a1a1e', phaseColors: ['#3a1a1e', '#6a1a22', '#a01a2a'],
+    boss: true, aiType: 'boss', health: 4300, damage: 37, moveSpeed: 66, hitboxHalf: 14, knockbackResist: 1, attackCooldown: 0.55, bulletSpeed: 170, /* [사용자 요청] 무라마사 던전 — 같은 월드(9), 저주에 따른 피해(25~115%)를 감안 */
+    rewardGold: 0, ultFrom: 2, ultCd: 19, patterns: [
+      { type: 'iaiDash', name: '발도 섬광', times: 3, tele: 0.55, len: 260, w: 12, delay: 0.3, mult: 1.4, curse: 12 },
+      { type: 'crossCuts', name: '열십자 베기', waves: 2, tele: 0.8, len: 280, w: 9, mult: 1.3, curse: 10 },
+      { type: 'bladeRain', name: '요도의 비', waves: 3, count: 7, radius: 20, delay: 0.85, spread: 120 },
+      { type: 'sparkRing', name: '대장간 불똥', rings: 4, count: 16, speed: 120, interval: 0.4 },
+      { type: 'cursedSlash', name: '저주 베기', reach: 80, arc: 2.2, tele: 0.65, mult: 1.4, curse: 25 }],
+    phase2Patterns: [
+      { type: 'iaiDash', name: '발도 섬광', times: 5, tele: 0.42, len: 280, w: 12, delay: 0.25, mult: 1.5, curse: 12 },
+      { type: 'bladeOrbit', name: '검륜', count: 8, r0: 24, r1: 130, spin: 2.2, duration: 4, mult: 1.2, curse: 8 },
+      { type: 'echoCuts', name: '잔상 베기', count: 8, every: 0.22, lag: 0.8, r: 20, mult: 1.3, curse: 10 },
+      { type: 'crossCuts', name: '열십자 베기', waves: 3, tele: 0.65, len: 300, w: 9, mult: 1.4, curse: 10 }],
+    finalPatterns: [{ type: 'thousandFold', name: '천 번 접쇠', lines: 10, tele: 0.9, stagger: 0.2, w: 10, mult: 1.5, curse: 15 }] },
   { id: 'boss_flagship', name: '흑조의 기함', title: '울돌목을 메운 망령 선단', sprite: 'anchorwraith', flagship: true, color: '#1a3a4a', phaseColors: ['#1a3a4a', '#1a5a5a', '#2a8a6a'],
     boss: true, aiType: 'boss', health: 4600, damage: 39, moveSpeed: 44, hitboxHalf: 22, knockbackResist: 1, attackCooldown: 0.6, bulletSpeed: 160, /* [사용자 요청] 쌍룡검 던전 — 파프니르·대장군과 같은 월드(9), 선단의 방진(35%)·철쇄 창을 감안 */
     rewardGold: 0, ultFrom: 2, ultCd: 20, patterns: [
@@ -984,12 +998,16 @@ const DATA_ENEMIES = [
       { type: 'fireShips', name: '화공선', count: 4, speed: 70, life: 7, r: 34 },
       { type: 'grapeshot', name: '산탄 포격', volleys: 3, count: 9, arc: 0.8, speed: 190, interval: 0.45 },
       { type: 'boarding', name: '도선하라', count: 3, max: 7 },
-      { type: 'ram', name: '충각 돌격', times: 1, tele: 0.8, speed: 360, len: 320, w: 20, mult: 1.5, bullets: 12 }],
+      { type: 'ram', name: '충각 돌격', times: 1, tele: 0.8, speed: 360, len: 320, w: 20, mult: 1.5, bullets: 12 },
+      { type: 'driftShot', name: '물살 포격', volleys: 3, count: 7, arc: 1.0, speed: 75, interval: 0.6 }], /* [사용자 요청] 변칙: 조류에 휘는 포탄 */
     phase2Patterns: [
       { type: 'broadside', name: '현측 일제포격', lanes: 9, gap: 36, w: 12, tele: 0.8, stagger: 0.09, mult: 1.4 },
       { type: 'whirlpool', name: '회오리 물살', tele: 1.0, duration: 3.6, pull: 75, r: 110, arms: 3, interval: 0.14 },
       { type: 'ram', name: '충각 돌격', times: 2, tele: 0.65, speed: 400, len: 340, w: 20, mult: 1.5, bullets: 14 },
-      { type: 'fireShips', name: '화공선', count: 6, speed: 80, life: 7, r: 36 }],
+      { type: 'fireShips', name: '화공선', count: 6, speed: 80, life: 7, r: 36 },
+      { type: 'feintBroadside', name: '허허실실 포격', lanes: 7, gap: 48, w: 13, w2: 11, tele: 1.15, flipAt: 0.55, mult: 1.5 }, /* [사용자 요청] 변칙: 예고가 중간에 뒤바뀜 */
+      { type: 'phantomFleet', name: '유령 선단', count: 4, tele: 0.6, gap: 0.55, bullets: 16 }, /* [사용자 요청] 변칙: 환영 배 중 진짜 찾기 */
+      { type: 'driftShot', name: '물살 포격', volleys: 4, count: 9, arc: 1.2, speed: 80, interval: 0.5 }],
     finalPatterns: [{ type: 'fleetBarrage', name: '망령 선단 일제포격', rows: 7, fill: 0.62, tele: 0.9, stagger: 0.32, mult: 1.5, boats: 3 }] },
   { id: 'boss_fafnir', name: '파프니르', title: '황금을 품은 독룡', sprite: 'abzuserpent', fafnir: true, color: '#2a4a2a', phaseColors: ['#2a4a2a', '#3a6a2a', '#6a8a1a'],
     boss: true, aiType: 'boss', health: 4800, damage: 39, moveSpeed: 58, hitboxHalf: 16, /* [사용자 요청] 롱고미니아드(6400·37)보다 조금 어렵게 — 같은 월드(9)에서 황금 비늘(피해 30%)·쓰러짐 창을 감안한 실효 체력 약 1.15~1.2배 */ knockbackResist: 1, attackCooldown: 0.55, bulletSpeed: 160,
