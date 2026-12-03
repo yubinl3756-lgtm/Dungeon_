@@ -17,7 +17,7 @@ const SWORD_DUNGEONS = { // 검 → 던전 (웨일랜드 창에서 고름) · lo
   treasure_balmung: { trial: 'fafnir', name: '파프니르의 동굴' },
   treasure_excalibur: { name: '호수의 성소', lock: () => '해금 조건 준비 중' }, // [사용자 결정] 엑스칼리버·아론다이트는 조건을 채워야 열림 (조건은 미정)
   treasure_arondight: { name: '호수의 기사의 성', lock: () => '해금 조건 준비 중' },
-  treasure_durandal: { name: '론세스바예스 고개' }, treasure_twin_dragon: { name: '명량 해협' }, treasure_muramasa: { name: '요도의 대장간' }
+  treasure_durandal: { trial: 'roncevaux', name: '론세스바예스 고개' }, treasure_twin_dragon: { name: '명량 해협' }, treasure_muramasa: { name: '요도의 대장간' }
 };
 // [사용자 요청] 파프니르 보스전 패러다임 — 시구르드의 구덩이: 황금 비늘 때문에 평소엔 피해가 30%만 들어감.
 //  파프니르가 보스방을 가로질러 '기어갈' 때 그 길목의 구덩이 안에 숨어 있으면 배를 찔러 큰 피해 + 3.5초 쓰러뜨림 (그동안 비늘 없이 온전한 피해)
@@ -217,9 +217,159 @@ class SwordHoard {
     writeSave(sv); game.effects.skyBeam(this.x, this.y - 10, '#ffc860', 0, 14); game.effects.rays(this.x, this.y - 10, '#ffc860', 20, 90, 1); game.screenFlash = 0.3; game.flashColor = '255,200,96'; game.addShake(0.3, 4); SFX.play('excal', 0.3);
     game.showBanner(had ? `${S.name} — 이미 가지고 있음` : `${S.name} 획득!`, had ? `${CUR.name} +${this.T.againReward || 0}` : this.T.winSub, '#ffc860');
     game.playCutscene(this.T.winLines(), { always: true, force: true, focus: { x: this.x, y: this.y }, done: () => game.endTrial(true) }); }
-  render(ctx, game) { const x = Math.round(this.x), y = Math.round(this.y), t = game ? game.time : 0; // 금화 산 + 꽂힌 검
+  render(ctx, game) { const x = Math.round(this.x), y = Math.round(this.y), t = game ? game.time : 0;
+    if (this.T.swordProp === 'rock') { // 롤랑이 내리쳐 쪼갠 바위에 박힌 뒤랑달
+      ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(x, y + 6, 28, 7, 0, 0, TAU); ctx.fill();
+      for (const sd of [-1, 1]) { ctx.fillStyle = '#4a4650'; ctx.beginPath(); ctx.moveTo(x + sd * 2, y + 6); ctx.lineTo(x + sd * 24, y + 5); ctx.lineTo(x + sd * 20, y - 12); ctx.lineTo(x + sd * 8, y - 18); ctx.lineTo(x + sd * 2, y - 8); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#6a6672'; ctx.beginPath(); ctx.moveTo(x + sd * 6, y - 14); ctx.lineTo(x + sd * 18, y - 11); ctx.lineTo(x + sd * 14, y - 4); ctx.closePath(); ctx.fill(); } // 쪼개진 두 바위
+      ctx.fillStyle = '#1a1820'; ctx.fillRect(x - 2, y - 10, 4, 16);
+      if (!this.taken) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 + 0.2 * Math.sin(t * 3); const g = ctx.createRadialGradient(x, y - 26, 0, x, y - 26, 26); g.addColorStop(0, '#fff4c0'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 26, 26, 0, TAU); ctx.fill(); ctx.restore();
+        ctx.fillStyle = '#c8d0e0'; ctx.fillRect(x - 2, y - 40, 4, 34); ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 1, y - 40, 1, 34); ctx.fillStyle = '#ffd84a'; ctx.fillRect(x - 9, y - 42, 18, 3); ctx.fillStyle = '#5a3a20'; ctx.fillRect(x - 1, y - 50, 3, 8); ctx.fillStyle = '#e03040'; ctx.fillRect(x - 2, y - 53, 5, 4); ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 1, y - 53, 1, 1); } // 성유물의 붉은 끝장식
+      return; }
+    // 금화 산 + 꽂힌 검 (파프니르)
     ctx.fillStyle = '#6a4a14'; ctx.beginPath(); ctx.ellipse(x, y + 4, 30, 10, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#c8901a'; ctx.beginPath(); ctx.ellipse(x, y, 26, 12, 0, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.ellipse(x, y - 2, 18, 9, 0, Math.PI, 0); ctx.fill();
     for (let i = 0; i < 14; i++) { ctx.fillStyle = i % 3 ? '#ffd84a' : '#fff4c0'; ctx.fillRect(x - 22 + (i * 7) % 44, y - 4 - ((i * 5) % 9), 2, 2); }
     if (!this.taken) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 + 0.2 * Math.sin(t * 3); const g = ctx.createRadialGradient(x, y - 24, 0, x, y - 24, 26); g.addColorStop(0, '#ffc860'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 24, 26, 0, TAU); ctx.fill(); ctx.restore();
       ctx.fillStyle = '#e8c070'; ctx.fillRect(x - 2, y - 40, 4, 30); ctx.fillStyle = '#fff4d0'; ctx.fillRect(x - 1, y - 40, 1, 30); ctx.fillStyle = '#ffd84a'; ctx.fillRect(x - 7, y - 42, 14, 3); ctx.fillStyle = '#3a7ad0'; ctx.fillRect(x - 1, y - 42, 2, 2); ctx.fillStyle = '#6a4a3a'; ctx.fillRect(x - 1, y - 50, 3, 8); } } // 황혼빛 대검 발뭉
 }
+
+// ════════════════════════════════════════════
+// ② 론세스바예스 고개 (뒤랑달) — [사용자 요청] 패러다임 '최후의 저항'
+//  · 흑철의 대장군은 군기(軍旗)가 서 있는 동안 피해 25%만 받고, 고개 양 끝에서 군사가 끝없이 밀려옴
+//  · 체력이 낮을수록 내 피해가 커짐 (최대 +100%) · 군사를 쓰러뜨릴 때마다 올리펀트가 충전 → 가득 차면 E로 불어 충격파:
+//    군사를 쓸어버리고 군기를 꺾어 대장군이 2.5초 쓰러지고 10초 동안 온전한 피해
+// ════════════════════════════════════════════
+const WARLORD_BANNER = 0.25, OLIFANT_NEED = 18, OLIFANT_BREAK = 10;
+const RONCEVAUX_WIN_LINES = [ // [임시]
+  '대장군이 무너지자, 고개를 메웠던 군세가 안개처럼 흩어진다.',
+  '롤랑이 내리쳐도 부러지지 않았던 성검 — 쪼개진 바위 틈에서 뒤랑달이 빛난다.'
+];
+class OlifantHorn { // 롤랑의 뿔피리 올리펀트: 받침돌 위의 상아 뿔 — 군사를 쓰러뜨릴수록 차오름, 가득 차면 E
+  constructor(x, y) { this.x = x; this.y = y; this.radius = 22; }
+  label(game) { const c = game.oliCharge || 0; return c >= OLIFANT_NEED ? '[E] 올리펀트를 분다!' : `올리펀트 ${c}/${OLIFANT_NEED} — 군사를 쓰러뜨려 채우기`; }
+  get labelColor() { return '#fff4c0'; }
+  interact(game) { if ((game.oliCharge || 0) < OLIFANT_NEED) { game.effects.text(this.x, this.y - 30, '아직 숨이 모자라다…', '#c8c0b0'); return; } blowOlifant(game, this); }
+  render(ctx, game) { const x = Math.round(this.x), y = Math.round(this.y), t = game ? game.time : 0, c = Math.min(1, (game && game.oliCharge || 0) / OLIFANT_NEED), full = c >= 1;
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(x, y + 7, 16, 5, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#4a4650'; ctx.fillRect(x - 12, y - 4, 24, 11); ctx.fillStyle = '#6a6672'; ctx.fillRect(x - 12, y - 4, 24, 2); // 받침돌
+    if (full) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.4 + 0.3 * Math.sin(t * 8); const g = ctx.createRadialGradient(x, y - 10, 0, x, y - 10, 26); g.addColorStop(0, '#fff4c0'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 10, 26, 0, TAU); ctx.fill(); ctx.restore(); }
+    ctx.fillStyle = '#e8e0c8'; ctx.beginPath(); ctx.moveTo(x - 11, y - 9); ctx.quadraticCurveTo(x, y - 20, x + 10, y - 16); ctx.lineTo(x + 12, y - 9); ctx.quadraticCurveTo(x + 2, y - 13, x - 9, y - 6); ctx.closePath(); ctx.fill(); // 휘어진 상아 뿔
+    ctx.fillStyle = '#c8901a'; ctx.fillRect(x - 6, y - 15, 2, 6); ctx.fillRect(x + 3, y - 16, 2, 6); ctx.fillStyle = '#ffd84a'; ctx.fillRect(x + 9, y - 17, 4, 9); // 금테·나팔 입구
+    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x - 14, y + 9, 28, 3); ctx.fillStyle = full ? '#ffd84a' : '#c8b890'; ctx.fillRect(x - 14, y + 9, Math.round(28 * c), 3); } // 충전 칸
+}
+function blowOlifant(game, horn) { // 뿔피리 충격파: 군사 쓸어버림 + 군기를 꺾음
+  game.oliCharge = 0; const br = game.map.rooms.find((r) => r.type === 'boss'); SFX.play('boss', 0.2);
+  for (const e of game.enemies) if (e.alive && e.targetable && !e.def.boss) game.damageEnemy(e, { damage: e.maxHp * 3, mods: { attackBonus: 0, critChance: 0, critMultiplier: 1 }, knockback: 20, horn: true }, Math.sign(e.x - horn.x) || 1, 0);
+  const B = game.enemies.find((e) => e.alive && e.def.warlord); if (B) { B.hornBreakUntil = game.time + OLIFANT_BREAK; B.stunT = 2.5; game.effects.text(B.x, B.y - 44, '군기가 꺾였다!', '#ffd84a', true); game.showBanner('올리펀트!', `군기가 꺾였다 — ${OLIFANT_BREAK}초 동안 대장군에게 온전한 피해`, '#fff4c0'); }
+  game.zones.push(new OlifantWave(horn.x, horn.y - 12)); game.screenFlash = 0.4; game.flashColor = '255,244,192'; game.addShake(0.6, 9); game.hitStop && game.hitStop(0.1);
+}
+class OlifantWave { // 뿔피리 소리가 겹겹이 퍼지는 금빛 음파
+  constructor(x, y) { this.x = x; this.y = y; this.t = 0; this.alive = true; }
+  update(dt) { this.t += dt; if (this.t > 1.4) this.alive = false; }
+  render() {}
+  renderTop(ctx) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 5; i++) { const u = this.t - i * 0.12; if (u < 0 || u > 1) continue; ctx.globalAlpha = (1 - u) * 0.9; ctx.strokeStyle = i % 2 ? '#ffd84a' : '#fff4c0'; ctx.lineWidth = 4 - i * 0.6; ctx.beginPath(); ctx.ellipse(this.x, this.y, 20 + u * 420, (20 + u * 420) * 0.55, 0, 0, TAU); ctx.stroke(); } ctx.restore(); ctx.lineWidth = 1; }
+}
+TRIALS.roncevaux = {
+  id: 'roncevaux', title: '론세스바예스 고개', color: '#ffb080', intro: '고개 양 끝에서 끝없는 군세가 밀려온다', sword: 'treasure_durandal', swordProp: 'rock', reward: 0, againReward: 300, lastStand: 1.0,
+  confirm: ['좁은 산길을 막아선 흑철의 대장군과 그의 군세 — 롤랑이 마지막까지 버틴 고개입니다', '체력이 낮을수록 강해지고, 군사를 쓰러뜨려 올리펀트를 채운 뒤 불면 대장군의 군기를 꺾을 수 있습니다'],
+  again: '지거나 그만둬도 잃는 것은 없고, 언제든 웨일랜드에게서 다시 길을 들을 수 있습니다',
+  winText: '뒤랑달을 손에 넣었습니다', winSub: '보구 뒤랑달 — 로비의 보구 보관대에서 장착할 수 있습니다', winLines: () => RONCEVAUX_WIN_LINES,
+  world: 9,
+  W: { name: '론세스바예스 고개', boss: 'boss_warlord', trial: true, rooms: 3, waves: 1, sanctum: false, deep: false, arena: [61, 21], mid: [23, 13],
+    enemies: [['enemy_ironknight_001', 3], ['enemy_camxbow_001', 2]],
+    palette: { style: 'cave', accent: '#ffb080', floor: ['#4a4038', '#4d433a'], corridor: ['#3a322c', '#3c342e'], wall: '#3a3430', wallTop: '#5a5048', wallFace: '#7a6a5a', faceLine: '#6a5a4a', deco: 'rgba(255,176,128,0.3)' } },
+  kit: { hp: 130, rarity: ['legendary', 'epic'], lv: 3, buffs: 4 },
+  setup(game) { const br = game.map.rooms.find((r) => r.type === 'boss'); if (!br) return; game.oliCharge = 0; game.ronTroopT = 6; game.ronTip = false;
+    const c = game.map.tileCenter(br.cx, br.y0 + br.h - 3); game.props.push(new OlifantHorn(c.x, c.y)); },
+  onKill(game, e) { if (!e.def.boss && game.activeRoom && game.activeRoom.type === 'boss') { game.oliCharge = Math.min(OLIFANT_NEED, (game.oliCharge || 0) + 1); if (game.oliCharge === OLIFANT_NEED) game.showBanner('올리펀트가 가득 찼다!', '뿔피리 앞에서 E — 군기를 꺾어라', '#fff4c0'); }
+    if (e.def.warlord) for (const q of game.enemies) if (q !== e && q.alive) { q.alive = false; q.hp = 0; q.setState('DEAD'); q.rewardGiven = true; } }, // 대장군이 쓰러지면 군세도 흩어짐
+  tick(game, dt) { const B = game.enemies.find((e) => e.alive && e.def.warlord && e.state !== 'SPAWN' && e.state !== 'INTRO'); if (!B) return; // 끝없는 진군: 몇 초마다 고개 양 끝에서 군사
+    if (!game.ronTip) { game.ronTip = true; game.showBanner('최후의 저항', '체력이 낮을수록 강해진다 — 군사를 쓰러뜨려 올리펀트를 채워라', '#ffb080'); }
+    game.ronTroopT -= dt; if (game.ronTroopT <= 0) { game.ronTroopT = (B.phase || 1) >= 2 ? 5 : 7; ronSpawnTroops(game, 2, 8); } },
+  hud(ctx, game) { const c = Math.min(OLIFANT_NEED, game.oliCharge || 0), full = c >= OLIFANT_NEED, p = game.player, ls = p ? Math.round(Math.max(0, 1 - p.hp / p.maxHp) * 100) : 0, y = 44;
+    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(VIEW_W / 2 - 80, y, 160, 6); ctx.fillStyle = full ? '#ffd84a' : '#c8b890'; ctx.fillRect(VIEW_W / 2 - 80, y, Math.round(160 * c / OLIFANT_NEED), 6);
+    hudText(ctx, full ? '올리펀트 가득 — 뿔피리 앞에서 E!' : `올리펀트 ${c}/${OLIFANT_NEED}`, VIEW_W / 2, y + 7, full ? '#ffd84a' : '#e8dcc0', 'center', 7);
+    if (ls > 0) hudText(ctx, `최후의 저항 +${ls}%`, VIEW_W / 2, y + 17, ls > 50 ? '#ff6a4a' : '#ffb080', 'center', 7); }
+};
+function ronSpawnTroops(game, n, max) { const br = game.map.rooms.find((r) => r.type === 'boss'); if (!br) return 0; let alive = game.enemies.filter((e) => e.alive && !e.def.boss).length, k = 0;
+  for (let i = 0; i < n && alive < max; i++, alive++, k++) { const left = i % 2 === 0, tx = left ? br.x0 + 2 : br.x0 + br.w - 3, ty = br.y0 + 3 + Math.floor(Math.random() * (br.h - 6)), c = game.map.tileCenter(tx, ty);
+    const e = game.spawnEnemy(Math.random() < 0.65 ? 'enemy_ironknight_001' : 'enemy_camxbow_001', c.x, c.y, br); if (e) e.ronTroop = true; game.effects.burst(c.x, c.y, '#8a6a5a', 8); }
+  return k; }
+
+// ── 흑철의 대장군 패턴
+Object.assign(BOSS_PATTERNS, {
+  rallyTroops: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd; d.t = (d.t || 0) + dt; // 진군하라: 도끼창을 치켜들고 고함 → 양 끝에서 군사
+    if (!d.st) { d.st = 1; e.warRaise = 0.8; world.effects.text(e.x, e.y - 46, '진군하라!', '#ff8a6a', true); world.addShake(0.2, 3); SFX.play('boss', 0.1); ronSpawnTroops(world, P.count, P.max); }
+    return d.t >= 0.9 / spd; } },
+  cavalryCharge: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player, br = world.map.rooms.find((r) => r.type === 'boss'); d.t = (d.t || 0) + dt; // 기병 돌격: 고개를 가로지르는 줄 예고 → 기병들이 질주
+    if (!d.st) { d.st = 'warn'; d.t = 0; const x0 = br ? br.x0 * TILE : p.x - 240, x1 = br ? (br.x0 + br.w) * TILE : p.x + 240; d.x0 = x0; d.x1 = x1; d.dir = Math.random() < 0.5 ? 1 : -1;
+      d.lanes = []; for (let i = 0; i < P.lanes; i++) { const off = (i - (P.lanes - 1) / 2) * P.gap; d.lanes.push({ y: p.y + off + (Math.random() - 0.5) * 6, x: d.dir > 0 ? x0 : x1, delay: Math.abs(i - (P.lanes - 1) / 2) * 0.12 }); }
+      e.warWarn = { kind: 'lanes', lanes: d.lanes, x0, x1, w: P.w, k: 0, dir: d.dir }; world.effects.text(e.x, e.y - 46, '기병, 돌격!', '#ff8a6a'); SFX.play('heavy', 0.05); }
+    if (d.st === 'warn') { e.warWarn.k = Math.min(1, d.t / (P.tele / spd)); if (d.t >= P.tele / spd) { d.st = 'go'; d.t = 0; e.hits = null; e.warWarn.go = true; } return false; }
+    if (d.st === 'go') { let done = true; for (const L of d.lanes) { if (d.t < L.delay / spd) { done = false; continue; } const nx = L.x + d.dir * P.speed * spd * dt, x0 = L.x; L.x = nx; if ((d.dir > 0 && L.x < d.x1) || (d.dir < 0 && L.x > d.x0)) done = false;
+        world.eachTarget((q) => { if (Math.abs(q.y - L.y) < P.w + q.half && ((q.x - x0) * (q.x - L.x) <= 0 || Math.abs(q.x - L.x) < 10)) world.hitOnce(e, 'hits', q, () => world.damagePlayer(Math.round(e.damage * P.mult))); });
+        if (Math.random() < 0.6) world.effects.part(L.x, L.y + 6, -d.dir * 40, -20, { color: '#8a7a6a', life: 0.4, size: 2, size2: 0, drag: 2, grav: 100 }); }
+      if (done) { e.warWarn = null; return true; } return false; }
+    return true; } },
+  arrowRain: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 99) + dt; if (d.k === undefined) d.k = 0; // 화살비: 내 자리와 주변에 화살이 쏟아짐
+    if (d.k < P.waves && d.t >= 0.9 / spd) { d.t = 0; d.k++; SFX.play('bow', 0.03);
+      for (let i = 0; i < P.count; i++) { const tx = i === 0 ? p.x : p.x + (Math.random() - 0.5) * P.spread * 2, ty = i === 0 ? p.y : p.y + (Math.random() - 0.5) * P.spread; world.hazards.push(new Hazard(tx, ty, { r: P.radius, delay: (P.delay + i * 0.05) / spd, damage: e.damage, bullets: 0, color: '#ff8a6a' })); (world.ronArrows = world.ronArrows || []).push({ x: tx, y: ty, t: 0, T: (P.delay + i * 0.05) / spd }); } }
+    return d.k >= P.waves && d.t >= (P.delay + 0.5) / spd; } },
+  halberdSweep: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 0) + dt; // 도끼창 휩쓸기: 다가와 부채꼴 예고 → 크게 휩쓸고 검기 탄
+    if (!d.st) { d.st = 'step'; d.t = 0; }
+    if (d.st === 'step') { const dx = p.x - e.x, dy = p.y - e.y, dd = Math.hypot(dx, dy) || 1; if (dd > P.reach * 0.7 && d.t < 0.8 / spd) { moveAndCollide(e, dx / dd * 150 * spd * dt, dy / dd * 150 * spd * dt, world.map); return false; }
+      d.st = 'warn'; d.t = 0; d.ang = Math.atan2(p.y - e.y, p.x - e.x); e.warWarn = { kind: 'cone', ang: d.ang, arc: P.arc, len: P.reach, k: 0 }; return false; }
+    if (d.st === 'warn') { e.warWarn.k = Math.min(1, d.t / (P.tele / spd)); if (d.t >= P.tele / spd) { d.st = 'hit'; d.t = 0; e.warWarn = null; e.warSwing = 0.35;
+        world.eachTarget((q) => { const dx = q.x - e.x, dy = q.y - e.y, dd = Math.hypot(dx, dy); if (dd < P.reach + q.half && (dd < 10 || angleDiff(Math.atan2(dy, dx), d.ang) < P.arc / 2)) world.damagePlayer(Math.round(e.damage * P.mult)); });
+        world.effects.slash(e.x, e.y - 6, d.ang, P.reach, P.arc, '#ff8a6a'); world.effects.slash(e.x, e.y - 6, d.ang, P.reach * 0.7, P.arc * 0.8, '#ffffff'); world.addShake(0.3, 5); SFX.play('heavy', 0.05);
+        for (let i = 0; i < P.waves; i++) { const a = d.ang - P.arc / 2 + (i + 0.5) / P.waves * P.arc; world.enemyShoot(e.x, e.y, a, 160, Math.round(e.damage * 0.7), '#ff8a6a', 4); } } return false; }
+    return d.t >= 0.5 / spd; } },
+  warHorn: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 0) + dt; d.v = (d.v || 0) - dt; // 궁극기 — 대군의 뿔나팔: 대장군이 뿔나팔을 불어 대군을 부르고 화살 일제 사격
+    if (!d.st) { d.st = 1; d.k = 0; e.warRaise = 1.4; world.screenFlash = 0.3; world.flashColor = '255,120,90'; world.addShake(0.5, 7); SFX.play('boss', 0.1); world.showBanner('대군의 뿔나팔', '고개 양 끝에서 대군이 몰려온다!', '#ff6a4a'); ronSpawnTroops(world, P.troops, P.max); world.zones.push(new OlifantWave(e.x, e.y - 20)); }
+    if (d.k < P.volleys && d.v <= 0) { d.v = 1.0 / spd; d.k++; for (let i = 0; i < 9; i++) { const tx = p.x + (Math.random() - 0.5) * 220, ty = p.y + (Math.random() - 0.5) * 140; world.hazards.push(new Hazard(i ? tx : p.x, i ? ty : p.y, { r: 20, delay: 0.75 / spd, damage: e.damage, bullets: 0, color: '#ff8a6a' })); (world.ronArrows = world.ronArrows || []).push({ x: i ? tx : p.x, y: i ? ty : p.y, t: 0, T: 0.75 / spd }); } }
+    return d.k >= P.volleys && d.t >= 3.6 / spd; } }
+});
+
+// ── 흑철의 대장군 그림: 검은 판금 거구 + 뿔 투구(눈 틈 붉은 빛) + 찢어진 붉은 망토 + 거대한 도끼창 + 등에 꽂은 군기 (꺾이면 부러진 깃대)
+function drawWarlord(ctx, e) {
+  const t = performance.now() / 1000, dead = e.state === 'DEAD', fade = dead ? Math.max(0, 1 - e.stateTime / 1.4) : 1; if (fade <= 0) return;
+  const game0 = typeof game !== 'undefined' ? game : null, p = (game0 && game0.player) || { x: e.x + 1, y: e.y }, broken = e.hornBreakUntil > (game0 ? game0.time : 0), stunned = e.stunT > 0;
+  const face = p.x >= e.x ? 1 : -1, enr = (e.phase || 1) >= 3, raise = e.warRaise > 0, sw = e.warSwing > 0; if (e.warRaise > 0) e.warRaise -= 1 / 60; if (e.warSwing > 0) e.warSwing -= 1 / 60;
+  const SC = 1.6, x = Math.round(e.x), y = Math.round(e.y), bob = Math.sin(t * 3) * 0.8;
+  ctx.save(); ctx.globalAlpha = fade; ctx.translate(x, y); ctx.scale(SC * face, SC); ctx.translate(0, bob);
+  ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.beginPath(); ctx.ellipse(0, 9, 13, 4, 0, 0, TAU); ctx.fill(); // 그림자
+  if (!broken) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = fade * (0.22 + 0.1 * Math.sin(t * 3)); const g = ctx.createRadialGradient(0, -8, 4, 0, -8, 22); g.addColorStop(0, '#ff6a4a'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -8, 22, 0, TAU); ctx.fill(); ctx.restore(); } // 군기의 가호 (붉은 기운)
+  // 등의 군기
+  ctx.fillStyle = '#3a2a1a'; if (!broken) { ctx.fillRect(-7, -38, 2, 34); const wv = Math.sin(t * 5); ctx.fillStyle = enr ? '#a01a20' : '#8a1a22'; ctx.beginPath(); ctx.moveTo(-5, -37); ctx.lineTo(10, -35 + wv * 2); ctx.lineTo(7, -29 + wv); ctx.lineTo(10, -23 + wv * 2); ctx.lineTo(-5, -24); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#1a1418'; ctx.fillRect(0, -33 + Math.round(wv), 4, 5); ctx.fillStyle = '#ffd84a'; ctx.fillRect(-8, -39, 4, 2); } // 검은 문장 · 금빛 깃대 끝
+  else { ctx.fillRect(-7, -18, 2, 14); ctx.fillStyle = '#5a1a20'; ctx.beginPath(); ctx.moveTo(-7, -18); ctx.lineTo(-14, -8); ctx.lineTo(-9, -6); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#c8b890'; ctx.fillRect(-8, -20, 4, 2); } // 꺾인 깃대 · 늘어진 깃발
+  // 망토
+  ctx.fillStyle = '#5a1418'; ctx.beginPath(); ctx.moveTo(-6, -14); ctx.lineTo(6, -14); ctx.lineTo(9, 6 + Math.sin(t * 4) * 1.5); ctx.lineTo(4, 4); ctx.lineTo(1, 8); ctx.lineTo(-3, 5); ctx.lineTo(-9, 7 + Math.sin(t * 4 + 1)); ctx.closePath(); ctx.fill(); // 찢어진 망토 자락
+  // 다리·몸통 (검은 판금 + 붉은 테)
+  ctx.fillStyle = '#1a1820'; ctx.fillRect(-5, 0, 4, 8); ctx.fillRect(1, 0, 4, 8); ctx.fillStyle = '#3a3640'; ctx.fillRect(-5, 0, 4, 1); ctx.fillRect(1, 0, 4, 1); ctx.fillStyle = '#2a2830'; ctx.fillRect(-6, 7, 5, 2); ctx.fillRect(1, 7, 5, 2);
+  ctx.fillStyle = '#22202a'; ctx.fillRect(-7, -14, 14, 15); ctx.fillStyle = '#3a3644'; ctx.fillRect(-6, -13, 6, 6); ctx.fillStyle = enr ? '#c02028' : '#8a1a22'; ctx.fillRect(-7, -2, 14, 2); ctx.fillRect(-1, -14, 2, 12); // 흉갑·붉은 띠
+  ctx.fillStyle = '#2a2830'; ctx.beginPath(); ctx.ellipse(-8, -12, 5, 4, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(8, -12, 5, 4, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#4a4654'; ctx.fillRect(-11, -15, 4, 1); ctx.fillRect(7, -15, 4, 1); // 큰 어깨갑
+  ctx.fillStyle = '#c8c0b0'; for (const sx of [-10, 10]) { ctx.beginPath(); ctx.moveTo(sx - 1, -15); ctx.lineTo(sx + Math.sign(sx) * 2, -20); ctx.lineTo(sx + 1, -15); ctx.fill(); } // 어깨 가시
+  // 투구
+  ctx.fillStyle = '#1a1820'; ctx.fillRect(-5, -25, 10, 11); ctx.fillStyle = '#3a3644'; ctx.fillRect(-5, -25, 10, 2); ctx.fillStyle = '#0a0808'; ctx.fillRect(-4, -20, 9, 2);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = stunned ? '#8a8a8a' : enr ? '#ff3a2a' : '#ff6a4a'; ctx.fillRect(-2, -20, 6, 1); ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.arc(1, -19.5, 4, 0, TAU); ctx.fill(); ctx.restore(); // 눈 틈의 붉은 빛
+  ctx.fillStyle = '#c8b890'; ctx.beginPath(); ctx.moveTo(-5, -24); ctx.quadraticCurveTo(-11, -28, -10, -34); ctx.lineTo(-7, -27); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(5, -24); ctx.quadraticCurveTo(11, -28, 10, -34); ctx.lineTo(7, -27); ctx.closePath(); ctx.fill(); // 뿔
+  // 도끼창 (치켜들기·휘두르기)
+  ctx.save(); ctx.translate(8, -6); ctx.rotate(raise ? -1.5 : sw ? 0.9 : -0.35 + Math.sin(t * 2) * 0.05);
+  ctx.fillStyle = '#3a2a1a'; ctx.fillRect(-1, -30, 2, 40); ctx.fillStyle = '#5a5664'; ctx.beginPath(); ctx.moveTo(1, -28); ctx.quadraticCurveTo(12, -26, 11, -16); ctx.quadraticCurveTo(6, -20, 1, -19); ctx.closePath(); ctx.fill(); // 도끼날
+  ctx.fillStyle = '#c8c8d0'; ctx.beginPath(); ctx.moveTo(11, -16); ctx.quadraticCurveTo(12, -24, 9, -27); ctx.lineTo(10, -22); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#8a8a96'; ctx.beginPath(); ctx.moveTo(-1, -30); ctx.lineTo(0, -38); ctx.lineTo(1, -30); ctx.fill(); // 날 끝 빛 · 창끝
+  ctx.restore();
+  if (stunned) { for (let i = 0; i < 3; i++) { const a = t * 5 + i * 2.1; ctx.fillStyle = '#ffd84a'; ctx.fillRect(Math.round(Math.cos(a) * 8) - 1, Math.round(-30 + Math.sin(a) * 2), 2, 2); } }
+  ctx.restore(); ctx.globalAlpha = 1;
+  if (broken && !dead) hudText(ctx, '군기 꺾임!', e.x, e.y - 58, '#ffd84a', 'center', 7);
+}
+function drawWarlordWarn(ctx, e) { const W = e.warWarn; ctx.save();
+  if (W && W.kind === 'lanes') for (const L of W.lanes) { // 기병이 달릴 줄
+    ctx.globalAlpha = W.go ? 0.18 : 0.15 + 0.3 * W.k; ctx.fillStyle = '#ff5a3a'; ctx.fillRect(W.x0, L.y - W.w, W.x1 - W.x0, W.w * 2);
+    if (!W.go) { ctx.globalAlpha = 0.9; ctx.fillStyle = '#ffd84a'; const sx = W.dir > 0 ? W.x0 : W.x1; for (let i = 0; i < 4; i++) { const ax = sx + W.dir * (12 + i * 14) * W.k * 3; ctx.beginPath(); ctx.moveTo(ax, L.y - 4); ctx.lineTo(ax + W.dir * 6, L.y); ctx.lineTo(ax, L.y + 4); ctx.fill(); } }
+    else { const rx = L.x, ry = L.y; ctx.globalAlpha = 1; ctx.save(); ctx.translate(rx, ry); ctx.scale(W.dir, 1); // 질주하는 기병 (말 + 창)
+      ctx.fillStyle = '#2a2420'; ctx.fillRect(-10, -4, 16, 7); ctx.fillRect(4, -9, 5, 6); ctx.fillRect(7, -10, 4, 3); const lg = Math.sin(performance.now() / 40); ctx.fillRect(-9 + lg * 2, 3, 2, 5); ctx.fillRect(3 - lg * 2, 3, 2, 5); // 말
+      ctx.fillStyle = '#1a1820'; ctx.fillRect(-4, -12, 5, 8); ctx.fillStyle = '#8a1a22'; ctx.fillRect(-6, -10, 3, 7); ctx.fillStyle = '#c8c8d0'; ctx.fillRect(0, -9, 16, 1); ctx.restore(); } }
+  if (W && W.kind === 'cone') { ctx.globalAlpha = 0.18 + 0.3 * W.k; ctx.fillStyle = '#ff5a3a'; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.arc(e.x, e.y, W.len, W.ang - W.arc / 2, W.ang + W.arc / 2); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 0.9; ctx.strokeStyle = '#ffd84a'; ctx.beginPath(); ctx.arc(e.x, e.y, W.len * W.k, W.ang - W.arc / 2, W.ang + W.arc / 2); ctx.stroke(); }
+  if (typeof game !== 'undefined' && game.ronArrows) { game.ronArrows = game.ronArrows.filter((c) => (c.t += 1 / 60) < c.T + 0.05); ctx.globalAlpha = 1; ctx.strokeStyle = '#d8c8a0'; ctx.lineWidth = 1; for (const c of game.ronArrows) { const u = Math.min(1, c.t / c.T), yy = c.y - 160 * (1 - u); ctx.beginPath(); ctx.moveTo(c.x - 2, yy - 8); ctx.lineTo(c.x, yy); ctx.stroke(); ctx.fillStyle = '#ff8a6a'; ctx.fillRect(Math.round(c.x) - 1, Math.round(yy) - 1, 2, 2); } } // 쏟아지는 화살
+  ctx.restore(); ctx.globalAlpha = 1; }

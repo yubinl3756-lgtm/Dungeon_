@@ -160,6 +160,7 @@ class HUD {
       this.minimap(ctx, game);
     }
 
+    if (game.trialW && game.trialDef.hud && !game.cinematic) game.trialDef.hud(ctx, game); // 검 던전 전용 표시 (올리펀트·최후의 저항)
     const boss = game.enemies.find((e) => e.def.boss && e.alive && e.state !== 'SPAWN');
     if (boss && !game.cinematic) {
       const ph = boss.phase || 1, cols = ['#d050b0', '#e07040', '#ff3a4a'];

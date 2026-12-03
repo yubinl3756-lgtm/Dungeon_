@@ -323,6 +323,7 @@ class Enemy extends Entity {
   }
   renderTelegraph(ctx) {
     if (this.def.fafnir && typeof drawFafnirWarn === 'function') drawFafnirWarn(ctx, this); // 파프니르 패턴 예고
+    if (this.def.warlord && typeof drawWarlordWarn === 'function') drawWarlordWarn(ctx, this); // 흑철의 대장군 패턴 예고
     if (this.swoopWarn && typeof drawPrimordialWarn === 'function') drawPrimordialWarn(ctx, this);
     if (this.primWarn && typeof drawPrimordialWarn2 === 'function') drawPrimordialWarn2(ctx, this); // 태고룡 신규 패턴 예고 // 태고룡 급강하 예고
     const x = Math.round(this.x), y = Math.round(this.y), def = this.def;
@@ -432,6 +433,7 @@ class Enemy extends Entity {
     if (def.colossal && typeof drawPrimordial === 'function') { drawPrimordial(ctx, this); return; } // 거대 보스(태고룡): 부위별 전용 그림
     if (def.formless && typeof drawFormless === 'function') { drawFormless(ctx, this); return; } // 무형의 오류
     if (def.fafnir && typeof drawFafnir === 'function') { drawFafnir(ctx, this); return; } // 독룡 파프니르 (검 던전)
+    if (def.warlord && typeof drawWarlord === 'function') { drawWarlord(ctx, this); return; } // 흑철의 대장군 (검 던전)
     if (def.mirrorDouble && typeof drawMirrorDouble === 'function') { drawMirrorDouble(ctx, this); return; } // 거울 오류: 플레이어 모습
     if (this.negateT > 0 && this.state !== 'DEAD') { const R = this.radius + 8, t = performance.now() / 1000; ctx.save(); ctx.globalCompositeOperation = 'lighter'; /* 가레스의 부정: 하얀 빛의 막 */
       ctx.globalAlpha = 0.18; ctx.fillStyle = '#d8f0ff'; ctx.beginPath(); ctx.arc(x, y - 4, R, 0, TAU); ctx.fill();

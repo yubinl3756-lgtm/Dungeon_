@@ -1428,6 +1428,7 @@ class Game {
     if (input.wasPressed('Mouse0') && this.minimapClick(input.mouse)) { input.mouse.down = false; input.pressed.delete('Mouse0'); }
     if (this.mode === 'lobby' && input.wasPressed('Mouse0') && typeof NOTICE !== 'undefined' && NOTICE.lines && NOTICE.lines.length) { // 공지 접기/펼치기 (그 클릭은 공격하지 않음)
       const r = HUD.noticeBtn(), m = input.mouse; if (m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h) { this.save.noticeFolded = !this.save.noticeFolded; writeSave(this.save); input.mouse.down = false; input.pressed.delete('Mouse0'); SFX.play('ui'); } } // 미니맵: 이미 간 방으로 이동 (그 클릭은 공격하지 않음)
+    if (this.trialW && this.trialDef.tick) this.trialDef.tick(this, dt); /* 검 던전: 매 프레임 장치 (론세스바예스: 끝없는 진군) */
     this.weaponSystem.update(p, dt, input);
     if (p.state !== 'DEAD' && (input.wasPressed('KeyF') || input.wasPressed('Mouse2'))) this.useSkill();
     if (p.state !== 'DEAD' && input.wasPressed('KeyR')) this.useTreasure();
@@ -2781,6 +2782,8 @@ class Game {
     if (enemy.def.colossal) { const own = src.owner instanceof Player ? src.owner : this.player; if (own && COLOSSAL_MELEE.heroes.includes(own.hero.id)) { base *= COLOSSAL_MELEE.dmg; if (!(enemy.weakMsgT > this.time)) { enemy.weakMsgT = this.time + 2.5; this.effects.text(enemy.x, enemy.y - 34, '약점 강타', '#ffd84a'); } } } // 근접 직업: 태고룡에게 주는 피해 증가
     { const wid = src.weaponId || (src.wdef && src.wdef.id) || (src.srcId && String(src.srcId).startsWith('weapon_') ? src.srcId : null); if (wid) enemy.lastWeapon = wid; } /* 마지막으로 때린 무기 (칭호 '근본' 집계) */
     if (src.trap) { if (enemy.preyT > 0 && !src.corpse && !src.pct) base *= 1 + BALANCE.TRAP.prey.bonus; if (enemy.def.boss) base *= src.equip ? BALANCE.TRAP.equipBossMult : BALANCE.TRAP.bossMult; } /* 덫 장비·망자의 파수기: 사냥터 각인 +20% · 보스에게는 배율 (보스전 최강 방지) */
+    if (enemy.def.warlord && !src.horn && !(enemy.hornBreakUntil > this.time)) { base *= WARLORD_BANNER; if (!(enemy.fafArmorMsg > this.time)) { enemy.fafArmorMsg = this.time + 0.8; this.effects.text(enemy.x, enemy.y - 34, '군기의 가호', '#ff8a6a'); } } /* 흑철의 대장군: 군기가 서 있는 동안 피해 25% */
+    if (this.trialW && this.trialDef.lastStand && this.player && this.player.maxHp) base *= 1 + Math.max(0, 1 - this.player.hp / this.player.maxHp) * this.trialDef.lastStand; /* 최후의 저항: 체력이 낮을수록 강해짐 */
     if (enemy.def.fafnir && !src.belly && !(enemy.fafStunUntil > this.time)) { base *= FAFNIR_ARMOR; if (!(enemy.fafArmorMsg > this.time)) { enemy.fafArmorMsg = this.time + 0.8; this.effects.text(enemy.x, enemy.y - 30, '황금 비늘', '#ffd84a'); } } /* [사용자 요청] 파프니르: 황금 비늘 — 구덩이에서 배를 찔러 쓰러뜨려야 제대로 들어감 */
     if (src.treasure && !src.holy) base *= this.treasureBossMult(enemy); /* 공격형 보구: 심층 보스는 절반 (롱기누스의 창 holy는 무시) */
     if (src.dragonMult && (enemy.def.boss || enemy.radius >= 18)) base *= src.dragonMult; /* 발뭉: 용을 벤 검 — 보스·거대한 적 추가 피해 */
@@ -3117,6 +3120,7 @@ class Game {
   onEnemyKilled(enemy) {
     if (enemy.rewardGiven) return;
     enemy.rewardGiven = true;
+    if (this.trialW && this.trialDef.onKill) this.trialDef.onKill(this, enemy); /* 검 던전: 처치 반응 (올리펀트 충전 등) */
     if (enemy.def.glitchCore) { const B = this.enemies.find((e) => e.alive && e.def.formless); if (B) { const d = Math.round(B.maxHp * 0.035); B.hp = Math.max(1, B.hp - d); B.hurtFlash = 0.1; this.effects.beamline(enemy.x, enemy.y, B.x, B.y - 18, 2, '#ff3af0'); this.effects.text(B.x, B.y - 40, '-' + d, '#ff8af8'); } } // 글리치 핵: 부서지면 본체에도 피해
     if (enemy.def.formless) for (const e of this.enemies) if (e !== enemy && e.alive && (e.def.glitchCore || e.def.mirrorDouble)) { e.alive = false; e.hp = 0; e.setState('DEAD'); e.rewardGiven = true; } // 본체가 쓰러지면 핵·거울도 사라짐
     { const fp = this.player; if (fp && fp.jobKillHeal && fp.state !== 'DEAD' && !enemy.def.dummy) { fp.hp = Math.min(fp.maxHp, fp.hp + fp.jobKillHeal); } } /* [직업 숙련] 망자의 수확: 처치 시 체력 회복 */

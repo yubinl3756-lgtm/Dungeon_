@@ -961,6 +961,19 @@ const DATA_ENEMIES = [
   // [사용자 결정] 로드 투 카멜롯 첫 보스: 태양의 원탁의 기사 가웨인 — 롱고미니아드보다 살짝 어렵게. 패턴·보구(갈라틴)·'정오' 강화는 Claude가 정한 [제안]
   //  정오(noon): 3페이즈에 들어서면 해가 가장 높이 떠 공격력 +15% (전승: 해가 높을수록 힘이 세짐)
   // [사용자 결정] 검 전용 던전 ① 파프니르의 동굴 — 황금을 품은 독룡 파프니르 (새 보스, 전용 그림 drawFafnir · 전용 패턴은 js/systems/sword_dungeons.js) · 수치는 [제안]
+  // [사용자 결정] 검 전용 던전 ② 론세스바예스 고개 — 흑철의 대장군 (새 보스, 전용 그림 drawWarlord · 패턴은 js/systems/sword_dungeons.js) · 수치는 [제안]
+  { id: 'boss_warlord', name: '흑철의 대장군', title: '론세스바예스를 막아선 자', sprite: 'ironknight', warlord: true, color: '#2a2228', phaseColors: ['#2a2228', '#4a2428', '#7a1a20'],
+    boss: true, aiType: 'boss', health: 4400, damage: 40, moveSpeed: 52, hitboxHalf: 15, knockbackResist: 1, attackCooldown: 0.6, bulletSpeed: 170,
+    rewardGold: 0, ultFrom: 2, ultCd: 20, patterns: [
+      { type: 'rallyTroops', name: '진군하라', count: 4, max: 8 }, { type: 'rallyTroops', name: '진군하라', count: 3, max: 8 },
+      { type: 'cavalryCharge', name: '기병 돌격', lanes: 3, gap: 34, tele: 1.0, speed: 420, w: 12, mult: 1.3 },
+      { type: 'arrowRain', name: '화살비', waves: 3, count: 8, radius: 20, delay: 0.8, spread: 120 },
+      { type: 'halberdSweep', name: '도끼창 휩쓸기', reach: 78, arc: 2.3, tele: 0.75, waves: 7, mult: 1.4 }],
+    phase2Patterns: [
+      { type: 'cavalryCharge', name: '기병 돌격', lanes: 5, gap: 30, tele: 0.85, speed: 480, w: 12, mult: 1.4 },
+      { type: 'arrowRain', name: '화살비', waves: 4, count: 10, radius: 22, delay: 0.7, spread: 140 },
+      { type: 'halberdSweep', name: '도끼창 휩쓸기', reach: 86, arc: 2.6, tele: 0.6, waves: 10, mult: 1.5 }],
+    finalPatterns: [{ type: 'warHorn', name: '대군의 뿔나팔', troops: 6, max: 10, volleys: 3 }] },
   { id: 'boss_fafnir', name: '파프니르', title: '황금을 품은 독룡', sprite: 'abzuserpent', fafnir: true, color: '#2a4a2a', phaseColors: ['#2a4a2a', '#3a6a2a', '#6a8a1a'],
     boss: true, aiType: 'boss', health: 4800, damage: 39, moveSpeed: 58, hitboxHalf: 16, /* [사용자 요청] 롱고미니아드(6400·37)보다 조금 어렵게 — 같은 월드(9)에서 황금 비늘(피해 30%)·쓰러짐 창을 감안한 실효 체력 약 1.15~1.2배 */ knockbackResist: 1, attackCooldown: 0.55, bulletSpeed: 160,
     rewardGold: 0, ultFrom: 2, ultCd: 18, patterns: [
