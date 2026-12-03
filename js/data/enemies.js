@@ -984,12 +984,16 @@ const DATA_ENEMIES = [
       { type: 'greatSweep', name: '대검 휩쓸기', times: 1, reach: 88, arc: 3.6, tele: 0.85, tele2: 0.5, mult: 1.4 },
       { type: 'gateShock', name: '성문 내려치기', rings: 2, gap: 0.5, speed: 150, maxR: 230, tele: 0.8, mult: 1.3 },
       { type: 'wallKnights', name: '성벽의 기사들', count: 3, max: 6 },
-      { type: 'copperVolley', name: '구리 깃 화살', volleys: 3, count: 7, arc: 0.9, speed: 180, interval: 0.45 }],
+      { type: 'copperVolley', name: '구리 깃 화살', volleys: 3, count: 7, arc: 0.9, speed: 180, interval: 0.45 },
+      { type: 'delayedSweep', name: '시간차 휩쓸기', times: 1, reach: 88, arc: 3.4, tele: 0.75, holdMin: 0.25, holdMax: 0.9, mult: 1.4 }], /* [사용자 요청] 변칙: 언제 벨지 모름 */
     phase2Patterns: [
       { type: 'lanceCharge', name: '기마창 돌격', times: 2, tele: 0.65, speed: 470, len: 320, w: 14, mult: 1.5 },
       { type: 'greatSweep', name: '대검 휩쓸기', times: 2, reach: 92, arc: 3.6, tele: 0.75, tele2: 0.45, mult: 1.5 },
       { type: 'gateShock', name: '성문 내려치기', rings: 3, gap: 0.45, speed: 165, maxR: 250, tele: 0.7, mult: 1.4 },
-      { type: 'shadowStep', name: '그림자 걸음', times: 3, hide: 0.45, dist: 46, reach: 70, arc: 2.4, tele: 0.45, mult: 1.4 }], /* [변칙] 등 뒤에서 나타남 */
+      { type: 'shadowStep', name: '그림자 걸음', times: 3, hide: 0.45, dist: 46, reach: 70, arc: 2.4, tele: 0.45, mult: 1.4 },
+      { type: 'delayedSweep', name: '시간차 휩쓸기', times: 2, reach: 92, arc: 3.4, tele: 0.65, holdMin: 0.2, holdMax: 1.0, mult: 1.5 },
+      { type: 'mirrorKnight', name: '거울 기사', reach: 84, arc: 2.6, tele: 0.85, mult: 1.4 }, /* [사용자 요청] 변칙: 앞뒤 동시 베기 */
+      { type: 'shieldCounter', name: '반격 자세', guard: 2.2, tele: 0.35, reach: 90, arc: 3.0, ringSpeed: 210, maxR: 200, mult: 1.6 }], /* [변칙] 등 뒤에서 나타남 */
     finalPatterns: [{ type: 'sorrowBells', name: '슬픔의 종소리', bells: 7, gap: 0.45, tele: 0.9, speed: 150, maxR: 150, mult: 1.4 }] },
   { id: 'boss_yodo', name: '요도에 홀린 검귀', title: '피를 머금은 대장간의 주인', sprite: 'gladghost', yodo: true, color: '#3a1a1e', phaseColors: ['#3a1a1e', '#6a1a22', '#a01a2a'],
     boss: true, aiType: 'boss', health: 4300, damage: 37, moveSpeed: 66, hitboxHalf: 14, knockbackResist: 1, attackCooldown: 0.55, bulletSpeed: 170, /* [사용자 요청] 무라마사 던전 — 같은 월드(9), 저주에 따른 피해(25~115%)를 감안 */

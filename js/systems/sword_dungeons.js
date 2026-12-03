@@ -15,7 +15,7 @@ const FAFNIR_WIN_LINES = [ // [임시] 검을 뽑은 뒤
 ];
 const SWORD_DUNGEONS = { // 검 → 던전 (웨일랜드 창에서 고름) · lock: 해금 조건 (sv) → 문구(잠김) 또는 null(열림)
   treasure_balmung: { trial: 'fafnir', name: '파프니르의 동굴' },
-  treasure_excalibur: { name: '호수의 성소', lock: () => '해금 조건 준비 중' }, // [사용자 결정] 엑스칼리버·아론다이트는 조건을 채워야 열림 (조건은 미정)
+  treasure_excalibur: { name: '호수의 성소', lock: () => '자격 불충분 — 검이 당신을 인정하지 않음' }, /* [사용자 결정] 문구 */ // [사용자 결정] 엑스칼리버·아론다이트는 조건을 채워야 열림 (조건은 미정)
   treasure_arondight: { name: '호수의 기사의 성', lock: () => '해금 조건 준비 중' },
   treasure_durandal: { trial: 'roncevaux', name: '론세스바예스 고개' }, treasure_twin_dragon: { name: '명량 해협' }, treasure_muramasa: { name: '요도의 대장간' }
 };
@@ -1073,7 +1073,7 @@ function drawCopperKnight(ctx, e) {
   ctx.fillStyle = '#0a0806'; ctx.fillRect(-4, -21, 9, 2); ctx.fillRect(0, -21, 2, 5); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = crack ? '#ffd84a' : '#8affe0'; ctx.fillRect(1, -21, 3, 1); ctx.restore(); // 눈구멍 (십자)
   ctx.fillStyle = '#2a4a5a'; ctx.fillRect(-1, -29, 2, 4); ctx.fillStyle = '#8ad8c8'; ctx.fillRect(-2, -31, 3, 2); // 투구 깃
   // 방패 (앞팔)
-  ctx.save(); ctx.translate(-8, -8); ctx.fillStyle = CUd; ctx.beginPath(); ctx.moveTo(-4, -6); ctx.lineTo(4, -6); ctx.lineTo(4, 3); ctx.lineTo(0, 9); ctx.lineTo(-4, 3); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#2a4a5a'; ctx.beginPath(); ctx.moveTo(-3, -5); ctx.lineTo(3, -5); ctx.lineTo(3, 2); ctx.lineTo(0, 7); ctx.lineTo(-3, 2); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#e8ecf0'; ctx.fillRect(-1, -3, 2, 7); ctx.fillRect(-2, -1, 4, 1); ctx.restore(); // 호숫빛 방패 + 은빛 문장
+  ctx.save(); ctx.translate(pose === 'guard' ? 8 : -8, pose === 'guard' ? -12 : -8); if (pose === 'guard') ctx.scale(1.3, 1.3); ctx.fillStyle = CUd; ctx.beginPath(); ctx.moveTo(-4, -6); ctx.lineTo(4, -6); ctx.lineTo(4, 3); ctx.lineTo(0, 9); ctx.lineTo(-4, 3); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#2a4a5a'; ctx.beginPath(); ctx.moveTo(-3, -5); ctx.lineTo(3, -5); ctx.lineTo(3, 2); ctx.lineTo(0, 7); ctx.lineTo(-3, 2); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#e8ecf0'; ctx.fillRect(-1, -3, 2, 7); ctx.fillRect(-2, -1, 4, 1); ctx.restore(); // 호숫빛 방패 + 은빛 문장
   // 대검 / 창 (뒷팔)
   ctx.save(); const ang = pose === 'lance' ? 0 : pose === 'raise' ? -2.3 : sw > 0 ? -2.3 + (0.3 - sw) / 0.3 * 3.0 : 0.9; ctx.translate(7, -9); ctx.rotate(ang);
   ctx.fillStyle = CUd; ctx.fillRect(-2, -1, 5, 3); ctx.fillStyle = CU2; ctx.fillRect(2, -3, 2, 7); if (pose === 'lance') { ctx.fillStyle = '#a8a8b8'; ctx.fillRect(4, -1, 30, 2); ctx.fillStyle = '#e8ecf0'; ctx.beginPath(); ctx.moveTo(34, -3); ctx.lineTo(40, 0); ctx.lineTo(34, 3); ctx.closePath(); ctx.fill(); }
@@ -1083,12 +1083,60 @@ function drawCopperKnight(ctx, e) {
   if (e.aronHide > 0 && G && Math.random() < 0.6) G.effects.part(e.x + randInt(-12, 12), e.y - randInt(0, 30), randInt(-20, 20), -20, { color: '#8ad8c8', life: 0.5, size: 2, size2: 0, add: true });
   if (dead && G && Math.random() < 0.5) G.effects.part(e.x + randInt(-14, 14), e.y - randInt(0, 30), randInt(-30, 30), -20, { color: Math.random() < 0.5 ? '#b8703a' : '#4aa088', life: 0.6, size: 2, size2: 0, grav: 160 });
 }
-function drawCopperWarn(ctx, e) { const W = e.aronWarn, t = performance.now() / 1000; ctx.save();
+function drawCopperWarn(ctx, e) { const typ = e.state === 'ATTACK' && e.pat ? e.pat.type : null, W0 = e.aronWarn, W = W0 && ((W0.kind === 'cone2' && typ !== 'mirrorKnight') || (W0.hold && typ !== 'delayedSweep')) ? null : W0, t = performance.now() / 1000; ctx.save();
   if (W && W.kind === 'path') { ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(W.ang); ctx.globalAlpha = 0.14 + 0.3 * W.k; ctx.fillStyle = '#ff5a3a'; ctx.fillRect(0, -W.w, W.len, W.w * 2); ctx.globalAlpha = 0.9; ctx.fillStyle = '#bfe8ff'; ctx.fillRect(0, -1, W.len * W.k, 2); ctx.restore(); }
   if (W && W.kind === 'cone') { ctx.globalAlpha = 0.14 + 0.3 * W.k; ctx.fillStyle = '#ff5a3a'; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.arc(e.x, e.y, W.len, W.ang - W.arc / 2, W.ang + W.arc / 2); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 0.9; ctx.strokeStyle = '#bfe8ff'; ctx.beginPath(); ctx.arc(e.x, e.y, W.len * W.k, W.ang - W.arc / 2, W.ang + W.arc / 2); ctx.stroke(); }
   if (W && W.kind === 'slam') { ctx.globalAlpha = 0.2 + 0.5 * W.k; ctx.strokeStyle = '#ff5a3a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(e.x, e.y, 20 + 30 * (1 - W.k), 0, TAU); ctx.stroke(); ctx.lineWidth = 1; }
-  if (W && W.k > 0.8 && (W.kind === 'cone' || W.kind === 'path')) { ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 30); hudText(ctx, '지금!', e.x, e.y - 58, '#bfe8ff', 'center', 8); } // 간파 타이밍
-  if (e.pat && e.pat.type === 'gateShock' && e.state === 'ATTACK' && e.aronRings) for (const r of e.aronRings) { ctx.globalAlpha = 0.85; ctx.strokeStyle = '#bfe8ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, r, 0, TAU); ctx.stroke(); ctx.strokeStyle = '#ff5a3a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(e.x, e.y, r + 4, 0, TAU); ctx.stroke(); }
+  if (W && W.kind === 'cone2') for (const [cx, cy, a] of W.cones) { ctx.globalAlpha = 0.14 + 0.3 * W.k; ctx.fillStyle = '#ff5a3a'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, W.len, a - W.arc / 2, a + W.arc / 2); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 0.9; ctx.strokeStyle = '#bfe8ff'; ctx.beginPath(); ctx.arc(cx, cy, W.len * W.k, a - W.arc / 2, a + W.arc / 2); ctx.stroke(); }
+  if (W && W.hold) { ctx.globalAlpha = W.now ? 0.55 : 0.12 + 0.12 * Math.sin(t * 25); ctx.fillStyle = W.now ? '#ffffff' : '#ff5a3a'; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.arc(e.x, e.y, W.len, W.ang - W.arc / 2, W.ang + W.arc / 2); ctx.closePath(); ctx.fill(); } // 버티는 동안 깜박임 → 진짜 번뜩임은 하얗게
+  if (e.aronPose === 'guard' && e.aronGuardUntil > (typeof game !== 'undefined' ? game.time : 0)) { ctx.globalAlpha = 0.5 + 0.3 * Math.sin(t * 8); ctx.strokeStyle = '#bfe8d8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(e.x, e.y - 10, 26, 0, TAU); ctx.stroke(); ctx.lineWidth = 1; }
+  if (W && W.hold) { if (W.now) { ctx.globalAlpha = 1; hudText(ctx, '지금!', e.x, e.y - 58, '#ffffff', 'center', 9); } }
+  else if (W && W.k > 0.8 && W.kind === 'cone2') { ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 30); hudText(ctx, '지금!', e.x, e.y - 58, '#bfe8ff', 'center', 8); }
+  else if (W && W.k > 0.8 && (W.kind === 'cone' || W.kind === 'path')) { ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 30); hudText(ctx, '지금!', e.x, e.y - 58, '#bfe8ff', 'center', 8); } // 간파 타이밍
+  if (e.pat && /^(gateShock|shieldCounter)$/.test(e.pat.type) && e.state === 'ATTACK' && e.aronRings) for (const r of e.aronRings) { ctx.globalAlpha = 0.85; ctx.strokeStyle = '#bfe8ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, r, 0, TAU); ctx.stroke(); ctx.strokeStyle = '#ff5a3a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(e.x, e.y, r + 4, 0, TAU); ctx.stroke(); }
   if (e.pat && e.pat.type === 'sorrowBells' && e.state === 'ATTACK' && e.aronBells) for (const B of e.aronBells) { const T = (e.pd.t || 0); if (!B.live) { const k = clamp(1 - (B.at - T) / 0.8, 0, 1); if (k <= 0) continue; ctx.globalAlpha = 0.3 + 0.5 * k; ctx.fillStyle = '#c8a040'; ctx.fillRect(Math.round(B.x) - 3, Math.round(B.y) - 10, 6, 7); ctx.fillRect(Math.round(B.x) - 4, Math.round(B.y) - 4, 8, 2); ctx.strokeStyle = '#ff5a3a'; ctx.beginPath(); ctx.arc(B.x, B.y, 6 + 20 * (1 - k), 0, TAU); ctx.stroke(); continue; }
     if (B.r > 0 && B.r < 400) { ctx.globalAlpha = 0.85; ctx.strokeStyle = '#bfe8ff'; ctx.lineWidth = B.big ? 4 : 3; ctx.beginPath(); ctx.arc(B.x, B.y, B.r, 0, TAU); ctx.stroke(); ctx.lineWidth = 1; } } // 종 + 퍼지는 고리
   ctx.restore(); ctx.globalAlpha = 1; }
+
+// ── [사용자 요청] 구리 기사 변칙 패턴
+class CopperPhantom { // 거울 기사: 반투명한 구리 기사의 환영
+  constructor(e, x, y) { this.e = e; this.x = x; this.y = y; this.alive = true; this.fx = { x, y, state: 'CHASE', stateTime: 0, phase: e.phase, aronHide: 0.45, aronPose: 'raise', aronSwing: 0 }; }
+  update() { const e = this.e; if (!e.alive || e.aronPhantom !== this || e.state !== 'ATTACK' || !e.pat || e.pat.type !== 'mirrorKnight') { this.alive = false; if (e.aronPhantom === this) e.aronPhantom = null; } } // 패턴이 끊기면 환영도 사라짐
+  render(ctx) { this.fx.aronPose = this.e.aronPose; this.fx.aronSwing = this.e.aronSwing; this.fx.x = this.x; this.fx.y = this.y; drawCopperKnight(ctx, this.fx); }
+}
+Object.assign(BOSS_PATTERNS, {
+  // 시간차 휩쓸기: 예고가 꽉 찬 뒤에도 바로 베지 않고 들쭉날쭉하게 버팀 — 칼이 번뜩이는 순간(진짜 '지금!')에 대시해야 간파 (일찍 대시하면 헛방)
+  delayedSweep: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 0) + dt; d.k = d.k || 0;
+    if (!d.st) { d.st = 'step'; d.t = 0; }
+    if (d.st === 'step') { const dx = p.x - e.x, dy = p.y - e.y, dd = Math.hypot(dx, dy) || 1; if (dd > P.reach * 0.6 && d.t < 0.7 / spd) { moveAndCollide(e, dx / dd * 150 * spd * dt, dy / dd * 150 * spd * dt, world.map); return false; }
+      d.st = 'warn'; d.t = 0; d.ang = Math.atan2(p.y - e.y, p.x - e.x); d.hold = P.holdMin + Math.random() * (P.holdMax - P.holdMin); e.aronWarn = d.W = { kind: 'cone', ang: d.ang, arc: P.arc, len: P.reach, k: 0, hold: false }; e.aronPose = 'raise'; return false; }
+    if (d.st === 'warn') { const T = P.tele / spd; d.W.k = Math.min(1, d.t / T); if (d.t >= T) { d.W.hold = true; if (!d.said) { d.said = true; world.effects.text(e.x, e.y - 50, '…', '#bfe8ff'); } }
+      d.W.now = d.t >= T + (d.hold - 0.14) / spd; // 진짜 번뜩임 (0.14초 전)
+      if (d.t >= T + d.hold / spd) { e.aronWarn = null; e.aronPose = 'swing'; e.aronSwing = 0.3; d.said = false;
+        world.eachTarget((q) => { const dx = q.x - e.x, dy = q.y - e.y, dd = Math.hypot(dx, dy); if (dd < P.reach + q.half + (aronDashing(q) ? 10 : 0) && (dd < 12 || angleDiff(Math.atan2(dy, dx), d.ang) < P.arc / 2)) aronStrike(world, e, q, P.mult); });
+        world.effects.slash(e.x, e.y - 6, d.ang, P.reach, P.arc, '#8ad8c8'); world.effects.slash(e.x, e.y - 6, d.ang, P.reach * 0.7, P.arc * 0.8, '#ffffff'); world.addShake(0.3, 5); SFX.play('heavy', 0.05);
+        d.k++; if (d.k >= P.times) { d.st = 'rest'; d.t = 0; } else { d.st = 'step'; d.t = 0; } } return false; }
+    if (d.st === 'rest') { if (d.t >= 0.45 / spd) { e.aronPose = null; return true; } return false; }
+    return true; } },
+  // 거울 기사: 내 반대편에 구리 기사의 환영이 나타나 앞뒤에서 동시에 벰 — 둘 중 하나에 파고들어 간파하거나 옆으로 빠져야 함
+  mirrorKnight: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 0) + dt; d.k = d.k || 0;
+    if (!d.st) { const mx = 2 * p.x - e.x, my = 2 * p.y - e.y, ok = !overlapsSolid(mx, my, 12, world.map), R = swordRoomRect(world); d.px = ok ? mx : clamp(mx, R.x0 + 20, R.x1 - 20); d.py = ok ? my : clamp(my, R.y0 + 20, R.y1 - 20);
+      const Ph = new CopperPhantom(e, d.px, d.py); e.aronPhantom = Ph; world.zones.push(Ph); world.effects.burst(d.px, d.py, '#8ad8c8', 16); world.effects.text(d.px, d.py - 50, '거울 기사', '#8ad8c8', true); SFX.play('gate', 0.12);
+      d.st = 'warn'; d.t = 0; d.a1 = Math.atan2(p.y - e.y, p.x - e.x); d.a2 = Math.atan2(p.y - d.py, p.x - d.px); e.aronWarn = d.W = { kind: 'cone2', cones: [[e.x, e.y, d.a1], [d.px, d.py, d.a2]], arc: P.arc, len: P.reach, k: 0 }; e.aronPose = 'raise'; }
+    if (d.st === 'warn') { d.W.cones[0][0] = e.x; d.W.cones[0][1] = e.y; d.W.k = Math.min(1, d.t / (P.tele / spd)); if (d.W.k >= 1) { e.aronWarn = null; e.aronPose = 'swing'; e.aronSwing = 0.3; e.mirA = null; e.mirB = null;
+        for (const [cx, cy, a, key] of [[e.x, e.y, d.a1, 'mirA'], [d.px, d.py, d.a2, 'mirB']]) { world.eachTarget((q) => { const dx = q.x - cx, dy = q.y - cy, dd = Math.hypot(dx, dy); if (dd < P.reach + q.half + (aronDashing(q) ? 10 : 0) && (dd < 12 || angleDiff(Math.atan2(dy, dx), a) < P.arc / 2)) world.hitOnce(e, 'mirHit', q, () => aronStrike(world, e, q, P.mult)); }); world.effects.slash(cx, cy - 6, a, P.reach, P.arc, '#8ad8c8'); }
+        e.mirHit = null; world.addShake(0.35, 6); SFX.play('heavy', 0.06); d.st = 'rest'; d.t = 0; } return false; }
+    if (d.st === 'rest') { if (d.t >= 0.5 / spd) { e.aronPhantom = null; e.aronPose = null; world.effects.burst(d.px, d.py, '#8ad8c8', 10); return true; } return false; }
+    return true; } },
+  // 반격 자세: 방패를 세우고 멈춤 — 이때 때리면 피해가 막히고 곧바로 빠른 충격파 고리 + 휩쓸기로 반격 (반격을 간파하면 큰 기회), 안 때리면 그냥 풀림
+  shieldCounter: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 0) + dt;
+    if (!d.st) { d.st = 'guard'; d.t = 0; e.aronGuardUntil = world.time + P.guard / spd; e.aronCountered = false; e.aronPose = 'guard'; world.effects.text(e.x, e.y - 50, '방패를 세웠다 — 섣불리 치지 마라', '#bfe8d8', true); SFX.play('gate', 0.1); }
+    if (d.st === 'guard') { if (e.aronCountered) { d.st = 'wind'; d.t = 0; e.aronGuardUntil = 0; d.ang = Math.atan2(p.y - e.y, p.x - e.x); e.aronWarn = d.W = { kind: 'cone', ang: d.ang, arc: P.arc, len: P.reach, k: 0 }; e.aronPose = 'raise'; world.effects.text(e.x, e.y - 50, '반격!', '#ff8a6a', true); SFX.play('heavy', 0.06); return false; }
+      if (world.time >= e.aronGuardUntil) { e.aronPose = null; return true; } return false; }
+    if (d.st === 'wind') { d.W.k = Math.min(1, d.t / (P.tele / spd)); if (d.W.k >= 1) { e.aronWarn = null; e.aronPose = 'swing'; e.aronSwing = 0.3; e.cntHit = null;
+        world.eachTarget((q) => { const dx = q.x - e.x, dy = q.y - e.y, dd = Math.hypot(dx, dy); if (dd < P.reach + q.half + (aronDashing(q) ? 10 : 0) && (dd < 12 || angleDiff(Math.atan2(dy, dx), d.ang) < P.arc / 2)) world.hitOnce(e, 'cntHit', q, () => aronStrike(world, e, q, P.mult)); });
+        world.effects.slash(e.x, e.y - 6, d.ang, P.reach, P.arc, '#ff8a6a'); world.addShake(0.3, 5); d.st = 'ring'; d.t = 0; d.r = 20; e.cntRing = null; } return false; }
+    if (d.st === 'ring') { d.r += P.ringSpeed * spd * dt; e.aronRings = d.r < P.maxR ? [d.r] : null; world.eachTarget((q) => { const dd = Math.hypot(q.x - e.x, q.y - e.y); if (Math.abs(dd - d.r) < 7 + q.half && d.r < P.maxR) world.hitOnce(e, 'cntRing', q, () => aronStrike(world, e, q, P.mult)); });
+      if (d.r >= P.maxR) { e.aronRings = null; e.aronPose = null; return true; } return false; }
+    return true; } }
+});
