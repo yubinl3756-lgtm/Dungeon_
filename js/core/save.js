@@ -8,7 +8,7 @@ function freeHeroes() { return DATA_HEROES.filter((h) => h.price === 0).map((h) 
 function defaultSave() {
   return { bank: 0, unlocked: freeHeroes(), selected: 'hero_swordsman', armory: [], loadout: null,
     discovered: DATA_HEROES.map((h) => h.startWeapon), clears: 0, bestStage: 0,
-    prologueSeen: false, sanctumReached: false, treasures: [], treasureEquipped: null, run: null, runReviveUsed: false, jobLv: {}, skins: [], skinOn: {}, giftsUsed: [], lineChoice: {}, deepCheckpointArchive: {}, coopRuns: {}, coopRecords: {}, coopStats: {}, mileage: 0, shards: {}, supplyStash: {}, legIntroSeen: [] };
+    prologueSeen: false, sanctumReached: false, treasures: [], treasureEquipped: null, excalToOrion: true, /* 새 저장은 변환 대상 아님 */ run: null, runReviveUsed: false, jobLv: {}, skins: [], skinOn: {}, giftsUsed: [], lineChoice: {}, deepCheckpointArchive: {}, coopRuns: {}, coopRecords: {}, coopStats: {}, mileage: 0, shards: {}, supplyStash: {}, legIntroSeen: [] };
 }
 // 깨진 저장 정리: 형식이 이상한 칸은 기본값으로 (게임이 멈추거나 이어하기 창에 갇히지 않게)
 function sanitizeSave(s) {
@@ -26,6 +26,14 @@ function sanitizeSave(s) {
   const r = s.run, okRun = r && typeof r === 'object' && DATA_HEROES.some((h) => h.id === r.hero) && Number.isInteger(r.worldIdx) && r.worldIdx >= 0 && Number.isInteger(r.levelIdx) && r.levelIdx >= 0 && r.levelIdx < STAGES_PER_WORLD && r.p && typeof r.p === 'object' && Array.isArray(r.p.weapons);
   if (r && !okRun) s.run = null; // 이어하기 기록이 깨졌으면 버림
   if (!DATA_HEROES.some((h) => h.id === s.selected)) s.selected = D.selected;
+  if (!s.excalToOrion) { /* [사용자 결정] 1회 변환: 지금 가진 엑스칼리버 → 오리온의 활 (이미 있으면 겹치지 않게) · 장착·이어하기·심층 기록 속 보구도 함께 */
+    const X = 'treasure_excalibur', O = 'treasure_orion_bow';
+    if (s.treasures.includes(X)) { s.treasures = s.treasures.filter((t) => t !== X); if (!s.treasures.includes(O)) s.treasures.push(O); }
+    if (s.treasureEquipped === X) s.treasureEquipped = O;
+    const walk = (o, d) => { if (!o || typeof o !== 'object' || d > 5) return; for (const k of Object.keys(o)) { if (k === 'treasure' && o[k] === X) o[k] = O; else walk(o[k], d + 1); } };
+    for (const k of ['run', 'deepCheckpoints', 'deepCheckpointArchive', 'coopRuns']) walk(s[k], 0);
+    s.excalToOrion = true;
+  }
   return s;
 }
 // 로그인한 계정의 저장 칸 (게스트는 저장하지 않음)
@@ -33,7 +41,7 @@ function loadSave() {
   if (!Auth.current) return defaultSave();
   try {
     const raw = localStorage.getItem(Auth.saveKeyOf(Auth.current));
-    if (raw) { const s = sanitizeSave(Object.assign(defaultSave(), JSON.parse(raw))); for (const id of freeHeroes()) if (!s.unlocked.includes(id)) s.unlocked.push(id); return s; } // 나중에 기본 해금된 직업도 열어 줌
+    if (raw) { const o = JSON.parse(raw); if (o && typeof o === 'object' && !('excalToOrion' in o)) o.excalToOrion = false; /* 예전 저장 → 엑스칼리버 변환 대상 */ const s = sanitizeSave(Object.assign(defaultSave(), o)); for (const id of freeHeroes()) if (!s.unlocked.includes(id)) s.unlocked.push(id); return s; } // 나중에 기본 해금된 직업도 열어 줌
   } catch (e) { /* 저장소 사용 불가 */ }
   return defaultSave();
 }
