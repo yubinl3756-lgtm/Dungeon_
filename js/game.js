@@ -1165,7 +1165,8 @@ class Game {
   loadStage() {
     const W = this.W;
     if (W.deep && !W.trial && !this.coopRunKey) this.save.bestDeep = Math.max(this.save.bestDeep || 0, W.depth); // 솔로 심층 기록만 갱신
-    const map = W.trial ? generateDungeon({ roomCount: W.rooms || 2, specials: ['boss'], waves: W.waves || 0, palette: W.palette, bossSize: W.bossRoom }) // 시련: 시작 방 + 보스 방 (카멜롯은 전투 방도)
+    const map = W.trial && W.arena ? buildBossArena({ palette: W.palette, size: W.arena, mid: W.mid, waves: W.waves, pillars: false }) // [사용자 요청] 검 던전: 넓은 보스 동굴 (시작 → 전투 방 → 아레나)
+      : W.trial ? generateDungeon({ roomCount: W.rooms || 2, specials: ['boss'], waves: W.waves || 0, palette: W.palette, bossSize: W.bossRoom }) // 시련: 시작 방 + 보스 방 (카멜롯은 전투 방도)
       : W.town ? buildTown({ palette: W.palette }) // 심층 50: 개척자의 마을
       : W.bossOnly ? buildBossArena({ palette: W.palette, size: W.arena }) // 심층 40: 시작 방 + 바로 위 거대 아레나
       : this.isBossStage

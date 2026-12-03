@@ -40,12 +40,12 @@ TRIALS.fafnir = {
   again: '지거나 그만둬도 잃는 것은 없고, 언제든 웨일랜드에게서 다시 길을 들을 수 있습니다',
   winText: '발뭉을 손에 넣었습니다', winSub: '보구 발뭉 — 로비의 보구 보관대에서 장착할 수 있습니다', winLines: () => FAFNIR_WIN_LINES, introLines: () => FAFNIR_INTRO_LINES,
   world: 9, /* 롱고미니아드의 시련과 같은 월드 — 난이도를 그 기준으로 맞춤 */
-  W: { name: '파프니르의 동굴', boss: 'boss_fafnir', trial: true, rooms: 3, waves: 1, sanctum: false, deep: false, bossRoom: [25, 19],
+  W: { name: '파프니르의 동굴', boss: 'boss_fafnir', trial: true, rooms: 3, waves: 1, arena: [43, 29], mid: [21, 15], /* [사용자 요청] 맵 크게: 보스 동굴 25×19 → 43×29, 전투 방도 넓게 */ sanctum: false, deep: false, bossRoom: [25, 19],
     enemies: [['enemy_bat_001', 3], ['enemy_mole_001', 2], ['enemy_cgolem_001', 1]],
     palette: { style: 'cave', accent: '#ffd84a', floor: ['#3a2e1e', '#3d3120'], corridor: ['#2a2218', '#2c241a'], wall: '#3a3020', wallTop: '#4e4228', wallFace: '#6a5a30', faceLine: '#5a4a28', deco: 'rgba(255,216,74,0.35)' } },
   kit: { hp: 130, rarity: ['legendary', 'epic'], lv: 3, buffs: 4 },
   setup(game) { const br = game.map.rooms.find((r) => r.type === 'boss'); if (!br) return; game.fafPits = []; // 보스방 가운데 줄에 구덩이 셋
-    for (const dx of [-7, 0, 7]) { const c = game.map.tileCenter(br.cx + dx, br.cy + 1); const P = new SiegfriedPit(c.x, c.y); game.props.push(P); game.fafPits.push(P); } }
+    for (const dx of [-12, 0, 12]) { const c = game.map.tileCenter(br.cx + dx, br.cy + 2); /* 넓어진 동굴에 맞춰 간격도 넓게 */ const P = new SiegfriedPit(c.x, c.y); game.props.push(P); game.fafPits.push(P); } }
 };
 
 // ── 파프니르 전용 패턴
