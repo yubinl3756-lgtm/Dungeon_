@@ -430,11 +430,11 @@ Object.assign(BOSS_PATTERNS, {
   // 궁극기 — 독무: 동굴 전체가 독 안개로 덮임 · 숨을 쉴 수 있는 작은 빈자리 몇 곳만 남음 (매번 자리가 바뀜)
   miasma: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 0) + dt;
     if (!d.st) { d.st = 'warn'; d.t = 0; d.k = 0; world.screenFlash = 0.2; world.flashColor = '120,220,80'; world.showBanner('독무', '독 안개를 피해 빈자리로!', '#9ae84a'); }
-    if (d.st === 'warn' && !e.fafWarn) { const R = swordRoomRect(world), cs = []; let guard = 0;
+    if (d.st === 'warn' && !d.W) { const R = swordRoomRect(world), cs = []; let guard = 0;
       while (cs.length < P.safe && guard++ < 200) { const near = cs.length === 0; const x = near ? clamp(p.x + (Math.random() - 0.5) * 220, R.x0 + 30, R.x1 - 30) : R.x0 + 30 + Math.random() * (R.x1 - R.x0 - 60), y = near ? clamp(p.y + (Math.random() - 0.5) * 140, R.y0 + 30, R.y1 - 30) : R.y0 + 30 + Math.random() * (R.y1 - R.y0 - 60);
         if (overlapsSolid(x, y, 10, world.map) || (near && Math.hypot(x - p.x, y - p.y) < 70) || cs.some((c) => Math.hypot(c.x - x, c.y - y) < 90)) continue; cs.push({ x, y, r: P.radius }); }
-      e.fafWarn = { kind: 'safe', circles: cs, rect: R, k: 0 }; world.zones.push(new MiasmaSafeMarks(e, e.fafWarn)); d.t = 0; SFX.play('heavy', 0.04); }
-    if (d.st === 'warn') { e.fafWarn.k = Math.min(1, d.t / (P.tele / spd)); if (d.t >= P.tele / spd) { const W = e.fafWarn; e.fafWarn = null; d.k++; d.st = 'gap'; d.t = 0;
+      e.fafWarn = d.W = { kind: 'safe', circles: cs, rect: R, k: 0 }; world.zones.push(new MiasmaSafeMarks(e, d.W)); d.t = 0; SFX.play('heavy', 0.04); }
+    if (d.st === 'warn') { e.fafWarn = d.W; d.W.k = Math.min(1, d.t / (P.tele / spd)); if (d.t >= P.tele / spd) { const W = d.W; d.W = null; e.fafWarn = null; d.k++; d.st = 'gap'; d.t = 0;
         world.eachTarget((q) => { if (!W.circles.some((c) => Math.hypot(q.x - c.x, q.y - c.y) < c.r - 2)) world.damagePlayer(Math.round(e.damage * P.mult)); });
         world.screenFlash = 0.3; world.flashColor = '120,220,80'; world.addShake(0.35, 6); SFX.play('heavy', 0.06);
         for (let i = 0; i < 40; i++) world.effects.part(W.rect.x0 + Math.random() * (W.rect.x1 - W.rect.x0), W.rect.y0 + Math.random() * (W.rect.y1 - W.rect.y0), randInt(-20, 20), -30, { color: '#7ad84a', life: 0.8, size: 4, size2: 0, add: true }); } return false; }

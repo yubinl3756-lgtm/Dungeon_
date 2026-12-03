@@ -2319,14 +2319,14 @@ class Game {
         this.zones.push(new BloodStorm(p, { r: R, gather: 0.55, life: fx ? 3.8 : 3, tick: 0.3, dmg: 32, bigDmg: 150, lifesteal: 0.2, feast: true, kb: 10, capHp: 0.04, bigCapHp: 0.12, execute: 0.6 })); /* [사용자 요청] 막타용: 체력 35% 넘는 적에게는 대폭발 최대 12% · 틱당 최대 4% / 빈사 적에게는 피해 +60% */
         break; }
       case 'ancientroot': { const fx = p.jobSkillFx === 'ancientroot'; nova(fx ? 170 : 140, 170, { color: '#7adf4a', root: fx ? 4.5 : 3, kb: 0, status: { type: 'poison', chance: 1, duration: fx ? 7 : 5, dps: 36 } }); this.addShake(0.3, 5); break; } /* [숙련] 고대 결박: 범위·속박↑ */
-      case 'bearform': case 'bearform2': case 'primal': { const C = { bearform: [10, 0.3, 0.2, 0], bearform2: [12, 0.3, 0.25, 16], primal: [11, 0.4, 0.42, 24] }[p.skillId]; /* [사용자 결정] 3진 전은 기동형(빠른 짐승): 피해 감소 낮추고 이동·대시·베기 속도↑ — 아래 mobile */ /* [사용자 요청] 공격력 +45/40/70% → +35/30/55%, 피해 감소 45/48/52% → 35/38/42% (대신 베기 사거리 52 → 66) */ // [밸런스 조정] 원시의 군주 공격력 증가 +95% → +80% → +70%, 변신시간 14초 → 11초 · [변신 너프] 공격력 +55/60/80% → +45/40/70% (1차 진화는 한 번 더 너프), 받는 피해 감소 55/58/62% → 45/48/52% (대신 베기 사거리 40 → 52)
+      case 'bearform': case 'bearform2': case 'primal': { const C = { bearform: [10, 0.3, 0.2, 0], bearform2: [12, 0.3, 0.25, 16], primal: [11, 0.4, 0.42, 28] }[p.skillId]; /* [사용자 결정] 3진 전은 기동형(빠른 짐승): 피해 감소 낮추고 이동·대시·베기 속도↑ — 아래 mobile */ /* [사용자 요청] 공격력 +45/40/70% → +35/30/55%, 피해 감소 45/48/52% → 35/38/42% (대신 베기 사거리 52 → 66) */ // [밸런스 조정] 원시의 군주 공격력 증가 +95% → +80% → +70%, 변신시간 14초 → 11초 · [변신 너프] 공격력 +55/60/80% → +45/40/70% (1차 진화는 한 번 더 너프), 받는 피해 감소 55/58/62% → 45/48/52% (대신 베기 사거리 40 → 52)
         const primalMastery = p.skillId === 'primal' && p.jobSkillFx === 'primal';
         if (primalMastery) { C[0] += 3; C[1] += 0.2; } /* [숙련] 태초 각성: 변신 지속·공격력 보너스 유지 */
         const mobile = p.skillId !== 'primal'; p.buffT = C[0]; p.buffAtk = C[1]; p.buffGuard = C[2]; p.buffSpeed = mobile ? (p.skillId === 'bearform2' ? 0.35 : 0.3) : 0; p.buffKillHeal = 0; p.beastDash = mobile ? 0.5 : 0; /* 기동형: 이동 +30/35%, 대시 쿨타임 절반 */
         p.transformT = C[0]; p.transformSkill = p.skillId; // [변신] 변신 상태: 무기 불가 + 근접 베기 (이펙트/강공), 받는 피해 감소↑
         const samSkin = this.skinSprite && this.skinSprite(p.hero.id, this.playerLineId(p)) === 'druid_bandi', auraC = samSkin ? '#5ef4ff' : '#c8a070'; // [변신 스킨] 샘이면 발밑 오라·발동 연출을 날개색(시안)으로
-        if (C[3]) this.zones.push(new SkillAura(p, { r: p.skillId === 'primal' ? 66 : 50, life: C[0], tick: 0.3, dmg: C[3], color: auraC, kind: 'blood', lifesteal: p.skillId === 'primal' ? 0.12 : 0 })); /* [사용자 요청] 오라 흡혈 0.35 → 0.12 */
-        if (primalMastery) this.explodeAt(p.x, p.y, 66, { color: auraC, hurtEnemies: true, src: { damage: D(120), mods: p.mods, knockback: 10 } }); /* [숙련 Lv.10] 변신 시작 순간 오라 범위에 원시 폭발 */
+        if (C[3]) this.zones.push(new SkillAura(p, { r: p.skillId === 'primal' ? 60 : 50, life: C[0], tick: 0.3, dmg: C[3], color: auraC, kind: 'blood', lifesteal: p.skillId === 'primal' ? 0.12 : 0 })); /* [사용자 요청] 오라 흡혈 0.35 → 0.12 */
+        if (primalMastery) this.explodeAt(p.x, p.y, 60, { color: auraC, hurtEnemies: true, src: { damage: D(120), mods: p.mods, knockback: 10 } }); /* [숙련 Lv.10] 변신 시작 순간 오라 범위에 원시 폭발 */
         if (p.skillId === 'primal') p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * 0.1)); /* [사용자 요청] 변신 회복 25% → 10% */
         this.effects.burst(p.x, p.y, auraC, 18); this.effects.ring(p.x, p.y, 34, auraC); this.effects.text(p.x, p.y - 20, '야성의 힘!', samSkin ? '#aef4ff' : '#e0c090'); this.addShake(0.15, 3); break; }
       // 암살자 · 독 갈래
