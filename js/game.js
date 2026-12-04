@@ -1084,14 +1084,14 @@ class Game {
     const p = this.player;
     return { v: 1, t: Date.now(), hero: p.hero.id, zone: this.areaId || null, zf: this.zoneField || 0, zr: this.zoneRights || 0, worldIdx: this.worldIdx, levelIdx: this.levelIdx, bcp: this.babylonCp || null, gold: this.gold, kills: this.kills, start: this.runStart || null,
       p: { maxHp: p.maxHp, hp: p.hp, maxShield: p.maxShield, maxEnergy: p.maxEnergy, energy: p.energy, moveSpeed: p.moveSpeed,
-        dashCdMax: p.dashCdMax, skillCdMax: p.skillCdMax, vampire: p.vampire, damageReduction: p.damageReduction, goldBonus: p.goldBonus || 0, goldRemainder: p.goldRemainder || 0, feast: p.feast || 0,
+        dashCdMax: p.dashCdMax, skillCdMax: p.skillCdMax, vampire: p.vampire, damageReduction: p.damageReduction, goldBonus: p.goldBonus || 0, goldRemainder: p.goldRemainder || 0, energyCostReduction: p.energyCostReduction || 0, bossDamageBonus: p.bossDamageBonus || 0, feast: p.feast || 0,
         feastPenaltyActive: !!p.feastPenaltyActive, feastPenaltyFactor: p.feastPenaltyFactor || 1, feastPenaltyReleased: !!p.feastPenaltyReleased,
         stats: Object.assign({}, p.stats), buffs: p.buffs.slice(), weapons: p.weapons.map((w) => w.def.id), weaponLv: p.weapons.map((w) => w.lv || 0), slot: p.slot,
         treasure: p.treasure ? p.treasure.id : null, line: p.line ? p.line.id : null, rank: p.rank || 0, hybrid: p.hybrid ? { id: p.hybrid.id, el: p.hybrid.el } : null, fleeceUsed: p.fleeceUsed || 0 } };
   }
   playerFromSnapshot(hero, s, p = new Player(0, 0, hero, this.data.base)) { // 저장된 캐릭터 상태 → 플레이어 (이어하기·심층 기록 공용)
     return this.withPlayer(p, () => {
-      for (const k of ['maxHp', 'hp', 'maxShield', 'maxEnergy', 'energy', 'moveSpeed', 'dashCdMax', 'skillCdMax', 'vampire', 'damageReduction', 'goldBonus', 'goldRemainder', 'fleeceUsed', 'feast']) if (typeof s[k] === 'number') p[k] = s[k];
+      for (const k of ['maxHp', 'hp', 'maxShield', 'maxEnergy', 'energy', 'moveSpeed', 'dashCdMax', 'skillCdMax', 'vampire', 'damageReduction', 'goldBonus', 'goldRemainder', 'energyCostReduction', 'bossDamageBonus', 'fleeceUsed', 'feast']) if (typeof s[k] === 'number') p[k] = s[k];
       Object.assign(p.stats, s.stats); p.buffs = Array.isArray(s.buffs) ? s.buffs.slice() : [];
       p.weapons = (s.weapons || []).map((id, i) => [id, (s.weaponLv || [])[i] || 0]).filter(([id]) => this.data.weapons.get(id)).map(([id, lv]) => new WeaponInstance(this.data.weapons.get(id), lv));
       if (!p.weapons.length) p.weapons.push(new WeaponInstance(this.weaponDef(hero.startWeapon)));
@@ -2807,6 +2807,7 @@ class Game {
     if (enemy.def.colossal) { const own = src.owner instanceof Player ? src.owner : this.player; if (own && COLOSSAL_MELEE.heroes.includes(own.hero.id)) { base *= COLOSSAL_MELEE.dmg; if (!(enemy.weakMsgT > this.time)) { enemy.weakMsgT = this.time + 2.5; this.effects.text(enemy.x, enemy.y - 34, '약점 강타', '#ffd84a'); } } } // 근접 직업: 태고룡에게 주는 피해 증가
     { const wid = src.weaponId || (src.wdef && src.wdef.id) || (src.srcId && String(src.srcId).startsWith('weapon_') ? src.srcId : null); if (wid) enemy.lastWeapon = wid; } /* 마지막으로 때린 무기 (칭호 '근본' 집계) */
     if (src.trap) { if (enemy.preyT > 0 && !src.corpse && !src.pct) base *= 1 + BALANCE.TRAP.prey.bonus; if (enemy.def.boss) base *= src.equip ? BALANCE.TRAP.equipBossMult : BALANCE.TRAP.bossMult; } /* 덫 장비·망자의 파수기: 사냥터 각인 +20% · 보스에게는 배율 (보스전 최강 방지) */
+    if (enemy.def.boss && this.player && this.player.bossDamageBonus) base *= 1 + this.player.bossDamageBonus; // 사냥꾼: 보스에게 주는 피해 증가
     if (enemy.def.warlord && !src.horn && !(enemy.hornBreakUntil > this.time)) { base *= WARLORD_BANNER; if (!(enemy.fafArmorMsg > this.time)) { enemy.fafArmorMsg = this.time + 0.8; this.effects.text(enemy.x, enemy.y - 34, '군기의 가호', '#ff8a6a'); } } /* 흑철의 대장군: 군기가 서 있는 동안 피해 25% */
     if (this.trialW && this.trialDef.lastStand && this.player && this.player.maxHp) base *= 1 + Math.max(0, 1 - this.player.hp / this.player.maxHp) * this.trialDef.lastStand; /* 최후의 저항: 체력이 낮을수록 강해짐 */
     if (enemy.def.copper && enemy.aronGuardUntil > this.time) { base = 0; if (!enemy.aronCountered) { enemy.aronCountered = true; this.effects.text(enemy.x, enemy.y - 40, '막혔다!', '#bfe8d8', true); this.effects.ring(enemy.x, enemy.y - 10, 26, '#bfe8d8'); } } /* 구리 기사 반격 자세: 맞으면 막고 반격 */
