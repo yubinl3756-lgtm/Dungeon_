@@ -297,6 +297,7 @@ class Enemy extends Entity {
   setState(s) { this.state = s; this.stateTime = 0; }
   takeHit(amount) {
     if (!this.targetable) return false;
+    if (this.def.camlann && this.lastStrike !== 'done') { if (this.camlannInv) return false; if (amount >= this.hp) { amount = Math.max(0, this.hp - 1); if (!this.lastStrike && typeof camlannLastStrike === 'function' && typeof game !== 'undefined') camlannLastStrike(game, this); } } /* 캄란의 모드레드: 쓰러지는 순간 최후의 일격 */
     if (this.def.hpFloor) { amount = Math.min(amount, Math.max(0, this.hp - 1)); if (this.hp - amount <= 1 && !this.yielded) { this.yielded = true; if (typeof game !== 'undefined' && game.gilgameshYield) game.gilgameshYield(this); } if (amount <= 0) { this.hurtFlash = 0.08; return false; } } /* 체력 1에서 멈춤 (길가메시) */
     this.hp = Math.max(0, this.hp - amount);
     this.hurtFlash = 0.08;
@@ -326,7 +327,8 @@ class Enemy extends Entity {
     if (this.def.warlord && typeof drawWarlordWarn === 'function') drawWarlordWarn(ctx, this);
     if (this.def.flagship && typeof drawFlagshipWarn === 'function') drawFlagshipWarn(ctx, this);
     if (this.def.yodo && typeof drawYodoWarn === 'function') drawYodoWarn(ctx, this);
-    if (this.def.copper && typeof drawCopperWarn === 'function') drawCopperWarn(ctx, this); // 구리 기사 패턴 예고 // 요도의 검귀 패턴 예고 // 흑조의 기함 패턴 예고 // 흑철의 대장군 패턴 예고
+    if (this.def.copper && typeof drawCopperWarn === 'function') drawCopperWarn(ctx, this);
+    if (this.def.camlann && typeof drawCamlannWarn === 'function') drawCamlannWarn(ctx, this); // 캄란의 모드레드: 최후의 일격 예고 // 구리 기사 패턴 예고 // 요도의 검귀 패턴 예고 // 흑조의 기함 패턴 예고 // 흑철의 대장군 패턴 예고
     if (this.swoopWarn && typeof drawPrimordialWarn === 'function') drawPrimordialWarn(ctx, this);
     if (this.primWarn && typeof drawPrimordialWarn2 === 'function') drawPrimordialWarn2(ctx, this); // 태고룡 신규 패턴 예고 // 태고룡 급강하 예고
     const x = Math.round(this.x), y = Math.round(this.y), def = this.def;

@@ -977,6 +977,20 @@ const DATA_ENEMIES = [
       { type: 'warlordCharge', name: '대장군 돌진', times: 3, tele: 0.55, speed: 470, len: 320, w: 16, mult: 1.6, bullets: 12 },
       { type: 'crossfire', name: '십자 화망', waves: 5, interval: 0.85, reach: 240, span: 150, step: 13, gap: 34, speed: 165 }],
     finalPatterns: [{ type: 'warHorn', name: '대군의 뿔나팔', troops: 6, max: 10, volleys: 3 }] },
+  // [사용자 결정] 엑스칼리버 던전 '캄란의 언덕' 보스: 반역의 기사 모드레드 (캄란) — 3층 모드레드의 패턴 + 최후의 일격(체력이 다하는 순간 한 번 더 일어나 일직선으로 몸을 던짐) · 수치 [제안]
+  { id: 'boss_mordred_camlann', name: '모드레드', title: '캄란의 반역자', sprite: 'boss_mordred', camlann: true, color: '#8a1a1a', phaseColors: ['#8a1a1a', '#a81a1a', '#c81a2a'],
+    boss: true, aiType: 'boss', health: 4600, damage: 26, moveSpeed: 95, hitboxHalf: 14, knockbackResist: 1, attackCooldown: 0.75, bulletSpeed: 170,
+    rewardGold: 0, ultFrom: 2, ultCd: 24, patterns: [
+      { type: 'rampage', dashes: 3, aim: 0.65, speed: 420, dist: 170, step: 24, radius: 12, delay: 0.6, burst: 8, color: '#ff3a3a' }, /* 3층보다 예고 길고 느림 */
+      { type: 'slam', radius: 64, chain: 2, color: '#ff5a5a' },
+      { type: 'aimed', volleys: 5, count: 8, spread: 0.12, color: '#ffb0b0' },
+      { type: 'zones', count: 9, radius: 28, delay: 0.7, bullets: 6, spreadAround: 110, stagger: 0.05, color: '#ff3a3a' },
+      { type: 'charge', dashes: 3, speed: 480, color: '#ff5a5a' }],
+    phase2Patterns: [{ type: 'rampage', dashes: 4, aim: 0.55, speed: 460, dist: 190, step: 22, radius: 13, delay: 0.55, burst: 10, color: '#ff3a3a' },
+      { type: 'meteor', count: 11, delay: 0.6, stagger: 0.16, radius: 30, bullets: 6, color: '#ff3a3a' },
+      { type: 'spiral', duration: 3, arms: 6, interval: 0.07, spin: -2.6, color: '#ffb0b0' },
+      { type: 'cross', waves: 3, len: 8, step: 24, radius: 13, delay: 0.75, interval: 0.5, bullets: 0, color: '#ff5a5a' }],
+    finalPatterns: [{ type: 'clarent', name: '클래런트 — 왕을 벤 검', charge: 1.2, duration: 2.0, width: 15, turn: 0.5, strikes: 12, radius: 18, delay: 0.55, bullets: 4, color: '#ff2a2a' }] },
   { id: 'boss_copperknight', name: '구리 기사', title: '슬픔의 성을 지키는 마법 갑옷', sprite: 'ironknight', copper: true, color: '#b8703a', phaseColors: ['#b8703a', '#4aa088', '#8ad8c8'],
     boss: true, aiType: 'boss', health: 4300, damage: 39, moveSpeed: 58, hitboxHalf: 15, knockbackResist: 1, attackCooldown: 0.6, bulletSpeed: 170, /* [사용자 결정] 아론다이트 던전 — 같은 월드(9), 마법 갑옷(30%)·간파 균열을 감안 */
     rewardGold: 0, ultFrom: 2, ultCd: 20, patterns: [
@@ -1046,7 +1060,7 @@ const DATA_ENEMIES = [
       { type: 'goldRain', name: '무너지는 보물더미', waves: 4, count: 9, radius: 24, delay: 0.75, spread: 150, color: '#ffd84a' },
       { type: 'tailSweep', name: '꼬리 휩쓸기', r0: 30, r1: 116, tele: 0.65, bullets: 20, color: '#c8e070' },
       { type: 'venomSpiral', name: '독룡의 소용돌이', tele: 0.7, duration: 4.2, arms: 4, spin: 1.7, interval: 0.12, speed: 105 }, /* [사용자 요청] 고난도: 엇갈려 도는 나선 탄막 */
-      { type: 'rampage', name: '광란의 돌진', times: 3, tele: 0.6, speed: 390, w: 20, over: 70, mult: 1.5, bullets: 10 }], /* [사용자 요청] 고난도: 짧은 예고로 3연속 기어가기 (구덩이로 끊을 수 있음) */
+      { type: 'fafRampage', name: '광란의 돌진', times: 3, tele: 0.6, speed: 390, w: 20, over: 70, mult: 1.5, bullets: 10 }], /* [사용자 요청] 고난도: 짧은 예고로 3연속 기어가기 (구덩이로 끊을 수 있음) */
     finalPatterns: [{ type: 'miasma', name: '독무', waves: 3, safe: 3, radius: 26, tele: 1.5, mult: 1.6 }, /* [사용자 요청] 고난도 궁극기: 빈자리 찾기 */
       { type: 'dragonBlood', name: '용의 피', duration: 5, rings: 6, interval: 0.75, count: 24, speed: 120, pools: 8, color: '#7ad84a' }] },
   { id: 'boss_gawain', name: '가웨인', title: '태양의 원탁의 기사', sprite: 'boss_gawain', color: '#3a5aa8', phaseColors: ['#3a5aa8', '#c88a30', '#e0602a'],

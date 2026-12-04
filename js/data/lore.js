@@ -58,7 +58,7 @@ const DATA_TREASURES = [
   { id: 'treasure_gate_of_babylon', name: '우루크의 금쇄', origin: '길가메시', use: 'chains', cooldown: 60, sfx: 'gate', icon: 'gate', noFirstPick: true, /* 무명의 문지기 보상(첫 보구 고르기)에서 빠짐 → 바빌로니아(지구라트 4-4 길가메시) 보상 */
     radius: 92, range: 200, duration: 6, damage: 280, weak: 1.7, color: '#ffd84a',
     desc: '전방의 아주 넓은 원형 범위에 황금 사슬을 소환해 적을 6초간 묶고 큰 피해, 묶인 적은 받는 피해 +70% (행동 방해 면역인 적도 절반 시간)' },
-  { id: 'treasure_excalibur', swordQuest: true, noFirstPick: true, /* [사용자 결정] 문지기 보상에서 빠지고 대장장이 웨일랜드의 전승 퀘스트로 */ name: '엑스칼리버', origin: '아서왕', use: 'beam', cooldown: 70, sfx: 'excal', icon: 'excalibur',
+  { id: 'treasure_excalibur', swordQuest: true, noFirstPick: true, /* [사용자 결정] 문지기 보상에서 빠지고 대장장이 웨일랜드의 전승 퀘스트로 */ name: '엑스칼리버', origin: '아서왕', use: 'beam', /* [사용자 결정] 캄란의 언덕(아서 왕을 이기고 칼집을 받은 뒤)에서 호수에 돌려보내면 손이 다시 내민다 */ cooldown: 70, sfx: 'excal', icon: 'excalibur',
     damage: 950, width: 28, range: 300, blast: 86, blastRatio: 0.3, stun: 1, color: '#ffe9a0', // blast: 끝 폭발 반경, blastRatio: 폭발 추가 피해 비율 · [사용자 결정] 너프하되 보구 중 가장 강한 한 방은 유지 (예전: 피해 1050 · 폭발 35% · 경직 1.5초 · 쿨 65초)
     desc: '검을 들어 빛기둥을 세운 뒤 조준 방향으로 내려꽂아 일직선에 압도적인 피해(벽 관통), 조준한 지점에서 폭발, 맞은 적은 1초 경직 — 보구 중 가장 강한 한 방' },
   { id: 'treasure_ring_of_solomon', name: '솔로몬의 7번째 반지', origin: '솔로몬', use: 'blessing', cooldown: 68, sfx: 'solomon', icon: 'ring',
@@ -549,6 +549,7 @@ const ARTHUR_WIN_LINES = [
   '「원탁의 자리는 백. 그러나 오늘, 하나를 더 놓겠다.」',
   '「일어나라, 이름 없는 탐험가여. 그대를 101번째 원탁의 기사로 인정한다.」',
   '「이 칼집을 가져가라. 그대가 쓰러지지 않도록 — 왕으로서 주는 선물이다.」',
+  '「그리고 저 검은… 호수에 돌려보내 다오. 캄란을 지나 — 그것이 왕의 마지막 명령이다.」', /* [사용자 결정] 엑스칼리버 던전(캄란의 언덕)으로 이어짐 */
   '백악의 성에 처음으로 고요가 내려앉는다.'
 ];
 const CAMELOT9_TRIAL = {

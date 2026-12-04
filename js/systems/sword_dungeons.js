@@ -1,7 +1,7 @@
 'use strict';
 // ════════════════════════════════════════════
 // [사용자 결정] 검 전용 던전 — 대장장이 웨일랜드에게서 길을 듣고, 검은 그 던전에서 직접 얻음
-//  ① 파프니르의 동굴(발뭉) ② 론세스바예스 고개(뒤랑달) ③ 명량 해협(쌍룡검) ④ 요도의 대장간(무라마사) ⑤ 슬픔의 성(아론다이트) · 엑스칼리버는 해금 조건 미정
+//  ① 파프니르의 동굴(발뭉) ② 론세스바예스 고개(뒤랑달) ③ 명량 해협(쌍룡검) ④ 요도의 대장간(무라마사) ⑤ 슬픔의 성(아론다이트) ⑥ 캄란의 언덕(엑스칼리버)
 //  대사는 모두 [임시] — 사용자가 정하면 바꿈 · 수치는 [제안]
 // ════════════════════════════════════════════
 const FAFNIR_INTRO_LINES = [ // [임시]
@@ -429,7 +429,7 @@ Object.assign(BOSS_PATTERNS, {
       if (d.t >= P.duration / spd) { e.fafBreath = false; d.st = 'rest'; d.t = 0; } return false; }
     return d.t >= 0.6 / spd; } },
   // 광란의 돌진: 짧은 예고로 기어가기를 연달아 (매번 다시 겨눔) — 벽에 부딪힐 때마다 금화 탄이 튐 · 구덩이에서 배를 찌르면 멈춤
-  rampage: { update(e, dt, world, ctx, spd) { const d = e.pd; d.n = d.n || 0; if (!d.sub) d.sub = {};
+  fafRampage: { update(e, dt, world, ctx, spd) { const d = e.pd; d.n = d.n || 0; if (!d.sub) d.sub = {}; /* 이름이 rampage면 모드레드 등 공용 '폭주 돌진'을 덮어씀 → fafRampage */
     const keep = e.pd; e.pd = d.sub; const done = BOSS_PATTERNS.crawl.update(e, dt, world, ctx, spd); const sub = e.pd; e.pd = keep;
     if (!done) return false; if (sub.stop) return true;
     for (let i = 0; i < e.pat.bullets; i++) world.enemyShoot(e.x, e.y, i / e.pat.bullets * TAU + d.n * 0.3, 135, Math.round(e.damage * 0.7), i % 2 ? '#ffd84a' : '#9ae84a', 3);
@@ -1140,3 +1140,100 @@ Object.assign(BOSS_PATTERNS, {
       if (d.r >= P.maxR) { e.aronRings = null; e.aronPose = null; return true; } return false; }
     return true; } }
 });
+
+// ════════════════════════════════════════════
+// [사용자 결정] ⑥ 캄란의 언덕 (엑스칼리버) — 왕좌에서 아서 왕을 이겨 '101번째 원탁의 기사'가 되고 성검의 칼집을 받아야 열림
+//  전승: 캄란 전투에서 아서는 모드레드를 창으로 꿰뚫었고, 모드레드는 창을 타고 몸을 밀어 넣어 왕에게 마지막 일격을 가했다.
+//   죽어 가는 왕의 명으로 베디비어는 검을 호수에 돌려보내려 했지만 두 번 갈대숲에 숨겼고, 세 번째에야 던졌다 —
+//   흰 비단 소매의 손이 물 위로 솟아 검을 받아 세 번 휘두른 뒤 가라앉았다.
+//  이 던전: 빛을 잃은 성검을 품고 캄란을 넘어(모드레드의 군세·모드레드) 호수에 검을 돌려보냄 → 손이 검을 휘두르고, 이번엔 가라앉지 않고 당신에게 내민다.
+//  보스전 패러다임: ① 캄란의 군세 — 붉은 안개 속에서 반역의 병사가 계속 일어섬
+//   ② 최후의 일격 — 모드레드는 쓰러지는 순간 한 번 더 일어나 일직선으로 몸을 던짐 (피하면 끝)
+//  수치는 [제안] · 대사는 [임시]
+// ════════════════════════════════════════════
+const CAMLANN_INTRO_LINES = [ // [임시]
+  '해가 지지 않는 언덕, 캄란. 왕과 반역자가 서로를 찌른 마지막 전장.',
+  '왕좌에서 내려앉은 빛을 잃은 성검을 품에 안고 언덕을 오르자, 붉은 안개 속에서 쓰러졌던 군세가 일어선다.',
+  '「…또 너냐. 이번엔 아버지의 검까지 품고 왔군.」',
+  '「그 검은 누구에게도 넘기지 않는다. 호수에도, 너에게도.」'
+];
+const CAMLANN_WIN_LINES = [ // [임시] 호수에 검을 돌려보낸 뒤 — 베디비어의 세 번째 던짐
+  '언덕 아래 호숫가. 바람에 실려 은빛 팔의 기사, 베디비어의 목소리가 들려온다.',
+  '「나는 두 번, 그 검을 갈대 사이에 숨겼다. 너무 아름다워서… 돌려보낼 수가 없었다.」',
+  '「세 번째에야 던졌지. 그것이 왕의 마지막 명령이었으니까.」',
+  '빛을 잃은 성검이 호수 한가운데로 날아간다. 흰 비단 소매의 손이 물 위로 솟아 검을 받아 든다.',
+  '손은 검을 세 번 휘두른다. 그리고 — 이번에는 가라앉지 않는다. 검끝이 천천히 당신을 향한다.',
+  '「101번째 원탁의 기사여. 검이 이제 당신을 인정한다.」',
+  '칼집이 검을 부르듯 울리고, 성검이 다시 빛을 되찾는다 — 승리의 검, 엑스칼리버.'
+];
+function camlannLastStrike(world, e) { // 체력이 다하는 순간: 한 번 더 일어나 최후의 일격
+  if (e.lastStrike) return; e.lastStrike = 'go'; e.camlannInv = true;
+  e.phase = 3; camlannForce(world, e);
+  world.announceBossSkill(e, '최후의 일격'); world.effects.text(e.x, e.y - 56, '「아직이다… 아직 끝나지 않았어!」', '#ff8a8a', true);
+  world.showBanner('최후의 일격', '모드레드가 마지막 힘으로 몸을 던진다 — 피하면 끝난다', '#ff5a5a'); world.addShake(0.4, 6); SFX.play('heavy', 0.1); }
+function camlannForce(world, e) { // 최후의 일격을 (다시) 시작 — 페이즈 전환·경직 등으로 끊겨도 체력 1·무적으로 남지 않게
+  if (e.ult) { endUltimate(e, world); e.ult = false; } e.laser = null; e.fade = 1; e.stunT = 0; e.chainT = 0; e.phase = Math.max(e.phase || 1, 3);
+  for (const b of world.enemyBullets) b.alive = false; // 마지막 일격만 보이게 탄은 걷음
+  e.pat = { type: 'mordredLast', name: '최후의 일격', tele: 1.35, lock: 0.35, speed: 760, len: 360, w: 16, mult: 2.4 }; e.pd = {}; e.setState('ATTACK'); }
+BOSS_PATTERNS.mordredLast = { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 0) + dt;
+  if (!d.st) { d.st = 'warn'; d.t = 0; d.ang = Math.atan2(p.y - e.y, p.x - e.x); e.camWarn = d.W = { ang: d.ang, len: P.len, w: P.w, k: 0 }; e.lastHit = null; }
+  if (d.st === 'warn') { const T = P.tele; if (d.t < T - P.lock) d.ang = Math.atan2(p.y - e.y, p.x - e.x); d.W.ang = d.ang; d.W.k = Math.min(1, d.t / T); // 마지막 순간엔 방향 고정
+    if (d.t >= T) { d.st = 'lunge'; d.t = 0; d.dist = 0; e.camWarn = null; world.addShake(0.3, 6); SFX.play('dash', 0.2); } return false; }
+  if (d.st === 'lunge') { const step = P.speed * dt, ux = Math.cos(d.ang), uy = Math.sin(d.ang), ox = e.x, oy = e.y; moveAndCollide(e, ux * step, uy * step, world.map); const moved = Math.hypot(e.x - ox, e.y - oy); d.dist += step;
+    for (let i = 0; i < 3; i++) world.effects.part(e.x + randInt(-6, 6), e.y + randInt(-8, 4), -ux * 60, -uy * 60, { color: i % 2 ? '#ff3a3a' : '#ffb0b0', life: 0.4, size: 2, size2: 0, add: true });
+    world.eachTarget((q) => { if (Math.hypot(q.x - e.x, q.y - e.y) < P.w + q.half + 4) world.hitOnce(e, 'lastHit', q, () => { world.damagePlayer(Math.round(e.damage * P.mult)); return true; }); });
+    if (d.dist >= P.len || moved < step * 0.3) { d.st = 'fall'; d.t = 0; world.effects.burst(e.x, e.y, '#ff3a3a', 18); world.addShake(0.35, 7); } return false; }
+  if (d.st === 'fall') { if (d.t >= 0.9) { e.lastStrike = 'done'; e.camlannInv = false; world.effects.text(e.x, e.y - 50, '「…아버지…」', '#ffb0b0', true);
+      world.damageEnemy(e, { damage: 1e9, mods: p.mods, knockback: 0, owner: p }, 0, 0); return !e.alive ? false : true; } return false; } // 죽었으면 false (true면 AI가 DEAD 상태를 RECOVERY로 덮어씀)
+  return true; } };
+function drawCamlannWarn(ctx, e) { const W = e.camWarn; if (!W || e.state !== 'ATTACK' || !e.pat || e.pat.type !== 'mordredLast') return; const t = performance.now() / 1000;
+  ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(W.ang); ctx.globalAlpha = 0.16 + 0.34 * W.k; ctx.fillStyle = '#ff2a2a'; ctx.fillRect(0, -W.w, W.len, W.w * 2);
+  ctx.globalAlpha = 0.9; ctx.fillStyle = W.k > 0.74 ? '#ffffff' : '#ffb0b0'; ctx.fillRect(0, -1, W.len * W.k, 2); for (let x = 24; x < W.len * W.k; x += 22) { ctx.beginPath(); ctx.moveTo(x, -6); ctx.lineTo(x + 7, 0); ctx.lineTo(x, 6); ctx.fill(); }
+  ctx.restore(); if (W.k > 0.74) { ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 30); hudText(ctx, '방향 고정!', e.x, e.y - 60, '#ffffff', 'center', 8); } ctx.globalAlpha = 1; }
+TRIALS.camlann = {
+  id: 'camlann', title: '캄란의 언덕', color: '#ffe9a0', intro: '왕과 반역자가 서로를 찌른 마지막 전장', sword: 'treasure_excalibur', swordProp: 'samite', reward: 0, againReward: 500,
+  confirm: ['빛을 잃은 성검을 품고 캄란을 넘어 호수로 갑니다 — 반역의 기사 모드레드의 원한이 아직 언덕에 남아 있습니다', '붉은 안개 속에서 반역의 병사가 끝없이 일어섭니다 · 모드레드는 쓰러지는 순간 한 번 더 일어나 일직선으로 몸을 던집니다 — 피하면 끝납니다'],
+  again: '지거나 그만둬도 잃는 것은 없고, 언제든 웨일랜드에게서 다시 길을 들을 수 있습니다',
+  winText: '엑스칼리버를 손에 넣었습니다', winSub: '보구 엑스칼리버 — 로비의 보구 보관대에서 장착할 수 있습니다', winLines: () => CAMLANN_WIN_LINES, introLines: () => CAMLANN_INTRO_LINES,
+  world: 9,
+  W: { name: '캄란의 언덕', boss: 'boss_mordred_camlann', trial: true, rooms: 3, waves: 2, sanctum: false, deep: false, arena: [45, 27], mid: [21, 13],
+    enemies: [['enemy_camguard_001', 3], ['enemy_camxbow_001', 2], ['enemy_cammonk_001', 1]],
+    palette: { style: 'cave', accent: '#ff7a5a', floor: ['#4a3830', '#4c3a32'], corridor: ['#3a2a24', '#3c2c26'], wall: '#4a3028', wallTop: '#6a4434', wallFace: '#8a5a44', faceLine: '#7a4a38', deco: 'rgba(255,122,90,0.3)' } },
+  kit: { hp: 140, rarity: ['legendary', 'epic'], lv: 5, buffs: 4 },
+  setup(game) { game.camlannT = 6; game.camlannTip = false; },
+  onKill(game, e) { if (e.def.camlann) for (const q of game.enemies) if (q !== e && q.alive) { q.alive = false; q.hp = 0; q.setState('DEAD'); q.rewardGiven = true; } },
+  tick(game, dt) { const B = game.enemies.find((e) => e.alive && e.def.camlann && e.state !== 'SPAWN' && e.state !== 'INTRO' && (e.state !== 'PHASE' || e.lastStrike !== 'go')); if (!B) return; const step = dt || 1 / 60;
+    if (!game.camlannTip) { game.camlannTip = true; game.showBanner('캄란의 군세', '붉은 안개 속에서 반역의 병사가 계속 일어선다', '#ff7a5a'); }
+    if (B.lastStrike === 'go' && !(B.state === 'ATTACK' && B.pat && B.pat.type === 'mordredLast')) camlannForce(game, B);
+    if (B.lastStrike) return; game.camlannT -= step; if (game.camlannT > 0) return; game.camlannT = [0, 11, 9, 7][B.phase || 1];
+    const br = myRoom(game), R = swordRoomRect(game); let alive = game.enemies.filter((q) => q.alive && !q.def.boss).length, k = 0;
+    for (let i = 0; i < 12 && k < 3 && alive < 7; i++) { const x = randInt(R.x0 + 20, R.x1 - 20), y = randInt(R.y0 + 20, R.y1 - 20); if (overlapsSolid(x, y, 8, game.map) || Math.hypot(x - game.player.x, y - game.player.y) < 90) continue;
+      const q = game.spawnEnemy(pick(['enemy_camguard_001', 'enemy_camguard_001', 'enemy_camxbow_001']), x, y, br); if (!q) continue; alive++; k++;
+      game.effects.burst(x, y, '#ff5a3a', 10); for (let j = 0; j < 6; j++) game.effects.part(x + randInt(-8, 8), y + 4, randInt(-10, 10), -30 - Math.random() * 30, { color: '#ff7a5a', life: 0.8, size: 2, size2: 0, add: true }); }
+    if (k) game.effects.text(B.x, B.y - 56, '반역의 병사가 일어선다', '#ff7a5a'); },
+  hud(ctx, game) { const B = game.enemies.find((e) => e.def.camlann && e.alive); if (!B) return; const y = 44;
+    hudText(ctx, B.lastStrike ? '최후의 일격 — 방향이 고정되는 순간 옆으로 피하라' : `캄란의 군세 — 다음 병사까지 ${Math.max(0, Math.ceil(game.camlannT || 0))}초`, VIEW_W / 2, y, B.lastStrike ? '#ffffff' : '#ffb0a0', 'center', 7); }
+};
+SWORD_DUNGEONS.treasure_excalibur.trial = 'camlann'; SWORD_DUNGEONS.treasure_excalibur.name = '캄란의 언덕';
+SWORD_DUNGEONS.treasure_excalibur.lock = (sv) => (sv.merlin && sv.merlin.quest >= 22 && (sv.treasures || []).includes('treasure_scabbard') ? null : '자격 불충분 — 검이 당신을 인정하지 않음'); /* [사용자 결정] 왕좌에서 아서 왕을 이기고 성검의 칼집을 받아야 */
+// 호수의 손 (흰 비단 소매) — SwordHoard 'samite' 그리기
+(() => { const R0 = SwordHoard.prototype.render, L0 = SwordHoard.prototype.label;
+  SwordHoard.prototype.label = function () { if (this.T.swordProp === 'samite') return this.taken ? null : '[E] 빛을 잃은 성검을 호수에 돌려보낸다'; return L0.call(this); };
+  SwordHoard.prototype.render = function (ctx, game) { if (this.T.swordProp !== 'samite') return R0.call(this, ctx, game); const x = Math.round(this.x), y = Math.round(this.y), t = game ? game.time : 0;
+    ctx.fillStyle = '#1a3a52'; ctx.beginPath(); ctx.ellipse(x, y + 4, 40, 13, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#26587a'; ctx.beginPath(); ctx.ellipse(x, y + 3, 35, 10, 0, 0, TAU); ctx.fill(); // 호수
+    ctx.fillStyle = '#4a6a3a'; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, rx = x + Math.cos(a) * 38, ry = y + 4 + Math.sin(a) * 12; ctx.fillRect(Math.round(rx), Math.round(ry - 7), 1, 8); ctx.fillRect(Math.round(rx + 2), Math.round(ry - 5), 1, 6); } // 갈대 (베디비어가 검을 숨긴 곳)
+    ctx.strokeStyle = 'rgba(200,232,255,0.55)'; for (let i = 0; i < 3; i++) { const u = (t * 0.45 + i / 3) % 1; ctx.globalAlpha = 1 - u; ctx.beginPath(); ctx.ellipse(x, y + 3, 4 + u * 28, 1.5 + u * 8, 0, 0, TAU); ctx.stroke(); } ctx.globalAlpha = 1;
+    if (this.taken) { const u = Math.min(1, (t - (this.takenT || t)) / 1.2); // 손이 검을 세 번 휘두름
+      const rise = Math.min(1, u * 3), sw = Math.sin(Math.min(1, u) * Math.PI * 6) * 0.6; this.drawHand(ctx, x, y, rise, sw, t); return; }
+    this.drawHand(ctx, x, y, 0.55 + 0.05 * Math.sin(t * 1.5), 0, t, true); };
+  SwordHoard.prototype.drawHand = function (ctx, x, y, rise, sw, t, dim) { const hy = Math.round(y + 2 - 20 * rise);
+    ctx.save(); ctx.beginPath(); ctx.rect(x - 40, y - 90, 80, 92); ctx.clip(); // 수면 아래는 가림
+    ctx.fillStyle = '#f0f0f4'; ctx.fillRect(x - 3, hy, 7, 24); ctx.fillStyle = '#d0d4e0'; ctx.fillRect(x + 2, hy, 2, 24); ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 4, hy, 9, 2); // 흰 비단 소매
+    ctx.fillStyle = '#f0d8c8'; ctx.fillRect(x - 2, hy - 5, 5, 5); // 손
+    ctx.translate(x + 0.5, hy - 3); ctx.rotate(sw);
+    if (!dim) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45 + 0.2 * Math.sin(t * 4); const g = ctx.createRadialGradient(0, -24, 0, 0, -24, 34); g.addColorStop(0, '#fff4c0'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(-34, -60, 68, 70); ctx.restore(); }
+    ctx.fillStyle = dim ? '#8a8a90' : '#f4f0e0'; ctx.fillRect(-1, -46, 3, 40); ctx.fillStyle = dim ? '#a8a8b0' : '#ffffff'; ctx.fillRect(0, -46, 1, 40); // 칼날 (빛을 잃은 성검 → 되살아남)
+    ctx.fillStyle = dim ? '#6a6050' : '#ffd84a'; ctx.fillRect(-7, -6, 15, 3); ctx.fillStyle = '#3a4a8a'; ctx.fillRect(-1, -3, 3, 6); ctx.fillStyle = dim ? '#6a6050' : '#ffd84a'; ctx.fillRect(-2, 3, 5, 2); // 코등이·자루
+    ctx.restore(); };
+  const I0 = SwordHoard.prototype.interact; SwordHoard.prototype.interact = function (game) { if (this.T.swordProp === 'samite' && !this.taken) this.takenT = game.time; return I0.call(this, game); };
+})();
