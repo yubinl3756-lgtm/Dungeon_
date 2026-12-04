@@ -454,5 +454,5 @@ const DATA_BUFFS = [
   { id: 'buff_dash', name: '바람걸음', desc: '대시 쿨타임 -35%', apply: (p) => { p.dashCdMax *= 0.65; } },
   { id: 'buff_speed', name: '날렵함', desc: '이동 속도 +15%', apply: (p) => { p.moveSpeed *= 1.15; } },
   { id: 'buff_vamp', name: '흡혈', desc: '적 처치 시 체력 +2', apply: (p) => { p.vampire += 2; } },
-  { id: 'buff_skill', name: '집중', desc: '스킬 쿨타임 -30%', apply: (p) => { p.skillCdMax *= 0.7; } }
+  { id: 'buff_skill', name: '집중', desc: '스킬 쿨타임 -30%', apply: (p) => { if (!p.buffs.includes('buff_skill') && !skillCooldownBlessingExempt(p.skillId)) p.skillCdMax *= 0.7; } }
 ];
