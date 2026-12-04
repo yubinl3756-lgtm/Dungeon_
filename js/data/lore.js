@@ -58,7 +58,7 @@ const DATA_TREASURES = [
   { id: 'treasure_gate_of_babylon', name: '우루크의 금쇄', origin: '길가메시', use: 'chains', cooldown: 60, sfx: 'gate', icon: 'gate', noFirstPick: true, /* 무명의 문지기 보상(첫 보구 고르기)에서 빠짐 → 바빌로니아(지구라트 4-4 길가메시) 보상 */
     radius: 92, range: 200, duration: 6, damage: 280, weak: 1.7, color: '#ffd84a',
     desc: '전방의 아주 넓은 원형 범위에 황금 사슬을 소환해 적을 6초간 묶고 큰 피해, 묶인 적은 받는 피해 +70% (행동 방해 면역인 적도 절반 시간)' },
-  { id: 'treasure_excalibur', swordQuest: true, noFirstPick: true, /* [사용자 결정] 문지기 보상에서 빠지고 대장장이 웨일랜드의 전승 퀘스트로 */ name: '엑스칼리버', origin: '아서왕', use: 'beam', /* [사용자 결정] 캄란의 언덕(아서 왕을 이기고 칼집을 받은 뒤)에서 호수에 돌려보내면 손이 다시 내민다 */ cooldown: 70, sfx: 'excal', icon: 'excalibur',
+  { id: 'treasure_excalibur', swordQuest: true, noFirstPick: true, /* [사용자 결정] 문지기 보상에서 빠지고 대장장이 웨일랜드의 전승 퀘스트로 */ name: '엑스칼리버', origin: '아서 왕', use: 'beam', /* [사용자 결정] 캄란의 언덕(아서 왕을 이기고 칼집을 받은 뒤)에서 호수에 돌려보내면 손이 다시 내민다 */ cooldown: 70, sfx: 'excal', icon: 'excalibur',
     damage: 950, width: 28, range: 300, blast: 86, blastRatio: 0.3, stun: 1, color: '#ffe9a0', // blast: 끝 폭발 반경, blastRatio: 폭발 추가 피해 비율 · [사용자 결정] 너프하되 보구 중 가장 강한 한 방은 유지 (예전: 피해 1050 · 폭발 35% · 경직 1.5초 · 쿨 65초)
     desc: '검을 들어 빛기둥을 세운 뒤 조준 방향으로 내려꽂아 일직선에 압도적인 피해(벽 관통), 조준한 지점에서 폭발, 맞은 적은 1초 경직 — 보구 중 가장 강한 한 방' },
   { id: 'treasure_ring_of_solomon', name: '솔로몬의 7번째 반지', origin: '솔로몬', use: 'blessing', cooldown: 68, sfx: 'solomon', icon: 'ring',
@@ -69,7 +69,7 @@ const DATA_TREASURES = [
     duration: 16, atk: 0.55, guard: 0.45, regen: 7, slowK: 0.55, vuln: 0.35, color: '#ffb0d8', // [사용자 결정] 버프 (예전: 쿨 66초 · 12초 · 공격력 +35% · 피해 -30% · 초당 4 회복 · 적 피해 +20%), 멀티에서는 꽃밭 안의 동료 모두
     desc: '방 한가운데 아발론의 탑을 소환하고 16초간 방을 꽃밭으로 — 꽃밭 안의 적은 크게 느려지고 받는 피해 +35%, 꽃밭 안의 아군은 공격력 +55%·받는 피해 -45%·체력 초당 7 회복' },
   // [사용자 결정] 아서왕의 창 롱고미니아드. 얻는 법: 멀린의 두 번째 시련 → 신창 롱고미니아드 보스전 승리 [사용자 결정]. 능력·수치는 Claude가 정한 [제안]
-  { id: 'treasure_rhongomyniad', name: '롱고미니아드', origin: '아서왕', use: 'spear', cooldown: 64, sfx: 'excal', icon: 'rhongo', questOnly: true,
+  { id: 'treasure_rhongomyniad', name: '롱고미니아드', origin: '아서 왕', use: 'spear', cooldown: 64, sfx: 'excal', icon: 'rhongo', questOnly: true,
     damage: 380, impact: 64, range: 240, radius: 100, duration: 5, tick: 0.5, tickDmg: 36, pull: 70, final: 320, color: '#bfe6ff',
     desc: '빛의 창을 조준 지점에 던져 꽂으면 5초간 거대한 빛의 탑이 솟아 주변 적을 끌어당기며 계속 피해, 마지막에 탑이 무너지며 큰 폭발' },
   // [사용자 결정] 페르세우스(반신)의 하데스의 투구 · 쿠 훌린(반신)의 게이볼그. 능력·수치·획득 방법(심층 보스 처치 시 낮은 확률)은 Claude가 정한 [제안]
