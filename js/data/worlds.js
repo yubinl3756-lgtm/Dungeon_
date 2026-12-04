@@ -453,7 +453,7 @@ const DATA_BUFFS = [
   { id: 'buff_energy', name: '마나의 샘', desc: '최대 에너지 +100, 충전', apply: (p) => { p.maxEnergy += 100; p.energy = p.maxEnergy; } },
   { id: 'buff_dash', name: '바람걸음', desc: '대시 쿨타임 -35%', apply: (p) => { p.dashCdMax *= 0.65; } },
   { id: 'buff_speed', name: '날렵함', desc: '이동 속도 +15%', apply: (p) => { p.moveSpeed *= 1.15; } },
-  { id: 'buff_vamp', name: '흡혈', desc: '적 처치 시 체력 +2', apply: (p) => { p.vampire += 2; } },
+  { id: 'buff_vamp', name: '흡혈', desc: '적 처치 시 체력 +2 (최대 10중첩)', maxStacks: 10, apply: (p) => { p.vampire += 2; } },
   { id: 'buff_skill', name: '집중', desc: '스킬 쿨타임 -30%', apply: (p) => { if (!p.buffs.includes('buff_skill')) p.skillCdMax *= 0.7; } },
   { id: 'buff_ironwall', name: '철벽', desc: '받는 피해 -5% (최대 3중첩)', maxStacks: 3, apply: (p) => { p.damageReduction += 0.05; } },
   { id: 'buff_destroy', name: '파괴', desc: '치명타 배율 +0.1 (최대 3중첩)', maxStacks: 3, apply: (p) => { p.stats.critMultiplier += 0.1; } },
@@ -464,7 +464,7 @@ const DATA_BUFFS = [
 // maxStacks가 지정된 축복은 해당 횟수까지 획득할 수 있다.
 function buffStackLimit(buff) {
   if (Number.isFinite(buff && buff.maxStacks)) return Math.max(0, Math.floor(buff.maxStacks));
-  return buff && (buff.id === 'buff_atk' || buff.id === 'buff_hp') ? Infinity : 1;
+  return buff && ['buff_atk', 'buff_hp', 'buff_energy', 'buff_luck'].includes(buff.id) ? Infinity : 1;
 }
 function canAcquireBuff(player, buff) {
   if (!player || !buff) return false;
