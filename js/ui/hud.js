@@ -314,7 +314,7 @@ class HUD {
     } else if (o.type === 'wayland') { /* 대장장이 웨일랜드: 검 보구 6종 */
       const m = game.input.mouse, own = game.save.treasures || [];
       hudText(ctx, '대장장이 웨일랜드', VIEW_W / 2, 26, '#ff9a4a', 'center', 14);
-      hudText(ctx, '「검마다 잠든 곳이 있다. 그곳으로 가는 길을 알려 주지 — 검은 네 손으로 뽑아라.」', VIEW_W / 2, 46, '#e8d0b0', 'center', 8);
+      hudText(ctx, '「내가 여는 길은 전설의 재현이다 — 검의 주인이 겪은 이야기를 그대로 다시 걸어라.」', VIEW_W / 2, 46, '#e8d0b0', 'center', 8);
       WAYLAND_SWORDS.forEach((id, i) => { const T = DATA_TREASURES.find((t) => t.id === id); if (!T) return; const r = HUD.talkRect(i), hov = m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h, has = own.includes(id), Q = WAYLAND_QUESTS[id];
         ctx.fillStyle = has ? 'rgba(159,232,159,0.12)' : hov ? 'rgba(255,154,74,0.18)' : 'rgba(255,255,255,0.06)'; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.strokeStyle = has ? '#9fe89f' : '#ff9a4a'; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
         drawTreasureIcon(ctx, T, r.x + 14, r.y + r.h / 2, 1); hudText(ctx, `${i + 1}. ${T.name}`, r.x + 28, r.y + 4, has ? '#c8f0c8' : '#ffe9a0', 'left', 9); hudText(ctx, T.origin, r.x + 28, r.y + 15, '#a898c0', 'left', 6);

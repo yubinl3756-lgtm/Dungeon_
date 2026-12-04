@@ -36,7 +36,7 @@ class SiegfriedPit { // 시구르드의 구덩이: 나무 버팀목을 댄 좁�
 }
 TRIALS.fafnir = {
   id: 'fafnir', title: '파프니르의 동굴', color: '#9ae84a', intro: '황금 더미 위에서 독룡이 눈을 뜬다', sword: 'treasure_balmung', reward: 0, againReward: 300,
-  confirm: ['황금을 품은 독룡 파프니르의 동굴 — 보물더미 꼭대기에 용을 벤 검이 꽂혀 있다고 합니다', '고른 진화 단계·축복을 받고, 도감의 무기 중 2개를 골라 +3 강화해 들고 갑니다 · 파프니르를 쓰러뜨리면 검을 뽑을 수 있습니다'],
+  confirm: ['[전설의 재현] 황금을 품은 독룡 파프니르의 동굴 — 보물더미 꼭대기에 용을 벤 검이 꽂혀 있다고 합니다', '고른 진화 단계·축복을 받고, 도감의 무기 중 2개를 골라 +3 강화해 들고 갑니다 · 파프니르를 쓰러뜨리면 검을 뽑을 수 있습니다'],
   again: '지거나 그만둬도 잃는 것은 없고, 언제든 웨일랜드에게서 다시 길을 들을 수 있습니다',
   winText: '발뭉을 손에 넣었습니다', winSub: '보구 발뭉 — 로비의 보구 보관대에서 장착할 수 있습니다', winLines: () => FAFNIR_WIN_LINES, introLines: () => FAFNIR_INTRO_LINES,
   world: 9, /* 롱고미니아드의 시련과 같은 월드 — 난이도를 그 기준으로 맞춤 */
@@ -299,7 +299,7 @@ class OlifantWave { // 뿔피리 소리가 겹겹이 퍼지는 금빛 음파
 }
 TRIALS.roncevaux = {
   id: 'roncevaux', title: '론세스바예스 고개', color: '#ffb080', intro: '고개 양 끝에서 끝없는 군세가 밀려온다', sword: 'treasure_durandal', swordProp: 'rock', reward: 0, againReward: 300, lastStand: 1.0,
-  confirm: ['좁은 산길을 막아선 흑철의 대장군과 그의 군세 — 롤랑이 마지막까지 버틴 고개입니다', '체력이 낮을수록 강해지고, 군사를 쓰러뜨려 올리펀트를 채운 뒤 불면 대장군의 군기를 꺾을 수 있습니다'],
+  confirm: ['[전설의 재현] 좁은 산길을 막아선 흑철의 대장군과 그의 군세 — 롤랑이 마지막까지 버틴 고개입니다', '체력이 낮을수록 강해지고, 군사를 쓰러뜨려 올리펀트를 채운 뒤 불면 대장군의 군기를 꺾을 수 있습니다'],
   again: '지거나 그만둬도 잃는 것은 없고, 언제든 웨일랜드에게서 다시 길을 들을 수 있습니다',
   winText: '뒤랑달을 손에 넣었습니다', winSub: '보구 뒤랑달 — 로비의 보구 보관대에서 장착할 수 있습니다', winLines: () => RONCEVAUX_WIN_LINES,
   world: 9,
@@ -550,7 +550,7 @@ function myShipTroops(game, B, n, max) { const br = myRoom(game); let alive = ga
   return k; }
 TRIALS.myeongnyang = {
   id: 'myeongnyang', title: '명량 해협', color: '#7ad0ff', intro: '울음을 우는 바닷목에 망령 선단이 몰려온다', sword: 'treasure_twin_dragon', swordProp: 'pier', reward: 0, againReward: 300,
-  confirm: ['물살이 우는 좁은 바닷목 — 끝없는 망령 선단과 그 기함이 해협을 메우고 있습니다', '조류는 때때로 뒤집힙니다 · 권양기로 철쇄를 끌어올려 기함을 걸면 선단의 방진이 무너집니다'],
+  confirm: ['[전설의 재현] 물살이 우는 좁은 바닷목 — 끝없는 망령 선단과 그 기함이 해협을 메우고 있습니다', '조류는 때때로 뒤집힙니다 · 권양기로 철쇄를 끌어올려 기함을 걸면 선단의 방진이 무너집니다'],
   again: '지거나 그만둬도 잃는 것은 없고, 언제든 웨일랜드에게서 다시 길을 들을 수 있습니다',
   winText: '쌍룡검을 손에 넣었습니다', winSub: '보구 쌍룡검 — 로비의 보구 보관대에서 장착할 수 있습니다', winLines: () => MYEONGNYANG_WIN_LINES, introLines: () => MYEONGNYANG_INTRO_LINES,
   world: 9,
@@ -781,7 +781,7 @@ class YodoAura { // 저주가 오를수록 내 몸에서 붉은 요기가 피어
 }
 TRIALS.yodo = {
   id: 'yodo', title: '요도의 대장간', color: '#ff5a4a', intro: '꺼지지 않는 화로 앞에서 빈 갑옷이 칼을 쥔다', sword: 'treasure_muramasa', swordProp: 'anvil', reward: 0, againReward: 300,
-  confirm: ['피를 원하는 칼이 태어나는 대장간 — 요도에 홀린 검귀가 모루를 지키고 있습니다', '저주가 높을수록 검귀에게 피해가 크게 들어가지만, 100에 닿으면 잠식됩니다 · 담금질 물통에서 저주를 씻을 수 있습니다'],
+  confirm: ['[전설의 재현] 피를 원하는 칼이 태어나는 대장간 — 요도에 홀린 검귀가 모루를 지키고 있습니다', '저주가 높을수록 검귀에게 피해가 크게 들어가지만, 100에 닿으면 잠식됩니다 · 담금질 물통에서 저주를 씻을 수 있습니다'],
   again: '지거나 그만둬도 잃는 것은 없고, 언제든 웨일랜드에게서 다시 길을 들을 수 있습니다',
   winText: '무라마사를 손에 넣었습니다', winSub: '보구 무라마사 — 로비의 보구 보관대에서 장착할 수 있습니다', winLines: () => YODO_WIN_LINES, introLines: () => YODO_INTRO_LINES,
   world: 9,
@@ -975,7 +975,7 @@ function aronParry(world, e, q) { const now = world.time; if (e.parryCd > now) r
   world.screenFlash = 0.25; world.flashColor = '200,232,255'; world.hitStop && world.hitStop(0.14); world.addShake(0.3, 5); SFX.play('excal', 0.2); }
 TRIALS.sorrowgard = {
   id: 'sorrowgard', title: '슬픔의 성', color: '#8ad8c8', intro: '호숫가 성문 위에서 구리 기사상이 눈을 뜬다', sword: 'treasure_arondight', swordProp: 'lake', reward: 0, againReward: 300,
-  confirm: ['랜슬롯이 무력으로 뚫고 마법을 깨뜨린 호숫가의 성 — 성문 위 구리 기사상이 마지막 문지기입니다', '구리 기사의 마법 갑옷은 평소 피해를 크게 줄입니다 · 공격이 닿는 순간 대시로 파고들면 간파해 갑옷을 깰 수 있습니다'],
+  confirm: ['[전설의 재현] 랜슬롯이 무력으로 뚫고 마법을 깨뜨린 호숫가의 성 — 성문 위 구리 기사상이 마지막 문지기입니다', '구리 기사의 마법 갑옷은 평소 피해를 크게 줄입니다 · 공격이 닿는 순간 대시로 파고들면 간파해 갑옷을 깰 수 있습니다'],
   again: '지거나 그만둬도 잃는 것은 없고, 언제든 웨일랜드에게서 다시 길을 들을 수 있습니다',
   winText: '아론다이트를 손에 넣었습니다', winSub: '보구 아론다이트 — 로비의 보구 보관대에서 장착할 수 있습니다', winLines: () => SORROW_WIN_LINES, introLines: () => SORROW_INTRO_LINES,
   world: 9,
@@ -1201,7 +1201,7 @@ function drawCamlannWarn(ctx, e) { const W = e.camWarn; if (!W || e.state !== 'A
   ctx.restore(); if (W.locked) { ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 30); hudText(ctx, '방향 고정!', e.x, e.y - 60, '#ffffff', 'center', 8); } ctx.globalAlpha = 1; }
 TRIALS.camlann = {
   id: 'camlann', title: '캄란의 언덕', color: '#ffe9a0', intro: '왕과 반역자가 서로를 찌른 마지막 전장', sword: 'treasure_excalibur', swordProp: 'samite', reward: 0, againReward: 500,
-  confirm: ['빛을 잃은 성검을 품고 캄란을 넘어 호수로 갑니다 — 반역의 기사 모드레드의 원한이 아직 언덕에 남아 있습니다', '붉은 안개 속에서 반역의 병사가 끝없이 일어섭니다 · 모드레드는 쓰러지는 순간 다시 일어나 몇 번이고 일직선으로 몸을 던집니다 — 헛몸짓에 속지 마세요'],
+  confirm: ['[전설의 재현] 빛을 잃은 성검을 품고 캄란을 넘어 호수로 갑니다 — 반역의 기사 모드레드의 원한이 아직 언덕에 남아 있습니다', '붉은 안개 속에서 반역의 병사가 끝없이 일어섭니다 · 모드레드는 쓰러지는 순간 다시 일어나 몇 번이고 일직선으로 몸을 던집니다 — 헛몸짓에 속지 마세요'],
   again: '지거나 그만둬도 잃는 것은 없고, 언제든 웨일랜드에게서 다시 길을 들을 수 있습니다',
   winText: '엑스칼리버를 손에 넣었습니다', winSub: '보구 엑스칼리버 — 로비의 보구 보관대에서 장착할 수 있습니다', winLines: () => CAMLANN_WIN_LINES, introLines: () => CAMLANN_INTRO_LINES,
   world: 9,
