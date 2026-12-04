@@ -481,3 +481,10 @@ function grantBuff(player, buff) {
   player.buffs.push(buff.id);
   return true;
 }
+
+function boostedGoldAmount(player, amount) {
+  const raw = Math.max(0, Number(amount) || 0) * (1 + (player.goldBonus || 0)) + (player.goldRemainder || 0);
+  const gained = Math.floor(raw + 1e-9);
+  player.goldRemainder = Math.max(0, raw - gained);
+  return gained;
+}
