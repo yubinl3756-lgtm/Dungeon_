@@ -344,7 +344,7 @@ const DATA_WEAPONS = [
   { id: 'weapon_afterglow_001', name: '잔광의 성검', rarity: 'unique', type: 'melee', shape: 'sword', questOnly: true,
     damage: 54, fireRate: 1.9, energyCost: 0, range: 58, arcDeg: 150, deflect: true, knockback: 8,
     wave: { damage: 32, speed: 470, range: 290 }, kingSlayer: { target: '^boss_arthur', mult: 2.35, weakChance: 0.2, /* [사용자 결정] 특공 +135% · 잔광 20% (예전 +50% · 12% → +120%) */ weak: 1.5, weakSlow: 0.6, cd: 6, color: '#ffe9a0', name: '잔광' }, color: '#ffe9a0', len: 18,
-    desc: '베디비어가 호수에 돌려보내지 못하고 끝까지 품었던 성검의 빛. 아서 왕에게 피해 +135%, 맞히면 20% 확률로 잔광이 왕을 머뭇거리게 한다(1.5초 느려짐·엑스칼리버 봉인).' },
+    desc: '빛을 잃어 가는 엑스칼리버. 베디비어가 끝내 호수에 돌려보내지 못하고 품어 온 왕의 검. 아서 왕에게 피해 +135%, 맞히면 20% 확률로 잔광이 왕을 머뭇거리게 한다(1.5초 느려짐·엑스칼리버 봉인).' },
   // ── 개성 무기 5
   { id: 'weapon_harpoon_001', name: '작살총', rarity: 'common', type: 'gun', shape: 'gun',
     damage: 43, fireRate: 1.4, energyCost: 0, range: 260, projectileSpeed: 380, projectileCount: 1, spreadDeg: 0,

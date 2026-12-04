@@ -238,7 +238,7 @@ class Game {
       this.playCutscene(MERLIN_ARTHUR_LINES, { always: true, force: true, focus: { x: npc.x, y: npc.y }, done: () => { M.quest = 21; writeSave(sv); this.askTrial('camelot9'); } }); return; }
     if (M.quest === 21) { this.askTrial('camelot9'); return; }
     if (this.admin) { this.askTrial(M.quest >= 21 ? 'camelot9' : M.quest >= 19 ? 'camelot8' : M.quest >= 17 ? 'camelot7' : M.quest >= 15 ? 'camelot6' : M.quest >= 13 ? 'camelot5' : M.quest >= 11 ? 'camelot4' : M.quest >= 9 ? 'camelot3' : M.quest >= 7 ? 'camelot2' : M.quest >= 5 ? 'camelot' : 'rhongo'); return; } // 관리자는 시련을 마친 뒤에도 언제든 다시 도전
-    if (M.quest >= 22 && !(sv.treasures || []).includes('treasure_excalibur')) { npc.bubble = { text: '「왕의 마지막 명령을 잊지 말게. 캄란을 지나 검을 호수로 — 길은 웨일랜드가 알고 있네.」', t: 4 }; return; } /* [사용자 결정] 엑스칼리버 → 캄란의 언덕 */
+    if (M.quest >= 22 && !(sv.treasures || []).includes('treasure_excalibur')) { npc.bubble = { text: '「폐하께서 그대에게 맡기셨다지. 빛을 잃어 가는 검을 캄란 너머 호수로 — 길은 웨일랜드가 알고 있네.」', t: 4 }; return; } /* [사용자 결정] 엑스칼리버 → 캄란의 언덕 */
     npc.bubble = { text: pick(MERLIN_CHATTER), t: 3 };
   }
   // ── 롱고미니아드의 시련: 따로 준비된 장비로 신창 롱고미니아드와 1:1 (진행 중인 탐험·보상·기록에는 영향 없음)
