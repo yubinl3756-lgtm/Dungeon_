@@ -1084,7 +1084,7 @@ class Game {
     const p = this.player;
     return { v: 1, t: Date.now(), hero: p.hero.id, zone: this.areaId || null, zf: this.zoneField || 0, zr: this.zoneRights || 0, worldIdx: this.worldIdx, levelIdx: this.levelIdx, bcp: this.babylonCp || null, gold: this.gold, kills: this.kills, start: this.runStart || null,
       p: { maxHp: p.maxHp, hp: p.hp, maxShield: p.maxShield, maxEnergy: p.maxEnergy, energy: p.energy, moveSpeed: p.moveSpeed,
-        dashCdMax: p.dashCdMax, skillCdMax: p.skillCdMax, skillCdBlessingRule: 1, vampire: p.vampire, damageReduction: p.damageReduction, feast: p.feast || 0,
+        dashCdMax: p.dashCdMax, skillCdMax: p.skillCdMax, vampire: p.vampire, damageReduction: p.damageReduction, feast: p.feast || 0,
         feastPenaltyActive: !!p.feastPenaltyActive, feastPenaltyFactor: p.feastPenaltyFactor || 1, feastPenaltyReleased: !!p.feastPenaltyReleased,
         stats: Object.assign({}, p.stats), buffs: p.buffs.slice(), weapons: p.weapons.map((w) => w.def.id), weaponLv: p.weapons.map((w) => w.lv || 0), slot: p.slot,
         treasure: p.treasure ? p.treasure.id : null, line: p.line ? p.line.id : null, rank: p.rank || 0, hybrid: p.hybrid ? { id: p.hybrid.id, el: p.hybrid.el } : null, fleeceUsed: p.fleeceUsed || 0 } };
@@ -1097,7 +1097,7 @@ class Game {
       if (!p.weapons.length) p.weapons.push(new WeaponInstance(this.weaponDef(hero.startWeapon)));
       p.slot = Math.min(s.slot || 0, p.weapons.length - 1);
       p.treasure = DATA_TREASURES.find((t) => t.id === s.treasure) || null; // 보구 효과는 위 능력치에 이미 반영돼 있음
-      const ln = jobLines(hero.id).find((l) => l.id === s.line) || jobLines(hero.id)[0]; if (ln) { this.setJob(p, ln, Math.min(2, s.rank || 0)); const savedRatio = (s.skillCdMax || p.skillBaseCd) / p.skillBaseCd;         const legacyFocus = !s.skillCdBlessingRule && p.buffs.includes('buff_skill') && skillCooldownBlessingExempt(p.skillId) ? 0.7 : 1;         p.skillCdMax = p.skillBaseCd * savedRatio / legacyFocus; } // 계열·진화 단계
+      const ln = jobLines(hero.id).find((l) => l.id === s.line) || jobLines(hero.id)[0]; if (ln) { this.setJob(p, ln, Math.min(2, s.rank || 0)); p.skillCdMax = p.skillBaseCd * ((s.skillCdMax || p.skillBaseCd) / p.skillBaseCd); } // 계열·진화 단계
       if (s.hybrid && HYBRID_JOBS[s.hybrid.id]) { const H = HYBRID_JOBS[s.hybrid.id], el = jobLines(H.master).find((l) => l.id === s.hybrid.el); if (el) this.setHybrid(p, H, el); } // 혼합 직업 (쿨타임 감소 비율 유지)
       p.feastPenaltyActive = !!s.feastPenaltyActive;
       p.feastPenaltyFactor = p.feastPenaltyActive && Number(s.feastPenaltyFactor) > 0 ? Number(s.feastPenaltyFactor) : 1;
@@ -2034,13 +2034,10 @@ class Game {
     return m;
   }
   setJob(p, line, rank) {
-    const sk = line.skills[rank], hasFocus = p.buffs && p.buffs.includes('buff_skill');
-    const oldFocus = hasFocus && !skillCooldownBlessingExempt(p.skillId) ? 0.7 : 1;
-    const newFocus = hasFocus && !skillCooldownBlessingExempt(sk.id) ? 0.7 : 1;
-    const ratio = p.skillCdMax / (p.skillBaseCd || p.skillCdMax) / oldFocus; // 다른 쿨타임 보정은 유지
+    const sk = line.skills[rank], ratio = p.skillCdMax / (p.skillBaseCd || p.skillCdMax); // 집중 축복을 포함한 기존 쿨타임 비율을 한 번만 유지
     if (line.look) p.hero = heroWithLook(this.data.heroes.get(p.hero.id) || p.hero, line.look); // 갈래별 옷색 (마도사 속성)
     p.line = line; p.rank = rank; p.skillId = sk.id; p.skillName = sk.name; p.skillDesc = sk.desc;
-    p.skillBaseCd = sk.cd; p.skillCdMax = sk.cd * ratio * newFocus; p.skillCooldown = Math.min(p.skillCooldown, p.skillCdMax);
+    p.skillBaseCd = sk.cd; p.skillCdMax = sk.cd * ratio; p.skillCooldown = Math.min(p.skillCooldown, p.skillCdMax);
   }
   askVariant(after, final = false) { // 갈래 선택·심층 장비 적용이 끝난 뒤 소울 이터 시작 페널티를 한 번 적용
     const lines = jobLines(this.player.hero.id);
@@ -2076,12 +2073,9 @@ class Game {
   }
   // 혼합 직업 적용: 스킬이 바뀌고 속성(상위자의 마도사 갈래)을 이어받음
   setHybrid(p, H, el) {
-    const hasFocus = p.buffs && p.buffs.includes('buff_skill');
-    const oldFocus = hasFocus && !skillCooldownBlessingExempt(p.skillId) ? 0.7 : 1;
-    const newFocus = hasFocus && !skillCooldownBlessingExempt(H.skill.id) ? 0.7 : 1;
-    const ratio = p.skillCdMax / (p.skillBaseCd || p.skillCdMax) / oldFocus;
+    const ratio = p.skillCdMax / (p.skillBaseCd || p.skillCdMax);
     p.hybrid = { id: Object.keys(HYBRID_JOBS).find((k) => HYBRID_JOBS[k] === H), el: el.id, title: `${el.name}의 ${H.name}`, color: el.color || '#ffd84a', status: ELEMENT_STATUS[el.id], passiveChance: H.passiveChance };
-    p.skillId = H.skill.id; p.skillName = H.skill.name; p.skillDesc = H.skill.desc; p.skillBaseCd = H.skill.cd; p.skillCdMax = H.skill.cd * ratio * newFocus; p.skillCooldown = 0;
+    p.skillId = H.skill.id; p.skillName = H.skill.name; p.skillDesc = H.skill.desc; p.skillBaseCd = H.skill.cd; p.skillCdMax = H.skill.cd * ratio; p.skillCooldown = 0;
   }
   hybridTitle(npc) { return npc.hybrid ? `${npc.hybrid.el.name}의 ${npc.hybrid.H.name}` : null; }
   evolvePrice() { return Math.round(EVOLUTION.price[this.player.rank] * (1 + BALANCE.shopInflate * this.stageIndex)); }
