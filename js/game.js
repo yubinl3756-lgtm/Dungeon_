@@ -173,7 +173,7 @@ class Game {
     if (!list.length) return;
     if (fromStash.length && this.effects) this.effects.text(p.x, p.y - 26, `보급품: ${fromStash.join(' · ')}`, '#9fe89f');
     for (const id of list) {
-      if (id === 's_bless') pick(DATA_BUFFS).apply(p);
+      if (id === 's_bless') { const b = pick(availableBuffs(p)); if (b) grantBuff(p, b); }
       else if (id === 's_whet' && p.weapons[0]) p.weapons[0].lv = (p.weapons[0].lv || 0) + 1;
       else if (id === 's_purse') this.gold += 80;
       else if (id === 's_mana') { p.maxEnergy += 60; p.energy = p.maxEnergy; }
@@ -353,7 +353,7 @@ class Game {
   grantZoneRight(n) { /* n번째 권리(1부터)를 되찾음 */
     const R = BABYLON_RIGHTS[n - 1], p = this.player; if (!R || (this.zoneRights || 0) >= n) return; this.zoneRights = n;
     if (R.id === 'rank1' || R.id === 'rank2') { const want = R.id === 'rank1' ? 1 : 2; while (p.rank < want) { const br = p.rank === 0 && branchesAtEvolve(p.hero.id) ? jobLines(p.hero.id).find((l) => l.id === p.lineChoice) : null; const r0 = p.rank; this.evolve(null, br || null); if (p.rank === r0) break; } }
-    else if (R.id === 'bless') { const b = pick(DATA_BUFFS); b.apply(p); p.buffs.push(b.id); }
+    else if (R.id === 'bless') { const b = pick(availableBuffs(p)); if (b) grantBuff(p, b); }
     else if (R.id === 'treasure') { if (p.treasure && p.treasure.apply) p.treasure.apply(p); p.treasureCd = 0; this.treasureFill(p); }
     else if (R.id === 'king') { p.maxHp += 40; p.hp += 40; p.maxEnergy += 60; p.energy = p.maxEnergy; for (const w of p.weapons) w.lv = (w.lv || 0) + 2; }
     this.effects.ring(p.x, p.y, 34, '#ffd84a'); this.effects.ring(p.x, p.y, 54, '#fff4c0'); this.effects.goldBurst(p.x, p.y - 6, 18); this.effects.rays(p.x, p.y, '#ffd84a', 14, 70, 0.8); SFX.play('solomon', 0.5);
@@ -400,8 +400,8 @@ class Game {
       if (p.line) this.setJob(p, p.line, rank); p.skillCooldown = 0;
       p.maxHp += K.hp; for (let i = 0; i < rank; i++) { p.maxHp += EVOLUTION.hp[i]; p.maxEnergy += EVOLUTION.energy[i]; } p.hp = p.maxHp; p.energy = p.maxEnergy;
       p.weapons = K.rarity.map((r) => new WeaponInstance(pick(DATA_WEAPONS.filter((d) => d.rarity === r && !d.questOnly)), K.lv)); p.slot = 0; // 기본값 (테스트 도구용)
-      for (const b of shuffled(DATA_BUFFS).slice(0, K.buffs)) { b.apply(p); p.buffs.push(b.id); }
-      if (window.__toolMode) { for (let i = 0; i < (K.picks || 0); i++) { const b = this.trialBuffOptions()[0]; b.apply(p); p.buffs.push(b.id); } return; } // 테스트 도구: 고르기 대신 무작위
+      for (const b of shuffled(availableBuffs(p)).slice(0, K.buffs)) grantBuff(p, b);
+      if (window.__toolMode) { for (let i = 0; i < (K.picks || 0); i++) { const b = this.trialBuffOptions()[0]; if (b) grantBuff(p, b); } return; } // 테스트 도구: 고르기 대신 무작위
       this.overlay = { type: 'trial_weapons', tab: 0, page: 0, picked: [], msg: null }; this.input.mouse.down = false; // 보스전 전에 무기 2개 고르기
     };
     this.loadStage();
@@ -414,7 +414,7 @@ class Game {
     if (K.picks) { this.trialBuffPick(K.picks, K.picks); return; } /* 카멜롯: 무기를 고른 뒤 축복 3개 중 1개 고르기를 여러 번 */
     this.showBanner(T.W.name, `${p.line ? p.line.ranks[p.rank] + (p.rank === 2 ? '(최종 진화)' : `(${p.rank + 1}진)`) + ' · ' + p.skillName + ' · ' : ''}${p.weapons.map((w) => w.def.name).join(' + ')} (+${K.lv})`, T.color);
   }
-  trialBuffOptions() { const owned = new Set(this.player.buffs); return shuffled(DATA_BUFFS.filter((b) => !owned.has(b.id) || b.id === 'buff_atk' || b.id === 'buff_hp')).slice(0, 3); }
+  trialBuffOptions() { return shuffled(availableBuffs(this.player)).slice(0, 3); }
   trialBuffPick(left, total) { /* 시련 시작 축복 고르기: 3개 중 1개 × total번 → 끝나면 장비 안내 */
     const p = this.player, T = this.trialDef, K = T.kit;
     if (left <= 0) { this.showBanner(T.W.name, `${p.line ? p.line.ranks[p.rank] + (p.rank === 2 ? '(최종 진화)' : `(${p.rank + 1}진)`) + ' · ' + p.skillName + ' · ' : ''}${p.weapons.map((w) => w.def.name).join(' + ')} (+${K.lv}) · 축복 ${total}개`, T.color); return; }
@@ -600,7 +600,7 @@ class Game {
     p.maxHp += K.hp; p.hp = p.maxHp; p.energy = p.maxEnergy;
     p.weapons = K.rarity.map((r) => new WeaponInstance(pick(DATA_WEAPONS.filter((d) => d.rarity === r && !d.questOnly)), K.lv)); p.slot = 0;
     for (const id of p.weapons.map((w) => w.def.id)) this.discover(id);
-    for (const b of shuffled(DATA_BUFFS).slice(0, K.buffs)) { b.apply(p); p.buffs.push(b.id); }
+    for (const b of shuffled(availableBuffs(p)).slice(0, K.buffs)) grantBuff(p, b);
     if (p === this.player) this.showBanner('심층 입장', `최종 진화 · ${p.weapons.map((w) => w.def.name).join(' + ')} (+${K.lv}) · 축복 ${K.buffs}개`, '#9ad8ff');
   }
   // [사용자 결정] 심층 입장 기록: 직업 안에서도 진화 루트(계열)마다 따로 — 키 '직업|계열'
@@ -1084,14 +1084,14 @@ class Game {
     const p = this.player;
     return { v: 1, t: Date.now(), hero: p.hero.id, zone: this.areaId || null, zf: this.zoneField || 0, zr: this.zoneRights || 0, worldIdx: this.worldIdx, levelIdx: this.levelIdx, bcp: this.babylonCp || null, gold: this.gold, kills: this.kills, start: this.runStart || null,
       p: { maxHp: p.maxHp, hp: p.hp, maxShield: p.maxShield, maxEnergy: p.maxEnergy, energy: p.energy, moveSpeed: p.moveSpeed,
-        dashCdMax: p.dashCdMax, skillCdMax: p.skillCdMax, vampire: p.vampire, damageReduction: p.damageReduction, feast: p.feast || 0,
+        dashCdMax: p.dashCdMax, skillCdMax: p.skillCdMax, vampire: p.vampire, damageReduction: p.damageReduction, goldBonus: p.goldBonus || 0, goldRemainder: p.goldRemainder || 0, feast: p.feast || 0,
         feastPenaltyActive: !!p.feastPenaltyActive, feastPenaltyFactor: p.feastPenaltyFactor || 1, feastPenaltyReleased: !!p.feastPenaltyReleased,
         stats: Object.assign({}, p.stats), buffs: p.buffs.slice(), weapons: p.weapons.map((w) => w.def.id), weaponLv: p.weapons.map((w) => w.lv || 0), slot: p.slot,
         treasure: p.treasure ? p.treasure.id : null, line: p.line ? p.line.id : null, rank: p.rank || 0, hybrid: p.hybrid ? { id: p.hybrid.id, el: p.hybrid.el } : null, fleeceUsed: p.fleeceUsed || 0 } };
   }
   playerFromSnapshot(hero, s, p = new Player(0, 0, hero, this.data.base)) { // 저장된 캐릭터 상태 → 플레이어 (이어하기·심층 기록 공용)
     return this.withPlayer(p, () => {
-      for (const k of ['maxHp', 'hp', 'maxShield', 'maxEnergy', 'energy', 'moveSpeed', 'dashCdMax', 'skillCdMax', 'vampire', 'damageReduction', 'fleeceUsed', 'feast']) if (typeof s[k] === 'number') p[k] = s[k];
+      for (const k of ['maxHp', 'hp', 'maxShield', 'maxEnergy', 'energy', 'moveSpeed', 'dashCdMax', 'skillCdMax', 'vampire', 'damageReduction', 'goldBonus', 'goldRemainder', 'fleeceUsed', 'feast']) if (typeof s[k] === 'number') p[k] = s[k];
       Object.assign(p.stats, s.stats); p.buffs = Array.isArray(s.buffs) ? s.buffs.slice() : [];
       p.weapons = (s.weapons || []).map((id, i) => [id, (s.weaponLv || [])[i] || 0]).filter(([id]) => this.data.weapons.get(id)).map(([id, lv]) => new WeaponInstance(this.data.weapons.get(id), lv));
       if (!p.weapons.length) p.weapons.push(new WeaponInstance(this.weaponDef(hero.startWeapon)));
@@ -1232,7 +1232,7 @@ class Game {
     for (const r of map.rooms) {
       const c = map.tileCenter(r.cx, r.cy);
       if (r.type === 'fountain') this.props.push(new Fountain(c.x, c.y));
-      else if (r.type === 'altar') this.props.push(new BuffAltar(c.x, c.y, pick(DATA_BUFFS), Math.round(SR.altarPrice * inflate)));
+      else if (r.type === 'altar') this.props.push(new BuffAltar(c.x, c.y, pick(availableBuffs(this.player)), Math.round(SR.altarPrice * inflate)));
       else if (r.type === 'gamble') this.props.push(new SlotMachine(c.x, c.y, Math.round(SR.gamblePrice * inflate)));
       else if (r.type === 'challenge') this.props.push(new ChallengeStone(c.x, c.y, r));
       else if (r.type === 'forge') this.props.push(new Forge(c.x, c.y, Math.round(SR.forgePrice * inflate)));
@@ -1558,7 +1558,7 @@ class Game {
       }
       if (choice >= 0) {
         const b = o.options[choice];
-        b.apply(this.player); this.player.buffs.push(b.id);
+        grantBuff(this.player, b);
         this.overlay = null;
         this.input.mouse.down = false;
         this.showBanner(b.name, b.desc, '#ffd84a');
@@ -2662,9 +2662,8 @@ class Game {
             this.playCutscene(BABYLON_APPEAR_LINES, { id: 'babylon_appear', focus: { x: c.x, y: c.y + 50 } }); } /* 금빛의 문이 처음 나타날 때 이야기 (한 번, 이야기 기록에서 다시 보기) */ /* [사용자 결정] 심층 10-4: 바빌로니아로 가는 금빛 포탈 */
         }
       };
-      const owned = new Set(this.player.buffs);
-      const options = shuffled(DATA_BUFFS.filter((b) => !owned.has(b.id) || b.id === 'buff_atk' || b.id === 'buff_hp')).slice(0, 3);
-      if (this.coop && this.coop.host) for (const R of this.remotes.values()) { if (R.p.state !== 'DEAD') R.p.hp = Math.min(R.p.maxHp, R.p.hp + Math.round(R.p.maxHp * BALANCE.bossHealRatio)); const ow = new Set(R.p.buffs); R.overlay = { type: 'buff', options: shuffled(DATA_BUFFS.filter((b) => !ow.has(b.id) || b.id === 'buff_atk' || b.id === 'buff_hp')).slice(0, 3), after: null }; this.coopSendOverlay(R); } // 멀티: 동료도 각자 축복을 고름 + 회복
+            const options = shuffled(availableBuffs(this.player)).slice(0, 3);
+      if (this.coop && this.coop.host) for (const R of this.remotes.values()) { if (R.p.state !== 'DEAD') R.p.hp = Math.min(R.p.maxHp, R.p.hp + Math.round(R.p.maxHp * BALANCE.bossHealRatio)); const ow = new Set(R.p.buffs); R.overlay = { type: 'buff', options: shuffled(availableBuffs(R.p)).slice(0, 3), after: null }; this.coopSendOverlay(R); } // 멀티: 동료도 각자 축복을 고름 + 회복
       this.overlay = { type: 'buff', options, after };
     } else {
       if (r.trial) { r.trial = 0; const tp = r.trialPlayer || this.player; this.withPlayer(tp, () => this.evolve(r.hybrid, r.branch)); this.coopNotifyEvolve(tp); r.hybrid = null; r.branch = null; r.trialPlayer = null; return; } // 상위자를 쓰러뜨림 → 진화 (혼합 전직 포함)
@@ -2790,7 +2789,12 @@ class Game {
   }
   collect(pk) {
     const p = this.player;
-    if (pk.kind === 'coin') { this.gold += pk.value; this.guildEvent('gold', pk.value); SFX.play('coin', 0.05); this.effects.sparkle(p.x, p.y - 4, '#ffd84a'); }
+    if (pk.kind === 'coin') {
+       const raw = pk.value * (1 + (p.goldBonus || 0)) + (p.goldRemainder || 0);
+       const gained = Math.floor(raw + 1e-9);
+       p.goldRemainder = Math.max(0, raw - gained);
+       this.gold += gained; this.guildEvent('gold', gained); SFX.play('coin', 0.05); this.effects.sparkle(p.x, p.y - 4, '#ffd84a');
+     }
     else if (pk.kind === 'energy') { p.energy = Math.min(p.maxEnergy, p.energy + pk.value); SFX.play('energy', 0.05); this.effects.sparkle(p.x, p.y - 4, '#8ab8ff'); }
     else if (pk.kind === 'hp') { p.hp = Math.min(p.maxHp, p.hp + pk.value); this.effects.text(p.x, p.y - 16, '+' + pk.value, '#7be36b'); this.effects.heal(p.x, p.y); SFX.play('heal'); }
   }
