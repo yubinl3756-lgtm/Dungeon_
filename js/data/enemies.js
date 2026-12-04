@@ -963,7 +963,7 @@ const DATA_ENEMIES = [
   // [사용자 결정] 검 전용 던전 ① 파프니르의 동굴 — 황금을 품은 독룡 파프니르 (새 보스, 전용 그림 drawFafnir · 전용 패턴은 js/systems/sword_dungeons.js) · 수치는 [제안]
   // [사용자 결정] 검 전용 던전 ② 론세스바예스 고개 — 흑철의 대장군 (새 보스, 전용 그림 drawWarlord · 패턴은 js/systems/sword_dungeons.js) · 수치는 [제안]
   { id: 'boss_warlord', name: '흑철의 대장군', title: '론세스바예스를 막아선 자', sprite: 'ironknight', warlord: true, color: '#2a2228', phaseColors: ['#2a2228', '#4a2428', '#7a1a20'],
-    boss: true, aiType: 'boss', health: 4400, damage: 40, moveSpeed: 52, hitboxHalf: 15, knockbackResist: 1, attackCooldown: 0.6, bulletSpeed: 170,
+    boss: true, aiType: 'boss', health: 6160, damage: 40, moveSpeed: 52, hitboxHalf: 15, knockbackResist: 1, attackCooldown: 0.6, bulletSpeed: 170,
     rewardGold: 0, ultFrom: 2, ultCd: 20, patterns: [
       { type: 'rallyTroops', name: '진군하라', count: 4, max: 8 }, { type: 'rallyTroops', name: '진군하라', count: 3, max: 8 },
       { type: 'cavalryCharge', name: '기병 돌격', lanes: 3, gap: 34, tele: 1.0, speed: 420, w: 12, mult: 1.3 },
@@ -979,7 +979,7 @@ const DATA_ENEMIES = [
     finalPatterns: [{ type: 'warHorn', name: '대군의 뿔나팔', troops: 6, max: 10, volleys: 3 }] },
   // [사용자 결정] 엑스칼리버 던전 '캄란의 언덕' 보스: 반역의 기사 모드레드 (캄란) — 3층 모드레드의 패턴 + 최후의 일격(체력이 다하는 순간 한 번 더 일어나 일직선으로 몸을 던짐) · 수치 [제안]
   { id: 'boss_mordred_camlann', name: '모드레드', title: '캄란의 반역자', sprite: 'boss_mordred', camlann: true, color: '#8a1a1a', phaseColors: ['#8a1a1a', '#a81a1a', '#c81a2a'],
-    boss: true, aiType: 'boss', health: 6000, damage: 32, moveSpeed: 95, hitboxHalf: 14, knockbackResist: 1, attackCooldown: 0.68, /* [사용자 요청] 상향 (체력 4600·공격력 28 → 6000·32) */ bulletSpeed: 170,
+    boss: true, aiType: 'boss', health: 8400, damage: 32, moveSpeed: 95, hitboxHalf: 14, knockbackResist: 1, attackCooldown: 0.68, /* [사용자 요청] 상향 (체력 4600·공격력 28 → 6000·32) */ bulletSpeed: 170,
     rewardGold: 0, ultFrom: 2, ultCd: 24, patterns: [
       { type: 'rampage', dashes: 3, aim: 0.6, speed: 440, dist: 170, step: 24, radius: 12, delay: 0.6, burst: 8, color: '#ff3a3a' }, /* 3층보다 예고 길고 느림 */
       { type: 'slam', radius: 64, chain: 2, color: '#ff5a5a' },
@@ -992,7 +992,7 @@ const DATA_ENEMIES = [
       { type: 'cross', waves: 3, len: 8, step: 24, radius: 13, delay: 0.75, interval: 0.5, bullets: 0, color: '#ff5a5a' }],
     finalPatterns: [{ type: 'clarent', name: '클래런트 — 왕을 벤 검', charge: 1.2, duration: 2.0, width: 15, turn: 0.5, strikes: 12, radius: 18, delay: 0.55, bullets: 4, color: '#ff2a2a' }] },
   { id: 'boss_copperknight', name: '구리 기사', title: '슬픔의 성을 지키는 마법 갑옷', sprite: 'ironknight', copper: true, color: '#b8703a', phaseColors: ['#b8703a', '#4aa088', '#8ad8c8'],
-    boss: true, aiType: 'boss', health: 4300, damage: 39, moveSpeed: 58, hitboxHalf: 15, knockbackResist: 1, attackCooldown: 0.6, bulletSpeed: 170, /* [사용자 결정] 아론다이트 던전 — 같은 월드(9), 마법 갑옷(30%)·간파 균열을 감안 */
+    boss: true, aiType: 'boss', health: 6020, damage: 39, moveSpeed: 58, hitboxHalf: 15, knockbackResist: 1, attackCooldown: 0.6, bulletSpeed: 170, /* [사용자 결정] 아론다이트 던전 — 같은 월드(9), 마법 갑옷(30%)·간파 균열을 감안 */
     rewardGold: 0, ultFrom: 2, ultCd: 20, patterns: [
       { type: 'lanceCharge', name: '기마창 돌격', times: 1, tele: 0.8, speed: 430, len: 300, w: 14, mult: 1.5 },
       { type: 'greatSweep', name: '대검 휩쓸기', times: 1, reach: 88, arc: 3.6, tele: 0.85, tele2: 0.5, mult: 1.4 },
@@ -1010,7 +1010,7 @@ const DATA_ENEMIES = [
       { type: 'shieldCounter', name: '반격 자세', guard: 2.2, tele: 0.35, reach: 90, arc: 3.0, ringSpeed: 210, maxR: 200, mult: 1.6 }], /* [변칙] 등 뒤에서 나타남 */
     finalPatterns: [{ type: 'sorrowBells', name: '슬픔의 종소리', bells: 7, gap: 0.45, tele: 0.9, speed: 150, maxR: 150, mult: 1.4 }] },
   { id: 'boss_yodo', name: '요도에 홀린 검귀', title: '피를 머금은 대장간의 주인', sprite: 'gladghost', yodo: true, color: '#3a1a1e', phaseColors: ['#3a1a1e', '#6a1a22', '#a01a2a'],
-    boss: true, aiType: 'boss', health: 4300, damage: 37, moveSpeed: 66, hitboxHalf: 14, knockbackResist: 1, attackCooldown: 0.55, bulletSpeed: 170, /* [사용자 요청] 무라마사 던전 — 같은 월드(9), 저주에 따른 피해(25~115%)를 감안 */
+    boss: true, aiType: 'boss', health: 6020, damage: 37, moveSpeed: 66, hitboxHalf: 14, knockbackResist: 1, attackCooldown: 0.55, bulletSpeed: 170, /* [사용자 요청] 무라마사 던전 — 같은 월드(9), 저주에 따른 피해(25~115%)를 감안 */
     rewardGold: 0, ultFrom: 2, ultCd: 19, patterns: [
       { type: 'iaiDash', name: '발도 섬광', times: 3, tele: 0.55, len: 260, w: 12, delay: 0.3, mult: 1.4, curse: 12 },
       { type: 'crossCuts', name: '열십자 베기', waves: 2, tele: 0.8, len: 280, w: 9, mult: 1.3, curse: 10 },
@@ -1028,7 +1028,7 @@ const DATA_ENEMIES = [
       { type: 'curseFlip', name: '혈류 역전', duration: 7, count: 20 }], /* [사용자 요청] 변칙: 저주 규칙이 잠깐 뒤집힘 */
     finalPatterns: [{ type: 'thousandFold', name: '천 번 접쇠', lines: 10, tele: 0.9, stagger: 0.2, w: 10, mult: 1.5, curse: 15 }] },
   { id: 'boss_flagship', name: '흑조의 기함', title: '울돌목을 메운 망령 선단', sprite: 'anchorwraith', flagship: true, color: '#1a3a4a', phaseColors: ['#1a3a4a', '#1a5a5a', '#2a8a6a'],
-    boss: true, aiType: 'boss', health: 4600, damage: 39, moveSpeed: 44, hitboxHalf: 22, knockbackResist: 1, attackCooldown: 0.6, bulletSpeed: 160, /* [사용자 요청] 쌍룡검 던전 — 파프니르·대장군과 같은 월드(9), 선단의 방진(35%)·철쇄 창을 감안 */
+    boss: true, aiType: 'boss', health: 6440, damage: 39, moveSpeed: 44, hitboxHalf: 22, knockbackResist: 1, attackCooldown: 0.6, bulletSpeed: 160, /* [사용자 요청] 쌍룡검 던전 — 파프니르·대장군과 같은 월드(9), 선단의 방진(35%)·철쇄 창을 감안 */
     rewardGold: 0, ultFrom: 2, ultCd: 20, patterns: [
       { type: 'broadside', name: '현측 일제포격', lanes: 6, gap: 46, w: 12, tele: 0.95, stagger: 0.12, mult: 1.3 },
       { type: 'fireShips', name: '화공선', count: 4, speed: 70, life: 7, r: 34 },
@@ -1046,7 +1046,7 @@ const DATA_ENEMIES = [
       { type: 'driftShot', name: '물살 포격', volleys: 4, count: 9, arc: 1.2, speed: 80, interval: 0.5 }],
     finalPatterns: [{ type: 'fleetBarrage', name: '망령 선단 일제포격', rows: 7, fill: 0.62, tele: 0.9, stagger: 0.32, mult: 1.5, boats: 3 }] },
   { id: 'boss_fafnir', name: '파프니르', title: '황금을 품은 독룡', sprite: 'abzuserpent', fafnir: true, color: '#2a4a2a', phaseColors: ['#2a4a2a', '#3a6a2a', '#6a8a1a'],
-    boss: true, aiType: 'boss', health: 4800, damage: 39, moveSpeed: 58, hitboxHalf: 16, /* [사용자 요청] 롱고미니아드(6400·37)보다 조금 어렵게 — 같은 월드(9)에서 황금 비늘(피해 30%)·쓰러짐 창을 감안한 실효 체력 약 1.15~1.2배 */ knockbackResist: 1, attackCooldown: 0.55, bulletSpeed: 160,
+    boss: true, aiType: 'boss', health: 6720, damage: 39, moveSpeed: 58, hitboxHalf: 16, /* [사용자 요청] 롱고미니아드(6400·37)보다 조금 어렵게 — 같은 월드(9)에서 황금 비늘(피해 30%)·쓰러짐 창을 감안한 실효 체력 약 1.15~1.2배 */ knockbackResist: 1, attackCooldown: 0.55, bulletSpeed: 160,
     rewardGold: 0, ultFrom: 2, ultCd: 18, patterns: [
       { type: 'crawl', name: '기어가기', tele: 1.15, speed: 300, w: 18, over: 90, mult: 1.4 }, { type: 'crawl', name: '기어가기', tele: 1.15, speed: 300, w: 18, over: 90, mult: 1.4 }, /* [사용자 요청] 패러다임: 시구르드의 구덩이 */
       { type: 'venomBreath', name: '독의 숨결', tele: 0.75, duration: 1.5, arc: 1.0, len: 210, interval: 0.05, speed: 200, splashes: 5, color: '#9ae84a' },
