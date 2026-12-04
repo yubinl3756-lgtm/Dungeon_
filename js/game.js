@@ -1914,7 +1914,7 @@ class Game {
       const old = this.zones.find((z) => z instanceof AriadneThread && z.owner === p && z.alive);
       if (old) { old.alive = false; this.effects.burst(p.x, p.y, '#ff6a7a', 14); this.zones.push(new TreasureFx('threadPull', p, { x: old.x, y: old.y, fx: p.x, fy: p.y })); p.x = old.x; p.y = old.y; p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * T.heal)); p.blinkInv = Math.max(p.blinkInv || 0, T.inv); this.snapCamera();
         this.effects.ring(p.x, p.y, 30, '#ff6a7a'); this.effects.ring(p.x, p.y, 18, '#ffffff'); this.effects.heal(p.x, p.y); SFX.play('dash'); }
-      else { this.zones.push(new AriadneThread(p, T, this)); this.zones.push(new TreasureFx('threadTie', p, { x: p.x, y: p.y })); this.treasureFill(p); p.treasureCd = 0.4; this.effects.text(p.x, p.y - 34, '실을 묶었다 — 다시 쓰면 돌아옴', '#ffb0b8'); }
+      else { this.zones.push(new AriadneThread(p, T, this)); this.zones.push(new TreasureFx('threadTie', p, { x: p.x, y: p.y })); this.treasureFill(p); /* 1회 게이지로 설치+귀환을 수행하는 2단계 보구: 설치 시 게이지를 다시 열어 두 번째 입력을 허용하고, 귀환 또는 20초 만료 시 소모 */ p.treasureCd = 0.4; this.effects.text(p.x, p.y - 34, '실을 묶었다 — 다시 쓰면 돌아옴', '#ffb0b8'); }
     } else if (T.use === 'durandal') { // 뒤랑달: 조준 지점 내려치기 — 갈라지는 땅 + 충격
       const mw = this.mouseWorld(), dx = mw.x - p.x, dy = mw.y - p.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, T.range / d), cx = p.x + dx * k, cy = p.y + dy * k, ux = dx / d, uy = dy / d;
       for (const e of this.enemies) { if (!e.targetable) continue; const ex = e.x - p.x, ey = e.y - p.y, along = ex * ux + ey * uy, side = Math.abs(ex * uy - ey * ux);
