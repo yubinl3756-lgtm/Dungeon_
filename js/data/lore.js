@@ -108,8 +108,8 @@ const DATA_TREASURES = [
     hits: 6, every: 0.11, reach: 72, arc: 1.7, damage: 105, waveDmg: 240, color: '#7ac8ff',
     desc: '두 자루의 검으로 좌우를 번갈아 여섯 번 베고, 마지막에 두 줄기 물결 검기를 날림' },
   { id: 'treasure_jeanne_banner', name: '잔 다르크의 깃발', origin: '잔 다르크', use: 'banner', cooldown: 60, sfx: 'solomon', icon: 'banner', questOnly: true, heroDrop: true,
-    r: 100, life: 12, atk: 0.5, guard: 0.35, regen: 0.035, plantDmg: 160, color: '#ffe9a0', /* [사용자 요청] 버프: 범위 84→100·지속 9→12초·공격력 35→50%·피해 감소 25→35%·회복 2.5→3.5% + 꽂을 때 성스러운 충격파 */
-    desc: '그 자리에 성스러운 깃발을 꽂아 충격파로 주변 적을 밀쳐 냄 — 12초간 깃발 둘레 안에 있으면 공격력 +50%·받는 피해 -35%·초당 체력 3.5% 회복' },
+    r: 100, life: 12, atk: 0.45, guard: 0.3, regen: 0.025, plantDmg: 160, color: '#ffe9a0', /* [사용자 요청] 버프: 범위 84→100·지속 9→12초·공격력 35→50%·피해 감소 25→35%·회복 2.5→3.5% + 꽂을 때 성스러운 충격파 */
+    desc: '그 자리에 성스러운 깃발을 꽂아 충격파로 주변 적을 밀쳐 냄 — 12초간 깃발 둘레 안에 있으면 공격력 +45%·받는 피해 -30%·초당 체력 2.5% 회복' },
   // [사용자 결정] 아론다이트(호수의 기사 랜슬롯) · 브라흐마스트라(아르주나가 쓴 궁극의 화살) — 심층 보스 전리품 · 수치는 [제안]
   { id: 'treasure_arondight', name: '아론다이트', origin: '랜슬롯', use: 'lake', cooldown: 60, sfx: 'excal', icon: 'arondight', questOnly: true, swordQuest: true, /* [사용자 결정] 심층 드롭 없음 — 웨일랜드의 전승 퀘스트로만 */
     duration: 9, atk: 0.4, speed: 0.15, every: 0.4, waveDmg: 65, color: '#6ac8ff',
@@ -130,7 +130,7 @@ const DATA_TREASURES = [
     desc: '저주받은 요도를 뽑는 순간 주위를 벰 — 지금 체력의 20%를 대가로 10초간 공격력 +80%·치명타 확률 +15%' },
   { id: 'treasure_terracotta', name: '병마용', origin: '진시황', use: 'terracotta', cooldown: 66, sfx: 'solomon', icon: 'terracotta', questOnly: true, heroDrop: true,
     spear: 4, archer: 2, life: 14, spearDmg: 40, arrowDmg: 30, color: '#d8a070',
-    desc: '흙으로 빚은 진시황의 군대가 땅에서 솟아남 — 창병 넷과 궁수 둘이 15초간 진형을 이루고 싸움' },
+    desc: '흙으로 빚은 진시황의 군대가 땅에서 솟아남 — 창병 넷과 궁수 둘이 14초간 진형을 이루고 싸움' },
   { id: 'treasure_moses_staff', name: '모세의 지팡이', origin: '모세', use: 'moses', cooldown: 62, sfx: 'solomon', icon: 'moses', questOnly: true, heroDrop: true,
     length: 300, half: 46, damage: 420, slowDur: 3, color: '#7ac8ff',
     desc: '지팡이를 들어 바다를 가름 — 조준 방향의 길 양쪽에서 거대한 물벽이 솟아, 길 위의 적을 양옆으로 휩쓸어 큰 피해를 주고 3초간 느리게 함' },
