@@ -334,17 +334,17 @@ const DATA_WEAPONS = [
     damage: 24, fireRate: 2.1, energyCost: 1.8, range: 400, projectileSpeed: 480, projectileCount: 5, spreadDeg: 0, fanDeg: 30, bounce: 2,
     status: { type: 'freeze', chance: 0.8, duration: 1.6, slow: 0.6 }, pierce: 1, knockback: 3, color: '#7a9ac8', len: 14, bulletColor: '#bfefff', bulletSize: 3 },
   // [사용자 결정] 진흙의 엔키두를 쓰러뜨리면 얻는 고유 무기 — 어느 등급에도 속하지 않음(unique), 무작위 보상·상점·무기고·제련에 나오지 않음
-  //  길가메시 사냥 특화 [제안 수치]: 길가메시에게 피해 +50% · 맞히면 가끔 사슬로 0.35초 묶음(면역 무시) · 휘두르면 적 탄(보물고의 칼날)을 베어 없앰 · 사슬 파동
+  //  길가메시 사냥 특화 [제안 수치]: 길가메시에게 피해 +135% · 맞히면 20% 확률로 사슬로 0.35초 묶음(면역 무시) · 휘두르면 적 탄(보물고의 칼날)을 베어 없앰 · 사슬 파동
   { id: 'weapon_friendchain_001', name: '벗의 맹약', rarity: 'unique', type: 'melee', shape: 'spear', questOnly: true,
     damage: 54, fireRate: 1.9, energyCost: 0, range: 58, arcDeg: 150, deflect: true, knockback: 8,
-    wave: { damage: 32, speed: 470, range: 290 }, kingSlayer: { mult: 1.5, bindChance: 0.12, bind: 0.35, cd: 4 }, /* [사용자 결정] 묶는 시간 0.7 → 0.35초 */ color: '#9ae8d8', len: 18,
-    desc: '엔키두가 남긴 하늘빛 사슬창. 길가메시에게 피해 +50%, 맞히면 가끔 사슬이 왕을 잠깐 묶는다. 휘두르면 보물고의 칼날을 베어 없앤다.' },
+    wave: { damage: 32, speed: 470, range: 290 }, kingSlayer: { mult: 2.35, bindChance: 0.2, bind: 0.35, cd: 4 }, /* [사용자 결정] 묶는 시간 0.7 → 0.35초 · 특공 +50% → +135%, 사슬 12% → 20% (잔광의 성검과 같게) */ color: '#9ae8d8', len: 18,
+    desc: '엔키두가 남긴 하늘빛 사슬창. 길가메시에게 피해 +135%, 맞히면 20% 확률로 사슬이 왕을 잠깐 묶는다. 휘두르면 보물고의 칼날을 베어 없앤다.' },
   // [사용자 결정] 카멜롯 8층 베디비어를 쓰러뜨리면 얻는 고유 무기 — 아서 왕 특공 (벗의 맹약처럼) · 수치 [제안]
-  //  아서 왕에게 피해 +120% · 맞히면 20% 확률로 '잔광'이 왕을 머뭇거리게 함(1.5초 동안 모든 행동 느려짐·엑스칼리버 봉인 — 행동 방해 면역을 무시) · 휘두르면 적 탄을 벰 · 빛의 검기
+  //  아서 왕에게 피해 +135% · 맞히면 20% 확률로 '잔광'이 왕을 머뭇거리게 함(1.5초 동안 모든 행동 느려짐·엑스칼리버 봉인 — 행동 방해 면역을 무시) · 휘두르면 적 탄을 벰 · 빛의 검기
   { id: 'weapon_afterglow_001', name: '잔광의 성검', rarity: 'unique', type: 'melee', shape: 'sword', questOnly: true,
     damage: 54, fireRate: 1.9, energyCost: 0, range: 58, arcDeg: 150, deflect: true, knockback: 8,
-    wave: { damage: 32, speed: 470, range: 290 }, kingSlayer: { target: '^boss_arthur', mult: 2.2, weakChance: 0.2, /* [사용자 결정] 특공 +120% · 잔광 20% (예전 +50% · 12%) */ weak: 1.5, weakSlow: 0.6, cd: 6, color: '#ffe9a0', name: '잔광' }, color: '#ffe9a0', len: 18,
-    desc: '베디비어가 호수에 돌려보내지 못하고 끝까지 품었던 성검의 빛. 아서 왕에게 피해 +120%, 맞히면 20% 확률로 잔광이 왕을 머뭇거리게 한다(1.5초 느려짐·엑스칼리버 봉인).' },
+    wave: { damage: 32, speed: 470, range: 290 }, kingSlayer: { target: '^boss_arthur', mult: 2.35, weakChance: 0.2, /* [사용자 결정] 특공 +135% · 잔광 20% (예전 +50% · 12% → +120%) */ weak: 1.5, weakSlow: 0.6, cd: 6, color: '#ffe9a0', name: '잔광' }, color: '#ffe9a0', len: 18,
+    desc: '베디비어가 호수에 돌려보내지 못하고 끝까지 품었던 성검의 빛. 아서 왕에게 피해 +135%, 맞히면 20% 확률로 잔광이 왕을 머뭇거리게 한다(1.5초 느려짐·엑스칼리버 봉인).' },
   // ── 개성 무기 5
   { id: 'weapon_harpoon_001', name: '작살총', rarity: 'common', type: 'gun', shape: 'gun',
     damage: 43, fireRate: 1.4, energyCost: 0, range: 260, projectileSpeed: 380, projectileCount: 1, spreadDeg: 0,
