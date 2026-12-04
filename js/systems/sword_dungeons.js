@@ -1205,7 +1205,7 @@ TRIALS.camlann = {
   tick(game, dt) { const B = game.enemies.find((e) => e.alive && e.def.camlann && e.state !== 'SPAWN' && e.state !== 'INTRO' && (e.state !== 'PHASE' || e.lastStrike !== 'go')); if (!B) return; const step = dt || 1 / 60;
     if (!game.camlannTip) { game.camlannTip = true; game.showBanner('캄란의 군세', '붉은 안개 속에서 반역의 병사가 계속 일어선다', '#ff7a5a'); }
     if (B.lastStrike === 'go' && !(B.state === 'ATTACK' && B.pat && B.pat.type === 'mordredLast')) camlannForce(game, B);
-    if (B.lastStrike) return; game.camlannT -= step; if (game.camlannT > 0) return; game.camlannT = [0, 11, 9, 7][B.phase || 1];
+    if (B.lastStrike) return; game.camlannT -= step; if (game.camlannT > 0) return; game.camlannT = [0, 10, 8, 6.5][B.phase || 1];
     const br = myRoom(game), R = swordRoomRect(game); let alive = game.enemies.filter((q) => q.alive && !q.def.boss).length, k = 0;
     for (let i = 0; i < 12 && k < 3 && alive < 7; i++) { const x = randInt(R.x0 + 20, R.x1 - 20), y = randInt(R.y0 + 20, R.y1 - 20); if (overlapsSolid(x, y, 8, game.map) || Math.hypot(x - game.player.x, y - game.player.y) < 90) continue;
       const q = game.spawnEnemy(pick(['enemy_camguard_001', 'enemy_camguard_001', 'enemy_camxbow_001']), x, y, br); if (!q) continue; alive++; k++;

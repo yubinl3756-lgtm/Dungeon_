@@ -979,9 +979,9 @@ const DATA_ENEMIES = [
     finalPatterns: [{ type: 'warHorn', name: '대군의 뿔나팔', troops: 6, max: 10, volleys: 3 }] },
   // [사용자 결정] 엑스칼리버 던전 '캄란의 언덕' 보스: 반역의 기사 모드레드 (캄란) — 3층 모드레드의 패턴 + 최후의 일격(체력이 다하는 순간 한 번 더 일어나 일직선으로 몸을 던짐) · 수치 [제안]
   { id: 'boss_mordred_camlann', name: '모드레드', title: '캄란의 반역자', sprite: 'boss_mordred', camlann: true, color: '#8a1a1a', phaseColors: ['#8a1a1a', '#a81a1a', '#c81a2a'],
-    boss: true, aiType: 'boss', health: 4600, damage: 26, moveSpeed: 95, hitboxHalf: 14, knockbackResist: 1, attackCooldown: 0.75, bulletSpeed: 170,
+    boss: true, aiType: 'boss', health: 4600, damage: 28, moveSpeed: 95, hitboxHalf: 14, knockbackResist: 1, attackCooldown: 0.68, /* [사용자 요청] 살짝 상향 (26 · 0.75) */ bulletSpeed: 170,
     rewardGold: 0, ultFrom: 2, ultCd: 24, patterns: [
-      { type: 'rampage', dashes: 3, aim: 0.65, speed: 420, dist: 170, step: 24, radius: 12, delay: 0.6, burst: 8, color: '#ff3a3a' }, /* 3층보다 예고 길고 느림 */
+      { type: 'rampage', dashes: 3, aim: 0.6, speed: 440, dist: 170, step: 24, radius: 12, delay: 0.6, burst: 8, color: '#ff3a3a' }, /* 3층보다 예고 길고 느림 */
       { type: 'slam', radius: 64, chain: 2, color: '#ff5a5a' },
       { type: 'aimed', volleys: 5, count: 8, spread: 0.12, color: '#ffb0b0' },
       { type: 'zones', count: 9, radius: 28, delay: 0.7, bullets: 6, spreadAround: 110, stagger: 0.05, color: '#ff3a3a' },
