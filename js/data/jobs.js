@@ -174,15 +174,6 @@ const JOB_LINES = {
         { id: 'bearform2', name: '광포한 야성', desc: '12초간 빠른 짐승으로 변신: 이동 속도 +35%·대시 쿨타임 절반·공격력 +30%·받는 피해 -25%, 빠른 베기 + 주위를 할퀴는 기운', cd: 18 },
         { id: 'primal', name: '원시의 분노', desc: '11초간 변신: 받는 피해 -42%·공격력 +40%, 넓은 베기 + 넓게 할퀴는 기운(약한 흡혈) + 체력 10% 회복', cd: 25.5 }] } }
 };
-// 버프형 3진 스킬은 '집중' 축복의 쿨타임 감소 대상에서 제외
-const SKILL_COOLDOWN_BLESSING_EXEMPT = new Set([
-  'overdrive3', 'fortress', 'plaguecloud', 'miracle',
-  'bloodstorm', 'bloodmoon', 'primal'
-]);
-function skillCooldownBlessingExempt(skillId) {
-  return SKILL_COOLDOWN_BLESSING_EXEMPT.has(skillId);
-}
-
 // 직업의 갈래 목록 (title 제외)
 function jobLines(heroId) { const J = JOB_LINES[heroId] || {}; return Object.keys(J).filter((k) => J[k] && typeof J[k] === 'object').map((k) => Object.assign({ id: k }, J[k])); }
 function branchesAtEvolve(heroId) { return !!(JOB_LINES[heroId] && JOB_LINES[heroId].branchAtEvolve); } // 첫 진화 때 갈래를 고르는 직업
