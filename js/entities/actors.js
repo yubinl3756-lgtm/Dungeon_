@@ -39,6 +39,7 @@ class Player extends Entity {
     this.sinceHit = 99; this.deathTimer = 0; this.time = 0; this.moving = false;
     this.swing = null; this.aimVis = 0; this.faceVis = 1; this.recoil = 0;
     this.stats = { attackBonus: 0, fireRateBonus: 0, critChance: base.critChance + (hero.critBonus || 0), critMultiplier: base.critMultiplier };
+    this.goldBonus = 0; this.goldRemainder = 0;
     this.weapons = []; this.slot = 0; this.buffs = [];
     this.feastPenaltyActive = false; this.feastPenalty = null; this.feastPenaltyReleased = false;
   }
