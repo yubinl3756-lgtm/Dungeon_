@@ -49,7 +49,8 @@ function questBook(game) {
   const M = sv.merlin || {};
   if (M.revealed) {
     const q = M.quest || 1, T = typeof MERLIN_TRIAL !== 'undefined' ? MERLIN_TRIAL : { gate: 0, deep: 2 };
-    if (q >= 22) sub.push({ title: '멀린의 시련', desc: '아서 왕에게 101번째 원탁의 기사로 인정받았다', prog: '완료', state: 'done' });
+    if (q >= 22) { sub.push({ title: '멀린의 시련', desc: '아서 왕에게 101번째 원탁의 기사로 인정받았다', prog: '완료', state: 'done' });
+      if (!(sv.treasures || []).includes('treasure_excalibur')) sub.push({ title: '왕이 맡긴 검', desc: '빛을 잃어 가는 성검을 캄란 너머 호수로 — 대장장이 웨일랜드에게서 길을 듣기', prog: '캄란의 언덕', state: 'ready' }); }
     else if (q === 1) { const ok = (M.deep || 0) >= T.deep && (M.gate || 0) >= T.gate;
       sub.push({ title: '멀린의 시련', desc: ok ? '시련 완료 — 길드 구석의 멀린에게 말 걸기' : `심층 보스 ${T.deep}마리 처치${T.gate ? ` · 문지기 ${T.gate}번` : ''}`, prog: ok ? '보고하기' : `${Math.min(M.deep || 0, T.deep)}/${T.deep}`, state: ok ? 'ready' : 'now' }); }
     else sub.push({ title: '멀린의 시련', desc: QUEST_MERLIN_STEPS[q] || '멀린에게 말 걸기', prog: `${q}/22 단계`, state: q % 2 === 0 ? 'ready' : 'now' });
