@@ -55,17 +55,17 @@ const GATEKEEPER_FALL_LINES = [
 //  기원의 성역에서 처음 받는 보구는 이 3종 중 하나를 직접 고름. 추가 보구 획득 방법은 미정
 //  [사용자 결정] 보구는 신의 것이면 안 됨 — 주인은 최대 반신, 보통은 인간 (영웅의 도구)
 const DATA_TREASURES = [
-  { id: 'treasure_gate_of_babylon', name: '우루크의 금쇄', origin: '길가메시', use: 'chains', cooldown: 60, sfx: 'gate', icon: 'gate', noFirstPick: true, /* 무명의 문지기 보상(첫 보구 고르기)에서 빠짐 → 바빌로니아(지구라트 4-4 길가메시) 보상 */
+  { id: 'treasure_gate_of_babylon', name: '우루크의 금쇄', origin: '길가메시', use: 'chains', cooldown: 70, sfx: 'gate', icon: 'gate', noFirstPick: true, /* 무명의 문지기 보상(첫 보구 고르기)에서 빠짐 → 바빌로니아(지구라트 4-4 길가메시) 보상 */
     radius: 92, range: 200, duration: 6, damage: 280, weak: 1.7, color: '#ffd84a',
     desc: '전방의 아주 넓은 원형 범위에 황금 사슬을 소환해 적을 최대 6초간 묶고 큰 피해, 묶인 적은 받는 피해 +70% (보스는 속박 시간 40%, 행동 방해 면역은 그 절반)' },
   { id: 'treasure_excalibur', swordQuest: true, noFirstPick: true, /* [사용자 결정] 문지기 보상에서 빠지고 대장장이 웨일랜드의 전승 퀘스트로 */ name: '엑스칼리버', origin: '아서 왕', use: 'beam', /* [사용자 결정] 캄란의 언덕(아서 왕을 이기고 칼집을 받은 뒤)에서 호수에 돌려보내면 손이 다시 내민다 */ cooldown: 80, sfx: 'excal', icon: 'excalibur',
     damage: 1200, width: 28, range: 300, blast: 86, blastRatio: 0.4, healRatio: 0.5, stun: 1, color: '#ffe9a0', // 보구 게이지 요구량 상향 · 검기와 폭발 피해 상향 · 실제로 준 피해의 50% 회복
     desc: '검을 들어 빛기둥을 세운 뒤 조준 방향으로 내려꽂아 일직선에 큰 피해(벽 관통), 조준한 지점에서 폭발, 맞은 적은 1초 경직 — 준 피해의 50%만큼 체력 회복' },
-  { id: 'treasure_ring_of_solomon', name: '솔로몬의 7번째 반지', origin: '솔로몬', use: 'blessing', cooldown: 68, sfx: 'solomon', icon: 'ring',
+  { id: 'treasure_ring_of_solomon', name: '솔로몬의 7번째 반지', origin: '솔로몬', use: 'blessing', cooldown: 78, sfx: 'solomon', icon: 'ring',
     duration: 12, atk: 0.5, rate: 0.35, speed: 0.25, guard: 0.35, heal: 0.25, skillHaste: 1.3, color: '#c8a0ff', // [사용자 결정] 너프 (예전: 15초 · 공격력 +90% · 공속 +70% · 이동 +35% · 피해 -60% · 체력 50% · 스킬 2배)
     desc: '12초간 공격력 +50%·공격 속도 +35%·이동 속도 +25%·받는 피해 -35%·스킬 쿨타임 1.3배 빨리 회복, 체력 25%·에너지·보호막 회복, 스킬 쿨타임 초기화' },
   // [사용자 결정] 탐험가 길드의 멀린이 주는 시련을 마치면 얻는 보구 (성역의 보구 선택지에는 나오지 않음). 수치는 Claude가 정한 값
-  { id: 'treasure_garden_of_avalon', name: '가든 오브 아발론', origin: '멀린', use: 'garden', cooldown: 58, sfx: 'solomon', icon: 'avalon', questOnly: true,
+  { id: 'treasure_garden_of_avalon', name: '가든 오브 아발론', origin: '멀린', use: 'garden', cooldown: 68, sfx: 'solomon', icon: 'avalon', questOnly: true,
     duration: 15, atk: 0.5, guard: 0.4, regen: 6, slowK: 0.6, vuln: 0.3, color: '#ffb0d8', // [사용자 결정] 버프 (예전: 쿨 66초 · 12초 · 공격력 +35% · 피해 -30% · 초당 4 회복 · 적 피해 +20%), 멀티에서는 꽃밭 안의 동료 모두
     desc: '방 한가운데 아발론의 탑을 소환하고 15초간 방을 꽃밭으로 — 꽃밭 안의 적은 느려지고 받는 피해 +30%, 꽃밭 안의 아군은 공격력 +50%·받는 피해 -40%·체력 초당 6 회복' },
   // [사용자 결정] 아서왕의 창 롱고미니아드. 얻는 법: 멀린의 두 번째 시련 → 신창 롱고미니아드 보스전 승리 [사용자 결정]. 능력·수치는 Claude가 정한 [제안]
@@ -122,7 +122,7 @@ const DATA_TREASURES = [
     count: 3, life: 14, every: 0.75, boltDmg: 50, novaEvery: 3.5, novaDmg: 100, novaR: 44, color: '#c8a0ff',
     desc: '반지에 새긴 인장으로 정령(진) 셋을 불러냄 — 14초간 적을 쫓아다니며 보랏빛 마탄을 쏘고, 이따금 주위에 마력을 터뜨림' },
   // [사용자 결정] 롱기누스의 창 · 무라마사 · 병마용 · 모세의 지팡이 — 심층 보스 전리품 · 수치는 [제안]
-  { id: 'treasure_longinus', name: '롱기누스의 창', origin: '롱기누스', use: 'longinus', cooldown: 62, sfx: 'excal', icon: 'longinus', questOnly: true, heroDrop: true,
+  { id: 'treasure_longinus', name: '롱기누스의 창', origin: '롱기누스', use: 'longinus', cooldown: 72, sfx: 'excal', icon: 'longinus', questOnly: true, heroDrop: true,
     damage: 480, speed: 560, reach: 380, width: 12, weak: 1.4, weakDur: 6, color: '#fff4c0',
     desc: '성창을 던져 일직선의 적을 모두 꿰뚫음 — 심층 보스의 보구 피해 감소도 무시하고, 꿰뚫린 적에게 성흔을 남겨 6초간 받는 피해 +40%' },
   { id: 'treasure_muramasa', name: '무라마사', origin: '센고 무라마사', use: 'muramasa', cooldown: 58, sfx: 'excal', icon: 'muramasa', questOnly: true, swordQuest: true, /* [사용자 결정] 심층 드롭 없음 — 웨일랜드의 전승 퀘스트로만 */
@@ -134,16 +134,16 @@ const DATA_TREASURES = [
   { id: 'treasure_moses_staff', name: '모세의 지팡이', origin: '모세', use: 'moses', cooldown: 62, sfx: 'solomon', icon: 'moses', questOnly: true, heroDrop: true,
     length: 300, half: 50, damage: 460, slowDur: 3, color: '#7ac8ff',
     desc: '지팡이를 들어 바다를 가름 — 조준 방향의 길 양쪽에서 거대한 물벽이 솟아, 길 위의 적을 양옆으로 휩쓸어 큰 피해를 주고 3초간 느리게 함' },
-  { id: 'treasure_golden_fleece', name: '황금 양털', origin: '이아손', use: 'fleece', cooldown: 70, sfx: 'solomon', icon: 'fleece', questOnly: true, heroDrop: true,
+  { id: 'treasure_golden_fleece', name: '황금 양털', origin: '이아손', use: 'fleece', cooldown: 80, sfx: 'solomon', icon: 'fleece', questOnly: true, heroDrop: true,
     heal: 0.5, guardDur: 20, endureHp: 0.3, endureMax: 2, color: '#ffd870',
     desc: '체력 50% 회복, 그 뒤 20초 안에 쓰러질 피해를 받으면 체력 30%로 버팀 (버티기는 한 판에 2번까지)' },
   // [사용자 결정] 아서 왕(로드 로그레스) 처치 보상: 성검의 칼집 (전승: 엑스칼리버의 칼집은 지닌 자를 다치지 않게 지킴) — 수치는 Claude가 정한 [제안]
-  { id: 'treasure_scabbard', name: '성검의 칼집', origin: '아서 왕', use: 'scabbard', cooldown: 90, sfx: 'solomon', icon: 'scabbard', questOnly: true,
+  { id: 'treasure_scabbard', name: '성검의 칼집', origin: '아서 왕', use: 'scabbard', cooldown: 100, sfx: 'solomon', icon: 'scabbard', questOnly: true,
     invuln: 5, guardDur: 15, guard: 0.3, color: '#ffe9a0',
     desc: '체력을 모두 회복하고 5초간 어떤 피해도 받지 않음, 그 뒤 15초 동안 받는 피해 -30% — 왕이 101번째 원탁의 기사에게 맡긴 칼집' },
   // [사용자 결정] 엔키두(신들이 진흙으로 빚은 길가메시의 벗)의 신을 묶는 사슬: 바빌로니아 지하 상자에서 낮은 확률로 나오는 '금빛 사슬 조각' 10개를 모으면 얻음
   //  능력·수치·드롭 확률은 Claude가 정한 [제안]. 우루크의 금쇄(넓은 범위)과 달리 가장 강한 한 명을 길게 묶는 보구
-  { id: 'treasure_heaven_chain', name: '신을 묶는 사슬', origin: '엔키두', use: 'heaven', cooldown: 62, sfx: 'gate', icon: 'heavenchain', questOnly: true,
+  { id: 'treasure_heaven_chain', name: '신을 묶는 사슬', origin: '엔키두', use: 'heaven', cooldown: 72, sfx: 'gate', icon: 'heavenchain', questOnly: true,
     range: 360, bind: 8, damage: 420, weak: 1.6, spread: 96, subBind: 4, /* [사용자 결정] 우루크의 금쇄(6초)보다 오래 */
     gil: { dur: 15, dmg: 1.6, slow: 0.55 }, /* [사용자 결정] 약화 중 받는 피해 2배 → 1.6배 */ /* [사용자 결정] 길가메시에게 쓰면 크게 약해짐: 면역 무시 8초 묶임 + 하던 기술·궁극기 끊김 + 15초 약화(받는 피해 ×2 · 행동 ×0.55 · 그동안 궁극기 못 씀) [제안 수치] */ subDamage: 150, color: '#9ae8d8',
     desc: '땅에서 신을 묶는 사슬이 솟아 가장 강한 적(보스 우선) 하나를 묶고 큰 피해, 일반 적은 최대 8초·보스는 속박 시간 40% (행동 방해 면역은 그 절반) — 묶인 적은 받는 피해 +60%, 주변 적에게도 사슬이 뻗어 4초간 묶음 — 길가메시에게는 특수 효과로 8초간 묶고 15초 동안 받는 피해 1.6배·행동 45% 느려짐·궁극기 봉인 — 아서 왕에게는 사슬이 통하지 않음' }
