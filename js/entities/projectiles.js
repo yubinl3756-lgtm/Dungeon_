@@ -919,7 +919,8 @@ class BullHornCharge {
     ctx.strokeStyle = '#fff4c0'; ctx.lineWidth = 2; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x - n * s * 4, y + c * s * 4); ctx.quadraticCurveTo(x + c * 6 - n * s * 9, y + n * 6 + c * s * 9, x + c * 12 - n * s * 5, y + n * 12 + c * s * 5); ctx.stroke(); } ctx.lineWidth = 1; }
 }
 // 보구 사슬로 묶기: 행동 방해 면역(아서 왕)도 보구 사슬에는 절반 시간만큼 묶임 [사용자 결정] → 실제로 묶인 시간
-function treasureBind(e, dur) { if (e.def.ccImmune) { dur *= 0.5; e.trChain = true; } e.chainT = Math.max(e.chainT || 0, dur); e.chainMax = e.chainT; return dur; }
+// 보구 사슬: 행동 방해 면역은 절반, 보스는 기본 속박의 40%만 적용 (일반 적에게는 원래 지속시간)
+function treasureBind(e, dur) { if (e.def.ccImmune) { dur *= 0.5; e.trChain = true; } if (e.def.boss) dur *= 0.4; e.chainT = Math.max(e.chainT || 0, dur); e.chainMax = e.chainT; return dur; }
 // 신을 묶는 사슬 (엔키두): 대상 둘레의 땅에서 사슬이 솟아 꿰어 묶음 → 주변 적에게도 뻗음
 class HeavenChains {
   constructor(owner, tgt, T, world) {
@@ -943,9 +944,14 @@ class HeavenChains {
         world.effects.text(e.x, e.y - 44, '「이딴 것으로 짐을 막으려 하는가.」', '#ffe9a0', true); /* [사용자 대사] */
         world.effects.rays(e.x, e.y, '#ffe9a0', 18, 100, 0.8); world.effects.ring(e.x, e.y, e.radius + 22, '#ffe9a0'); world.addShake(0.3, 5); SFX.play('heavy', 0.1);
         world.showBanner('사슬이 끊어졌다', '아서 왕은 모든 행동 방해에 면역 — 사슬은 피해만 남긴다', '#ffe9a0'); }
-      if (e && e.alive) { const d = /^boss_gilgamesh/.test(e.def.id) && T.gil ? T.bind : treasureBind(e, T.bind);
-        world.damageEnemy(e, { damage: T.damage * world.scale.hp, mods: this.owner.mods, knockback: 0, treasure: true, mark: { mult: T.weak, dur: d } }, 0, 0);
-        world.effects.ring(e.x, e.y, e.radius + 14, T.color); world.effects.ring(e.x, e.y, e.radius + 6, '#e8fff8'); world.addShake(0.25, 4); world.hitStop(0.06); world.screenFlash = 0.1; world.flashColor = '154,232,216'; }
+      if (e && e.alive) {
+        const isGilgamesh = /^boss_gilgamesh/.test(e.def.id) && T.gil, isArthur = /^boss_arthur/.test(e.def.id);
+        const d = isGilgamesh ? T.bind : isArthur ? 0 : treasureBind(e, T.bind);
+        const src = { damage: T.damage * world.scale.hp, mods: this.owner.mods, knockback: 0, treasure: true };
+        if (d > 0 && !isGilgamesh && !isArthur) src.mark = { mult: T.weak, dur: d }; // 길가메시 약화는 kingWeak만 적용해 1.6배가 중복되지 않게 함
+        world.damageEnemy(e, src, 0, 0);
+        world.effects.ring(e.x, e.y, e.radius + 14, T.color); world.effects.ring(e.x, e.y, e.radius + 6, '#e8fff8'); world.addShake(0.25, 4); world.hitStop(0.06); world.screenFlash = 0.1; world.flashColor = '154,232,216';
+      }
       for (const o of world.enemies) { if (o === e || !o.targetable || Math.hypot(o.x - this.x, o.y - this.y) > T.spread + o.radius) continue;
         const d = treasureBind(o, T.subBind); this.subs.push(o);
         world.damageEnemy(o, { damage: T.subDamage * world.scale.hp, mods: this.owner.mods, knockback: 0, treasure: true, mark: { mult: T.weak, dur: d } }, 0, 0); }
