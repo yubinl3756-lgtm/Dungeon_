@@ -457,7 +457,9 @@ const DATA_BUFFS = [
   { id: 'buff_skill', name: '집중', desc: '스킬 쿨타임 -30%', apply: (p) => { if (!p.buffs.includes('buff_skill')) p.skillCdMax *= 0.7; } },
   { id: 'buff_ironwall', name: '철벽', desc: '받는 피해 -5% (최대 3중첩)', maxStacks: 3, apply: (p) => { p.damageReduction += 0.05; } },
   { id: 'buff_destroy', name: '파괴', desc: '치명타 배율 +0.1 (최대 3중첩)', maxStacks: 3, apply: (p) => { p.stats.critMultiplier += 0.1; } },
-  { id: 'buff_luck', name: '행운', desc: '골드 획득량 +15%', apply: (p) => { p.goldBonus = (p.goldBonus || 0) + 0.15; } }
+  { id: 'buff_luck', name: '행운', desc: '골드 획득량 +15%', apply: (p) => { p.goldBonus = (p.goldBonus || 0) + 0.15; } },
+  { id: 'buff_energy_saver', name: '에너지 절약', desc: '무기 에너지 소비량 -10%', apply: (p) => { p.energyCostReduction = Math.min(0.9, (p.energyCostReduction || 0) + 0.1); } },
+  { id: 'buff_hunter', name: '사냥꾼', desc: '보스에게 주는 피해량 +10%', apply: (p) => { p.bossDamageBonus = (p.bossDamageBonus || 0) + 0.1; } }
 ];
 
 // 기존 규칙 유지: 공격력·체력은 반복 획득 가능, 나머지는 기본 1회.
