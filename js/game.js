@@ -175,7 +175,7 @@ class Game {
     for (const id of list) {
       if (id === 's_bless') { const b = pick(availableBuffs(p)); if (b) grantBuff(p, b); }
       else if (id === 's_whet' && p.weapons[0]) p.weapons[0].lv = (p.weapons[0].lv || 0) + 1;
-      else if (id === 's_purse') this.gold += 80;
+      else if (id === 's_purse') this.gold += boostedGoldAmount(p, 80);
       else if (id === 's_mana') { p.maxEnergy += 60; p.energy = p.maxEnergy; }
       else if (id === 's_amulet') { p.maxHp += 30; p.hp = p.maxHp; }
     }
@@ -2790,9 +2790,7 @@ class Game {
   collect(pk) {
     const p = this.player;
     if (pk.kind === 'coin') {
-       const raw = pk.value * (1 + (p.goldBonus || 0)) + (p.goldRemainder || 0);
-       const gained = Math.floor(raw + 1e-9);
-       p.goldRemainder = Math.max(0, raw - gained);
+       const gained = boostedGoldAmount(p, pk.value);
        this.gold += gained; this.guildEvent('gold', gained); SFX.play('coin', 0.05); this.effects.sparkle(p.x, p.y - 4, '#ffd84a');
      }
     else if (pk.kind === 'energy') { p.energy = Math.min(p.maxEnergy, p.energy + pk.value); SFX.play('energy', 0.05); this.effects.sparkle(p.x, p.y - 4, '#8ab8ff'); }
