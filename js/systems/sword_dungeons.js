@@ -1148,7 +1148,7 @@ Object.assign(BOSS_PATTERNS, {
 //   흰 비단 소매의 손이 물 위로 솟아 검을 받아 세 번 휘두른 뒤 가라앉았다.
 //  이 던전: 빛을 잃은 성검을 품고 캄란을 넘어(모드레드의 군세·모드레드) 호수에 검을 돌려보냄 → 손이 검을 휘두르고, 이번엔 가라앉지 않고 당신에게 내민다.
 //  보스전 패러다임: ① 캄란의 군세 — 붉은 안개 속에서 반역의 병사가 계속 일어섬
-//   ② 최후의 일격 — 모드레드는 쓰러지는 순간 한 번 더 일어나 일직선으로 몸을 던짐 (피하면 끝)
+//   ② 최후의 일격 — 쓰러지는 순간 다시 일어나 2~3번 일직선으로 몸을 던짐 [사용자 요청 변칙: 횟수·고정 시점 무작위, 헛몸짓, 지나간 자리에 붉은 번개]
 //  수치는 [제안] · 대사는 [임시]
 // ════════════════════════════════════════════
 const CAMLANN_INTRO_LINES = [ // [임시]
@@ -1170,29 +1170,38 @@ function camlannLastStrike(world, e) { // 체력이 다하는 순간: 한 번 �
   if (e.lastStrike) return; e.lastStrike = 'go'; e.camlannInv = true;
   e.phase = 3; camlannForce(world, e);
   world.announceBossSkill(e, '최후의 일격'); world.effects.text(e.x, e.y - 56, '「아직이다… 아직 끝나지 않았어!」', '#ff8a8a', true);
-  world.showBanner('최후의 일격', '모드레드가 마지막 힘으로 몸을 던진다 — 피하면 끝난다', '#ff5a5a'); world.addShake(0.4, 6); SFX.play('heavy', 0.1); }
+  world.showBanner('최후의 일격', '모드레드가 쓰러질 때까지 몸을 던진다 — 몇 번일지, 언제 방향이 굳을지 모른다', '#ff5a5a'); world.addShake(0.4, 6); SFX.play('heavy', 0.1); }
 function camlannForce(world, e) { // 최후의 일격을 (다시) 시작 — 페이즈 전환·경직 등으로 끊겨도 체력 1·무적으로 남지 않게
   if (e.ult) { endUltimate(e, world); e.ult = false; } e.laser = null; e.fade = 1; e.stunT = 0; e.chainT = 0; e.phase = Math.max(e.phase || 1, 3);
   for (const b of world.enemyBullets) b.alive = false; // 마지막 일격만 보이게 탄은 걷음
-  e.pat = { type: 'mordredLast', name: '최후의 일격', tele: 1.35, lock: 0.35, speed: 760, len: 360, w: 16, mult: 2.4 }; e.pd = {}; e.setState('ATTACK'); }
-BOSS_PATTERNS.mordredLast = { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 0) + dt;
-  if (!d.st) { d.st = 'warn'; d.t = 0; d.ang = Math.atan2(p.y - e.y, p.x - e.x); e.camWarn = d.W = { ang: d.ang, len: P.len, w: P.w, k: 0 }; e.lastHit = null; }
-  if (d.st === 'warn') { const T = P.tele; if (d.t < T - P.lock) d.ang = Math.atan2(p.y - e.y, p.x - e.x); d.W.ang = d.ang; d.W.k = Math.min(1, d.t / T); // 마지막 순간엔 방향 고정
-    if (d.t >= T) { d.st = 'lunge'; d.t = 0; d.dist = 0; e.camWarn = null; world.addShake(0.3, 6); SFX.play('dash', 0.2); } return false; }
+  e.pat = { type: 'mordredLast', name: '최후의 일격', tele: 1.35, lockMin: 0.22, lockMax: 0.5, feint: 0.4, minN: 2, maxN: 3, turn: 0.35, speed: 760, len: 360, w: 16, mult: 2.2, trailStep: 30, trailR: 16, trailDelay: 0.55 }; e.pd = {}; e.setState('ATTACK'); }
+BOSS_PATTERNS.mordredLast = { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 0) + dt; // [사용자 요청] 변칙: 몇 번 던질지 모름(2~3번) · 고정 시점이 매번 다름 · 헛몸짓(가짜 출발) · 지나간 자리에 붉은 번개
+  const warn = (T) => { d.st = 'warn'; d.t = 0; d.T = T; d.lockAt = T - (P.lockMin + Math.random() * (P.lockMax - P.lockMin)); d.feintAt = Math.random() < P.feint ? T * (0.45 + Math.random() * 0.2) : -1; d.feinted = false;
+    d.ang = Math.atan2(p.y - e.y, p.x - e.x); e.camWarn = d.W = { ang: d.ang, len: P.len, w: P.w, k: 0, locked: false, n: d.k + 1 }; };
+  if (!d.st) { d.total = P.minN + Math.floor(Math.random() * (P.maxN - P.minN + 1)); d.k = 0; warn(P.tele); }
+  if (d.st === 'warn') { const W = d.W;
+    if (d.feintAt > 0 && !d.feinted && d.t >= d.feintAt) { d.feinted = true; moveAndCollide(e, Math.cos(d.ang) * 16, Math.sin(d.ang) * 16, world.map); // 헛몸짓: 튀어 나가는 척 → 다시 겨눔
+      world.effects.text(e.x, e.y - 50, '…!', '#ffb0b0'); world.effects.ring(e.x, e.y, 18, '#ff5a5a'); SFX.play('dash', 0.08); d.t = d.T * 0.3; d.lockAt = d.T - (P.lockMin + Math.random() * (P.lockMax - P.lockMin)); W.locked = false; W.feintT = 0.25; }
+    if (W.feintT > 0) W.feintT -= dt;
+    if (!W.locked) { d.ang = Math.atan2(p.y - e.y, p.x - e.x); if (d.t >= d.lockAt) W.locked = true; } W.ang = d.ang; W.k = Math.min(1, d.t / d.T);
+    if (d.t >= d.T) { d.st = 'lunge'; d.t = 0; d.dist = 0; d.trail = 0; e.lastHit = null; e.camWarn = null; world.addShake(0.3, 6); SFX.play('dash', 0.2); } return false; }
   if (d.st === 'lunge') { const step = P.speed * dt, ux = Math.cos(d.ang), uy = Math.sin(d.ang), ox = e.x, oy = e.y; moveAndCollide(e, ux * step, uy * step, world.map); const moved = Math.hypot(e.x - ox, e.y - oy); d.dist += step;
     for (let i = 0; i < 3; i++) world.effects.part(e.x + randInt(-6, 6), e.y + randInt(-8, 4), -ux * 60, -uy * 60, { color: i % 2 ? '#ff3a3a' : '#ffb0b0', life: 0.4, size: 2, size2: 0, add: true });
+    if (d.dist - d.trail >= P.trailStep) { d.trail = d.dist; world.hazards.push(new Hazard(e.x, e.y, { r: P.trailR, delay: P.trailDelay, damage: Math.round(e.damage * 0.8), bullets: 0, color: '#ff3a3a' })); } // 지나간 자리에 붉은 번개
     world.eachTarget((q) => { if (Math.hypot(q.x - e.x, q.y - e.y) < P.w + q.half + 4) world.hitOnce(e, 'lastHit', q, () => { world.damagePlayer(Math.round(e.damage * P.mult)); return true; }); });
-    if (d.dist >= P.len || moved < step * 0.3) { d.st = 'fall'; d.t = 0; world.effects.burst(e.x, e.y, '#ff3a3a', 18); world.addShake(0.35, 7); } return false; }
+    if (d.dist >= P.len || moved < step * 0.3) { d.k++; world.effects.burst(e.x, e.y, '#ff3a3a', 14); world.addShake(0.3, 6);
+      if (d.k < d.total) { d.st = 'turn'; d.t = 0; world.effects.text(e.x, e.y - 50, pick(['「아직이다…!」', '「쓰러질 것 같으냐!」', '「아버지의 검을… 내놔!」']), '#ff8a8a', true); } else { d.st = 'fall'; d.t = 0; } } return false; }
+  if (d.st === 'turn') { if (d.t >= P.turn) warn(P.tele * (d.k === 1 ? 0.75 : 0.6)); return false; } // 다음 던짐은 예고가 점점 짧아짐
   if (d.st === 'fall') { if (d.t >= 0.9) { e.lastStrike = 'done'; e.camlannInv = false; world.effects.text(e.x, e.y - 50, '「…아버지…」', '#ffb0b0', true);
       world.damageEnemy(e, { damage: 1e9, mods: p.mods, knockback: 0, owner: p }, 0, 0); return !e.alive ? false : true; } return false; } // 죽었으면 false (true면 AI가 DEAD 상태를 RECOVERY로 덮어씀)
   return true; } };
 function drawCamlannWarn(ctx, e) { const W = e.camWarn; if (!W || e.state !== 'ATTACK' || !e.pat || e.pat.type !== 'mordredLast') return; const t = performance.now() / 1000;
-  ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(W.ang); ctx.globalAlpha = 0.16 + 0.34 * W.k; ctx.fillStyle = '#ff2a2a'; ctx.fillRect(0, -W.w, W.len, W.w * 2);
-  ctx.globalAlpha = 0.9; ctx.fillStyle = W.k > 0.74 ? '#ffffff' : '#ffb0b0'; ctx.fillRect(0, -1, W.len * W.k, 2); for (let x = 24; x < W.len * W.k; x += 22) { ctx.beginPath(); ctx.moveTo(x, -6); ctx.lineTo(x + 7, 0); ctx.lineTo(x, 6); ctx.fill(); }
-  ctx.restore(); if (W.k > 0.74) { ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 30); hudText(ctx, '방향 고정!', e.x, e.y - 60, '#ffffff', 'center', 8); } ctx.globalAlpha = 1; }
+  ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(W.ang); ctx.globalAlpha = 0.16 + 0.34 * W.k; ctx.fillStyle = W.feintT > 0 ? '#ffffff' : '#ff2a2a'; ctx.fillRect(0, -W.w, W.len, W.w * 2);
+  ctx.globalAlpha = 0.9; ctx.fillStyle = W.locked ? '#ffffff' : '#ffb0b0'; ctx.fillRect(0, -1, W.len * W.k, 2); for (let x = 24; x < W.len * W.k; x += 22) { ctx.beginPath(); ctx.moveTo(x, -6); ctx.lineTo(x + 7, 0); ctx.lineTo(x, 6); ctx.fill(); }
+  ctx.restore(); if (W.locked) { ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 30); hudText(ctx, '방향 고정!', e.x, e.y - 60, '#ffffff', 'center', 8); } ctx.globalAlpha = 1; }
 TRIALS.camlann = {
   id: 'camlann', title: '캄란의 언덕', color: '#ffe9a0', intro: '왕과 반역자가 서로를 찌른 마지막 전장', sword: 'treasure_excalibur', swordProp: 'samite', reward: 0, againReward: 500,
-  confirm: ['빛을 잃은 성검을 품고 캄란을 넘어 호수로 갑니다 — 반역의 기사 모드레드의 원한이 아직 언덕에 남아 있습니다', '붉은 안개 속에서 반역의 병사가 끝없이 일어섭니다 · 모드레드는 쓰러지는 순간 한 번 더 일어나 일직선으로 몸을 던집니다 — 피하면 끝납니다'],
+  confirm: ['빛을 잃은 성검을 품고 캄란을 넘어 호수로 갑니다 — 반역의 기사 모드레드의 원한이 아직 언덕에 남아 있습니다', '붉은 안개 속에서 반역의 병사가 끝없이 일어섭니다 · 모드레드는 쓰러지는 순간 다시 일어나 몇 번이고 일직선으로 몸을 던집니다 — 헛몸짓에 속지 마세요'],
   again: '지거나 그만둬도 잃는 것은 없고, 언제든 웨일랜드에게서 다시 길을 들을 수 있습니다',
   winText: '엑스칼리버를 손에 넣었습니다', winSub: '보구 엑스칼리버 — 로비의 보구 보관대에서 장착할 수 있습니다', winLines: () => CAMLANN_WIN_LINES, introLines: () => CAMLANN_INTRO_LINES,
   world: 9,
@@ -1212,7 +1221,7 @@ TRIALS.camlann = {
       game.effects.burst(x, y, '#ff5a3a', 10); for (let j = 0; j < 6; j++) game.effects.part(x + randInt(-8, 8), y + 4, randInt(-10, 10), -30 - Math.random() * 30, { color: '#ff7a5a', life: 0.8, size: 2, size2: 0, add: true }); }
     if (k) game.effects.text(B.x, B.y - 56, '반역의 병사가 일어선다', '#ff7a5a'); },
   hud(ctx, game) { const B = game.enemies.find((e) => e.def.camlann && e.alive); if (!B) return; const y = 44;
-    hudText(ctx, B.lastStrike ? '최후의 일격 — 방향이 고정되는 순간 옆으로 피하라' : `캄란의 군세 — 다음 병사까지 ${Math.max(0, Math.ceil(game.camlannT || 0))}초`, VIEW_W / 2, y, B.lastStrike ? '#ffffff' : '#ffb0a0', 'center', 7); }
+    hudText(ctx, B.lastStrike ? '최후의 일격 — 헛몸짓에 속지 말고, 방향이 고정된 뒤 옆으로 피하라' : `캄란의 군세 — 다음 병사까지 ${Math.max(0, Math.ceil(game.camlannT || 0))}초`, VIEW_W / 2, y, B.lastStrike ? '#ffffff' : '#ffb0a0', 'center', 7); }
 };
 SWORD_DUNGEONS.treasure_excalibur.trial = 'camlann'; SWORD_DUNGEONS.treasure_excalibur.name = '캄란의 언덕';
 SWORD_DUNGEONS.treasure_excalibur.lock = (sv) => (sv.merlin && sv.merlin.quest >= 22 && (sv.treasures || []).includes('treasure_scabbard') ? null : '자격 불충분 — 검이 당신을 인정하지 않음'); /* [사용자 결정] 왕좌에서 아서 왕을 이기고 성검의 칼집을 받아야 */
