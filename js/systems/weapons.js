@@ -26,9 +26,12 @@ class WeaponSystem {
     if (this.noEnergyMsgT <= 0) { this.world.effects.text(player.x, player.y - 18, '에너지 부족', '#7fb0ff'); this.noEnergyMsgT = 0.8; SFX.play('deny'); }
     this.world.noEnergyFlash = 0.4;
   }
+  energyCostMultiplier(player) {
+    return Math.max(0, 1 - (player.hero.energySave || 0) - (player.energyCostReduction || 0));
+  }
   spend(player, cost) {
     if (player.overdrive > 0 || !cost) return true;
-    cost *= 1 - (player.hero.energySave || 0); // 사수 패시브: 탄약 절약
+    cost *= this.energyCostMultiplier(player); // 사수 패시브 + 에너지 절약 축복
     if (player.energy < cost) { this.noEnergy(player); return false; }
     player.energy -= cost; return true;
   }
@@ -90,7 +93,7 @@ class WeaponSystem {
     world.effects.slash(player.x, player.y - 1, a, range * 0.68, arc * 0.7, c2);
     world.addShake(0.06, 2); SFX.play('melee', 0.12);
   }
-  canPay(player, cost) { return player.overdrive > 0 || !cost || player.energy >= cost * (1 - (player.hero.energySave || 0)); }
+  canPay(player, cost) { return player.overdrive > 0 || !cost || player.energy >= cost * this.energyCostMultiplier(player); }
   // 에너지가 모자랄 때: 아주 약한 공격 (총·지팡이·활·광선은 작은 탄, 근접은 짧은 베기)
   weakAttack(player, w) {
     const world = this.world, A = BALANCE.weakAttack, a = Math.atan2(player.aim.y, player.aim.x), dmg = world.skillDmg(A.damage);
@@ -310,7 +313,7 @@ class WeaponSystem {
     if (!down) { w.beamActive = false; w.beamTick = Math.max(w.beamTick, 0); w.focusT = 0; w.focusK = 0; return; }
     if (player.overdrive <= 0) {
       if (player.energy <= 0) { w.beamActive = false; if (w.cooldown <= 0) this.weakAttack(player, w); return; } // 에너지 부족: 약한 공격
-      player.energy = Math.max(0, player.energy - def.energyPerSec * dt);
+      player.energy = Math.max(0, player.energy - def.energyPerSec * dt * this.energyCostMultiplier(player));
     }
     w.beamActive = true;
     SFX.play('beam', 0.08);
