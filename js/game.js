@@ -2506,6 +2506,7 @@ class Game {
       boss.setState('INTRO'); boss.jumpH = 160; boss.phase = 1;
       this.cinematic = { t: 0, boss, landed: false, roared: false, grand: !!(this.W.sanctum || this.W.trial) };
       if (this.W.trial && this.W.rooms) for (const q of this.allPlayers()) if (q.state !== 'DEAD') { q.hp = q.maxHp; q.shield = q.maxShield; q.energy = q.maxEnergy; this.effects.heal(q.x, q.y); } /* 카멜롯: 성문 앞에서 체력·에너지 모두 회복 (보스전은 가득 찬 상태로) */
+      if (this.W.trial && this.trialDef && this.trialDef.introLines) this.cinematic.lines = this.trialDef.introLines(); /* 검의 시련: 보스가 착지한 뒤 등장 대사 (처음 한 번) — 정의만 되고 쓰이지 않던 것 연결 */
       if (this.W.zone && !this.W.finalField && BABYLON_BOSS_INTROS[id]) this.cinematic.intro = id; /* 귀환길 네임드 보스: 착지한 뒤 보스를 비추며 이야기 (처음 한 번) */
       if (this.W.sanctum && this.sanctumGate) this.playCutscene(GATEKEEPER_INTRO_LINES, { id: 'gatekeeper_intro', focus: { x: this.sanctumGate.x, y: this.sanctumGate.y - 20 } });
       if (this.W.deep && !this.W.trial && this.W.depth === 30 && id === 'boss_nameless_archivist') this.playCutscene(ARCHIVIST_INTRO_LINES, { id: 'archivist_intro', focus: { x: boss.x, y: boss.y } });
@@ -2911,6 +2912,7 @@ class Game {
     if (c.grand && c.landed && !c.grandFx) { c.grandFx = true; // 성역: 착지할 때 빛살·빛기둥
       this.effects.rays(b.x, b.y, '#ffe9a0', 22, 160, 1); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; this.effects.skyBeam(b.x + Math.cos(a) * 70, b.y + Math.sin(a) * 45, '#ffe9a0', 0.1 + i * 0.05, 4); }
       this.screenFlash = 0.35; this.flashColor = '255,233,160'; }
+    if (c.lines && c.t >= 1.0 && !c.introDone) { c.introDone = true; this.playCutscene(c.lines, { id: 'trial_intro_' + this.trialId, focus: { x: b.x, y: b.y - 10 } }); }
     if (c.intro && c.t >= 1.0 && !c.introDone) { c.introDone = true; this.playCutscene(BABYLON_BOSS_INTROS[c.intro].lines, { id: 'bab_boss_' + c.intro, focus: { x: b.x, y: b.y - 10 } }); }
     if (c.t >= 1.3 && !c.roared) { c.roared = true; SFX.play('boss'); this.addShake(0.6, 3); this.effects.ring(b.x, b.y, 100, '#ffffff'); if (c.grand) { this.effects.ring(b.x, b.y, 160, '#ffe9a0'); this.effects.rays(b.x, b.y, '#ffffff', 12, 120, 0.7); SFX.play('solomon', 0.5); } }
     if (c.t >= (c.grand ? 3.4 : 2.8)) { b.setState('CHASE'); this.cinematic = null; SFX.startMusic(c.grand ? 'sanctum' : null); }

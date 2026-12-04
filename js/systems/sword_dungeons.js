@@ -218,7 +218,7 @@ class SwordHoard {
     if (!had) { sv.treasures.push(S.id); game.treasureToast = { T: S, start: performance.now() }; } else sv.bank += this.T.againReward || 0;
     writeSave(sv); game.effects.skyBeam(this.x, this.y - 10, '#ffc860', 0, 14); game.effects.rays(this.x, this.y - 10, '#ffc860', 20, 90, 1); game.screenFlash = 0.3; game.flashColor = '255,200,96'; game.addShake(0.3, 4); SFX.play('excal', 0.3);
     game.showBanner(had ? `${S.name} — 이미 가지고 있음` : `${S.name} 획득!`, had ? `${CUR.name} +${this.T.againReward || 0}` : this.T.winSub, '#ffc860');
-    game.playCutscene(this.T.winLines(), { always: true, force: true, focus: { x: this.x, y: this.y }, done: () => game.endTrial(true) }); }
+    game.playCutscene(this.T.winLines(had), { always: true, force: true, focus: { x: this.x, y: this.y }, done: () => game.endTrial(true) }); }
   render(ctx, game) { const x = Math.round(this.x), y = Math.round(this.y), t = game ? game.time : 0;
     if (this.T.swordProp === 'rock') { // 롤랑이 내리쳐 쪼갠 바위에 박힌 뒤랑달
       ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(x, y + 6, 28, 7, 0, 0, TAU); ctx.fill();
@@ -1167,6 +1167,10 @@ const CAMLANN_WIN_LINES = [ // [임시] 왕이 맡긴 빛 잃은 검을 호수�
   '「101번째 원탁의 기사여. 검이 이제 당신을 인정한다.」',
   '칼집이 검을 부르듯 울리고, 성검이 다시 빛을 되찾는다 — 승리의 검, 엑스칼리버.'
 ];
+const CAMLANN_AGAIN_LINES = [ // [임시] 이미 엑스칼리버를 가진 뒤 다시 도전했을 때 — 짧게
+  '다시 캄란의 호숫가. 흰 비단 소매의 손이 물 위로 솟는다.',
+  '손은 이미 당신을 안다는 듯 검을 한 번 들어 보이고, 고요히 물속으로 가라앉는다.'
+];
 function camlannLastStrike(world, e) { // 체력이 다하는 순간: 한 번 더 일어나 최후의 일격
   if (e.lastStrike) return; e.lastStrike = 'go'; e.camlannInv = true;
   e.phase = 3; camlannForce(world, e);
@@ -1204,7 +1208,7 @@ TRIALS.camlann = {
   id: 'camlann', title: '캄란의 언덕', color: '#ffe9a0', intro: '왕과 반역자가 서로를 찌른 마지막 전장', sword: 'treasure_excalibur', swordProp: 'samite', reward: 0, againReward: 500,
   confirm: ['[전설의 재현] 빛을 잃은 성검을 품고 캄란을 넘어 호수로 갑니다 — 반역의 기사 모드레드의 원한이 아직 언덕에 남아 있습니다', '붉은 안개 속에서 반역의 병사가 끝없이 일어섭니다 · 모드레드는 쓰러지는 순간 다시 일어나 몇 번이고 일직선으로 몸을 던집니다 — 헛몸짓에 속지 마세요'],
   again: '지거나 그만둬도 잃는 것은 없고, 언제든 웨일랜드에게서 다시 길을 들을 수 있습니다',
-  winText: '엑스칼리버를 손에 넣었습니다', winSub: '보구 엑스칼리버 — 로비의 보구 보관대에서 장착할 수 있습니다', winLines: () => CAMLANN_WIN_LINES, introLines: () => CAMLANN_INTRO_LINES,
+  winText: '엑스칼리버를 손에 넣었습니다', winSub: '보구 엑스칼리버 — 로비의 보구 보관대에서 장착할 수 있습니다', winLines: (had) => (had ? CAMLANN_AGAIN_LINES : CAMLANN_WIN_LINES), introLines: () => CAMLANN_INTRO_LINES,
   world: 9,
   W: { name: '캄란의 언덕', boss: 'boss_mordred_camlann', trial: true, rooms: 3, waves: 2, sanctum: false, deep: false, arena: [45, 27], mid: [21, 13],
     enemies: [['enemy_camguard_001', 3], ['enemy_camxbow_001', 2], ['enemy_cammonk_001', 1]],

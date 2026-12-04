@@ -939,6 +939,10 @@ class HeavenChains {
         if (!(world.save.scenesSeen || []).includes('gil_heaven_chain') && world.playCutscene) world.playCutscene(GIL_HEAVEN_CHAIN_LINES, { id: 'gil_heaven_chain', focus: { x: e.x, y: e.y - 10 } }); /* 처음 묶었을 때 장면 */
         else world.effects.text(e.x, e.y - 44, GIL_HEAVEN_CHAIN_BARKS[randInt(0, GIL_HEAVEN_CHAIN_BARKS.length - 1)], '#ffd84a', true);
         world.showBanner('벗의 사슬 — 영웅왕 약화', `${T.bind}초 묶임 · ${T.gil.dur}초 동안 받는 피해 ${T.gil.dmg}배 · 행동 ${Math.round((1 - T.gil.slow) * 100)}% 느려짐 · 궁극기 봉인`, '#9ae8d8'); }
+      if (e && e.alive && /^boss_arthur/.test(e.def.id)) { /* [사용자 결정] 아서 왕은 신을 묶는 사슬을 뿌리침 */
+        world.effects.text(e.x, e.y - 44, '「이딴 것으로 짐을 막으려 하는가.」', '#ffe9a0', true); /* [사용자 대사] */
+        world.effects.rays(e.x, e.y, '#ffe9a0', 18, 100, 0.8); world.effects.ring(e.x, e.y, e.radius + 22, '#ffe9a0'); world.addShake(0.3, 5); SFX.play('heavy', 0.1);
+        world.showBanner('사슬이 끊어졌다', '아서 왕은 모든 행동 방해에 면역 — 사슬은 피해만 남긴다', '#ffe9a0'); }
       if (e && e.alive) { const d = /^boss_gilgamesh/.test(e.def.id) && T.gil ? T.bind : treasureBind(e, T.bind);
         world.damageEnemy(e, { damage: T.damage * world.scale.hp, mods: this.owner.mods, knockback: 0, treasure: true, mark: { mult: T.weak, dur: d } }, 0, 0);
         world.effects.ring(e.x, e.y, e.radius + 14, T.color); world.effects.ring(e.x, e.y, e.radius + 6, '#e8fff8'); world.addShake(0.25, 4); world.hitStop(0.06); world.screenFlash = 0.1; world.flashColor = '154,232,216'; }
