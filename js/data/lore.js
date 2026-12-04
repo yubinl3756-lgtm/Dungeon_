@@ -59,7 +59,7 @@ const DATA_TREASURES = [
     radius: 92, range: 200, duration: 6, damage: 280, weak: 1.7, color: '#ffd84a',
     desc: '전방의 아주 넓은 원형 범위에 황금 사슬을 소환해 적을 6초간 묶고 큰 피해, 묶인 적은 받는 피해 +70% (행동 방해 면역인 적도 절반 시간)' },
   { id: 'treasure_excalibur', swordQuest: true, noFirstPick: true, /* [사용자 결정] 문지기 보상에서 빠지고 대장장이 웨일랜드의 전승 퀘스트로 */ name: '엑스칼리버', origin: '아서 왕', use: 'beam', /* [사용자 결정] 캄란의 언덕(아서 왕을 이기고 칼집을 받은 뒤)에서 호수에 돌려보내면 손이 다시 내민다 */ cooldown: 80, sfx: 'excal', icon: 'excalibur',
-    damage: 1050, width: 28, range: 300, blast: 86, blastRatio: 0.35, healRatio: 0.5, stun: 1, color: '#ffe9a0', // 보구 게이지 요구량 상향 · 검기와 폭발 피해 상향 · 실제로 준 피해의 50% 회복
+    damage: 1200, width: 28, range: 300, blast: 86, blastRatio: 0.4, healRatio: 0.5, stun: 1, color: '#ffe9a0', // 보구 게이지 요구량 상향 · 검기와 폭발 피해 상향 · 실제로 준 피해의 50% 회복
     desc: '검을 들어 빛기둥을 세운 뒤 조준 방향으로 내려꽂아 일직선에 큰 피해(벽 관통), 조준한 지점에서 폭발, 맞은 적은 1초 경직 — 준 피해의 50%만큼 체력 회복' },
   { id: 'treasure_ring_of_solomon', name: '솔로몬의 7번째 반지', origin: '솔로몬', use: 'blessing', cooldown: 68, sfx: 'solomon', icon: 'ring',
     duration: 12, atk: 0.6, rate: 0.45, speed: 0.3, guard: 0.4, heal: 0.3, skillHaste: 1.5, color: '#c8a0ff', // [사용자 결정] 너프 (예전: 15초 · 공격력 +90% · 공속 +70% · 이동 +35% · 피해 -60% · 체력 50% · 스킬 2배)
