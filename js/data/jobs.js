@@ -170,9 +170,9 @@ const JOB_LINES = {
         { id: 'ancientroot', name: '고대의 뿌리', desc: '넓은 범위의 적을 3초간 묶고 큰 피해 + 강한 중독', cd: 12 }] },
     shape: { name: '변신', desc: '원시의 힘을 몸에 두름', ranks: ['야성의 아이', '야성 투사', '원시의 군주'], color: '#c8a070',
       skills: [
-        { id: 'bearform', name: '야성 변신', desc: '10초간 빠른 짐승으로 변신: 이동 속도 +30%·대시 쿨타임 절반·공격력 +30%·받는 피해 -20%, 빠르고 가벼운 베기', cd: 12 },
-        { id: 'bearform2', name: '광포한 야성', desc: '12초간 빠른 짐승으로 변신: 이동 속도 +35%·대시 쿨타임 절반·공격력 +30%·받는 피해 -25%, 빠른 베기 + 주위를 할퀴는 기운', cd: 12 },
-        { id: 'primal', name: '원시의 분노', desc: '11초간 변신: 받는 피해 -42%·공격력 +40%, 넓은 베기 + 넓게 할퀴는 기운(약한 흡혈) + 체력 10% 회복', cd: 15 }] } }
+        { id: 'bearform', name: '야성 변신', desc: '10초간 빠른 짐승으로 변신: 이동 속도 +30%·대시 쿨타임 절반·공격력 +30%·받는 피해 -20%, 빠르고 가벼운 베기', cd: 18 },
+        { id: 'bearform2', name: '광포한 야성', desc: '12초간 빠른 짐승으로 변신: 이동 속도 +35%·대시 쿨타임 절반·공격력 +30%·받는 피해 -25%, 빠른 베기 + 주위를 할퀴는 기운', cd: 18 },
+        { id: 'primal', name: '원시의 분노', desc: '11초간 변신: 받는 피해 -42%·공격력 +40%, 넓은 베기 + 넓게 할퀴는 기운(약한 흡혈) + 체력 10% 회복', cd: 22.5 }] } }
 };
 // 직업의 갈래 목록 (title 제외)
 function jobLines(heroId) { const J = JOB_LINES[heroId] || {}; return Object.keys(J).filter((k) => J[k] && typeof J[k] === 'object').map((k) => Object.assign({ id: k }, J[k])); }
