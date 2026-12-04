@@ -918,7 +918,7 @@ class BullHornCharge {
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5; ctx.fillStyle = this.T.color; ctx.beginPath(); ctx.ellipse(p.x, p.y - 2, 14, 10, this.ang, 0, TAU); ctx.fill(); ctx.restore();
     ctx.strokeStyle = '#fff4c0'; ctx.lineWidth = 2; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x - n * s * 4, y + c * s * 4); ctx.quadraticCurveTo(x + c * 6 - n * s * 9, y + n * 6 + c * s * 9, x + c * 12 - n * s * 5, y + n * 12 + c * s * 5); ctx.stroke(); } ctx.lineWidth = 1; }
 }
-// 보구 사슬로 묶기: 행동 방해 면역(아서 왕)도 보구 사슬에는 절반 시간만큼 묶임 [사용자 결정] → 실제로 묶인 시간
+// 보구 사슬의 실제 속박 시간은 treasureBind에서 보스·행동 방해 면역 여부에 따라 계산
 // 보구 사슬: 행동 방해 면역은 절반, 보스는 기본 속박의 40%만 적용 (일반 적에게는 원래 지속시간)
 function treasureBind(e, dur) { if (e.def.ccImmune) { dur *= 0.5; e.trChain = true; } if (e.def.boss) dur *= 0.4; e.chainT = Math.max(e.chainT || 0, dur); e.chainMax = e.chainT; return dur; }
 // 신을 묶는 사슬 (엔키두): 대상 둘레의 땅에서 사슬이 솟아 꿰어 묶음 → 주변 적에게도 뻗음
