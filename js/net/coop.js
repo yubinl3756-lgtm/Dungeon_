@@ -31,7 +31,7 @@ const r1 = (v) => Math.round(v * 10) / 10;
 const COOP_CLASSES = {};
 ['RhongoTower', 'BossRhongoTower', 'ChainCircle', 'AvalonGarden', 'SkillAura', 'SkillCast', 'ExcaliburRaise', 'FxEmitter', 'DarkHole', 'ShadowStrike', 'Trap', 'Strike', 'Sanctuary', 'SpiritWolf', 'Turret', 'Drone', 'Puddle',
   'Familiar', 'ThornBurst', 'BleedTicker', 'GaeBolgThrow', 'HeavenChains', 'BossGate', 'KingChainCast', 'BullHornCharge', 'ExplosionSigil', 'BladeRing', 'LightSatellites', 'FireBomb', 'ShockGrid', 'TrapSentry', 'OrionVolley', 'AriadneThread', 'BalmungWave', 'JeanneBanner', 'ArondightAura', 'BrahmastraShot', 'Djinn', 'LonginusSpear', 'MosesSea', 'Terracotta', 'TreasureFx'].forEach((n) => { try { const c = Function('return typeof ' + n + " !== 'undefined' ? " + n + ' : null')(); if (c) COOP_CLASSES[n] = c; } catch (e) { /* 없는 클래스 */ } });
-const COOP_REF_RENDER = new Set(['SkillCast', 'ExcaliburRaise', 'ShadowStrike', 'Drone', 'BladeRing', 'LightSatellites', 'TreasureFx']); // 그림에 주인(플레이어) 위치를 쓰는 장판·소환물
+const COOP_REF_RENDER = new Set(['SkillCast', 'ExcaliburRaise', 'ShadowStrike', 'Drone', 'BladeRing', 'LightSatellites', 'AriadneThread', 'TreasureFx']); // 그림에 주인(플레이어) 위치를 쓰는 장판·소환물
 // 이름표가 '보는 사람의 무기·체력'에 따라 바뀌는 물건: 방장 쪽 이름표 대신 값만 보내고, 참가자 화면에서 자기 기준으로 만듦 (강화대에 방장 무기가 뜨던 문제)
 const COOP_OWN_LABEL = { UpgradeAnvil: ['discount', 'bonus', 'room'], Forge: ['price', 'used'], BloodAltar: ['used'] };
 function coopPackRef(v) { // 적·플레이어 같은 큰 객체는 위치 정도만
@@ -306,7 +306,7 @@ Object.assign(Game.prototype, {
         if (R.vin.wasPressed('KeyF') || R.vin.wasPressed('Mouse2')) this.useSkill();
         if (R.vin.wasPressed('KeyR')) this.useTreasure();
         if (R.vin.wasPressed('KeyE') && !R.overlay) { const ov = this.overlay; this.updateInteraction(R.vin); if (this.overlay !== ov) { R.overlay = this.overlay; this.overlay = ov; this.coopSendOverlay(R); } } // 창이 뜨는 상호작용은 그 사람 화면에 띄움
-        if (Math.hypot(p.x - bx, p.y - by) > 12) { R.warp++; R.rx = undefined; } // 스킬로 순간이동·돌진 → 참가자 화면도 옮김
+        if (Math.hypot(p.x - bx, p.y - by) > 12 || p._coopForceWarp) { R.warp++; R.rx = undefined; p._coopForceWarp = false; } // 순간이동은 거리가 짧아도 참가자 화면에 강제 동기화
         this.coop.aim = null; this.input = oi;
       });
       R.setX = p.x; R.setY = p.y;
