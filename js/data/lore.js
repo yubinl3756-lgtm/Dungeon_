@@ -112,14 +112,14 @@ const DATA_TREASURES = [
     desc: '그 자리에 성스러운 깃발을 꽂아 충격파로 주변 적을 밀쳐 냄 — 12초간 깃발 둘레 안에 있으면 공격력 +45%·받는 피해 -30%·초당 체력 2.5% 회복' },
   // [사용자 결정] 아론다이트(호수의 기사 랜슬롯) · 브라흐마스트라(아르주나가 쓴 궁극의 화살) — 심층 보스 전리품 · 수치는 [제안]
   { id: 'treasure_arondight', name: '아론다이트', origin: '랜슬롯', use: 'lake', cooldown: 60, sfx: 'excal', icon: 'arondight', questOnly: true, swordQuest: true, /* [사용자 결정] 심층 드롭 없음 — 웨일랜드의 전승 퀘스트로만 */
-    duration: 9, atk: 0.4, speed: 0.15, every: 0.4, waveDmg: 65, color: '#6ac8ff',
+    duration: 9, atk: 0.4, speed: 0.15, every: 0.4, waveDmg: 80, color: '#6ac8ff',
     desc: '호수의 빛을 머금은 검을 뽑음 — 9초간 공격력 +40%·이동 속도 +15%, 공격하는 동안 푸른 검기가 계속 함께 날아감' },
   { id: 'treasure_brahmastra', name: '브라흐마스트라', origin: '아르주나', use: 'brahma', cooldown: 70, sfx: 'excal', icon: 'brahmastra', questOnly: true, heroDrop: true,
     charge: 0.8, reach: 440, width: 20, lineDmg: 700, blastR: 96, blast: 640, color: '#ffb84a',
     desc: '잠시 힘을 모아 궁극의 화살을 쏨 — 조준 방향 일직선의 적을 모두 꿰뚫고, 화살이 닿은 끝에서 거대한 폭발' },
   // [사용자 결정] 솔로몬의 3번째 반지: 생김새는 7번째 반지와 같음 · 소환형 — 반지로 부리던 정령(진) 셋을 불러냄 · 수치는 [제안]
   { id: 'treasure_ring_of_solomon_3', name: '솔로몬의 3번째 반지', origin: '솔로몬', use: 'djinn', cooldown: 64, sfx: 'solomon', icon: 'ring', questOnly: true, heroDrop: true,
-    count: 3, life: 14, every: 0.75, boltDmg: 46, novaEvery: 3.5, novaDmg: 90, novaR: 44, color: '#c8a0ff',
+    count: 3, life: 14, every: 0.75, boltDmg: 48, novaEvery: 3.5, novaDmg: 95, novaR: 44, color: '#c8a0ff',
     desc: '반지에 새긴 인장으로 정령(진) 셋을 불러냄 — 14초간 적을 쫓아다니며 보랏빛 마탄을 쏘고, 이따금 주위에 마력을 터뜨림' },
   // [사용자 결정] 롱기누스의 창 · 무라마사 · 병마용 · 모세의 지팡이 — 심층 보스 전리품 · 수치는 [제안]
   { id: 'treasure_longinus', name: '롱기누스의 창', origin: '롱기누스', use: 'longinus', cooldown: 62, sfx: 'excal', icon: 'longinus', questOnly: true, heroDrop: true,
@@ -129,7 +129,7 @@ const DATA_TREASURES = [
     cost: 0.2, duration: 10, atk: 0.8, crit: 0.15, slashDmg: 320, slashR: 64, color: '#ff3a4a',
     desc: '저주받은 요도를 뽑는 순간 주위를 벰 — 지금 체력의 20%를 대가로 10초간 공격력 +80%·치명타 확률 +15%' },
   { id: 'treasure_terracotta', name: '병마용', origin: '진시황', use: 'terracotta', cooldown: 66, sfx: 'solomon', icon: 'terracotta', questOnly: true, heroDrop: true,
-    spear: 4, archer: 2, life: 14, spearDmg: 40, arrowDmg: 30, color: '#d8a070',
+    spear: 4, archer: 2, life: 14, spearDmg: 42, arrowDmg: 32, color: '#d8a070',
     desc: '흙으로 빚은 진시황의 군대가 땅에서 솟아남 — 창병 넷과 궁수 둘이 14초간 진형을 이루고 싸움' },
   { id: 'treasure_moses_staff', name: '모세의 지팡이', origin: '모세', use: 'moses', cooldown: 62, sfx: 'solomon', icon: 'moses', questOnly: true, heroDrop: true,
     length: 300, half: 46, damage: 420, slowDur: 3, color: '#7ac8ff',
