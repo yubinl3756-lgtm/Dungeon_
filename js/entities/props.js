@@ -75,13 +75,20 @@ class Fountain {
 // 축복의 제단: 골드를 바쳐 정해진 축복 하나를 받음 (한 번)
 class BuffAltar {
   constructor(x, y, buff, price) { this.x = x; this.y = y; this.buff = buff; this.price = price; this.used = false; this.radius = 20; }
-  label() { return this.used ? null : `[E] 축복: ${this.buff.name} — ${this.buff.desc} (${this.price}골드)`; }
+  label(game) {
+    if (this.used) return null;
+    if (game && !canAcquireBuff(game.player, this.buff)) this.buff = pick(availableBuffs(game.player));
+    return this.buff ? `[E] 축복: ${this.buff.name} — ${this.buff.desc} (${this.price}골드)` : null;
+  }
   get labelColor() { return '#c8a0ff'; }
   interact(game) {
     if (this.used) return;
     const p = game.player;
+    if (!canAcquireBuff(p, this.buff)) this.buff = pick(availableBuffs(p));
+    if (!this.buff || !canAcquireBuff(p, this.buff)) return;
     if (game.gold < this.price) { game.effects.text(p.x, p.y - 18, '골드가 부족합니다', '#ff7070'); SFX.play('deny'); return; }
-    game.gold -= this.price; this.used = true; this.buff.apply(p); p.buffs.push(this.buff.id);
+    if (!grantBuff(p, this.buff)) return;
+    game.gold -= this.price; this.used = true;
     game.showBanner(this.buff.name, this.buff.desc, '#c8a0ff'); game.effects.ring(this.x, this.y, 26, '#c8a0ff'); game.effects.sparkle(p.x, p.y, '#c8a0ff'); SFX.play('skill');
   }
   render(ctx, game) {
