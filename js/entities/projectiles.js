@@ -932,7 +932,7 @@ class HeavenChains {
     if (e && e.alive) { this.x = e.x; this.y = e.y; }
     if (!this.hit && this.t >= 0.22) { this.hit = true; const T = this.T; if (world.treasureClear) world.treasureClear(this.x, this.y, T.spread); /* 보구: 사슬이 솟은 자리의 적 탄을 지움 */
       if (e && e.alive && /^boss_gilgamesh/.test(e.def.id) && T.gil) { /* [사용자 결정] 벗의 사슬: 길가메시에게는 특히 강함 — 면역 무시 전체 시간 + 하던 기술 끊김 + 약화 */
-        e.chainT = Math.max(e.chainT || 0, T.bind); e.chainMax = e.chainT; e.trChain = true; e.kingWeakT = T.gil.dur; e.kingWeakMul = T.gil.dmg; e.kingWeakSlow = T.gil.slow; e.finalCd = Math.max(e.finalCd || 0, T.gil.dur);
+        e.chainT = Math.max(e.chainT || 0, T.bind); e.chainMax = e.chainT; e.trChain = true; e.kingWeakT = T.gil.dur; e.kingWeakMul = T.gil.dmg; e.kingWeakColor = null; e.kingWeakSlow = T.gil.slow; e.finalCd = Math.max(e.finalCd || 0, T.gil.dur);
         if (e.ult && typeof endUltimate === 'function') endUltimate(e, world); e.laser = null; e.pat = null; if (e.state === 'ATTACK' || e.state === 'TELEGRAPH') e.setState('IDLE');
         for (const z of world.zones) if (z instanceof BossGate || z instanceof KingChainCast) z.alive = false; /* 열려 있던 보물고의 문도 닫힘 */
         world.effects.rays(e.x, e.y, '#9ae8d8', 20, 110, 1); world.screenFlash = 0.25; world.flashColor = '154,232,216'; world.addShake(0.4, 6);

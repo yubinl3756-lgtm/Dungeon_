@@ -424,6 +424,7 @@ class Game {
   endTrial(win) {
     const M = this.save.merlin = this.save.merlin || {}, T = this.trialDef; SFX.stopMusic(); /* 검 던전은 멀린을 만나기 전에도 갈 수 있음 */
     if (win) { M.quest = Math.max(M.quest || 0, T.questDone || 0); this.save.bank += T.reward || 0;
+      if (T.weapon && !this.save.discovered.includes(T.weapon)) { this.save.discovered.push(T.weapon); const WD = this.data.weapons.get(T.weapon); if (WD) this.showBanner(`고유 무기 ${WD.name} 획득!`, '도감에 등록됨 — 카멜롯 왕좌에서 고를 수 있어요 (아서 왕 특공)', WD.color); } /* [사용자 결정] 베디비어: 잔광의 성검 */
       const TT = T.treasure && DATA_TREASURES.find((t) => t.id === T.treasure); if (TT) { if (!this.save.treasures.includes(TT.id)) this.save.treasures.push(TT.id); this.treasureToast = { T: TT, start: performance.now() }; } }
     this.guildEvent('runs'); writeSave(this.save);
     this.overlay = { type: 'result', victory: win, stages: 0, bosses: 0, reward: 0, trial: true, trialId: T.id };
@@ -2804,7 +2805,10 @@ class Game {
     if (src.treasure && !src.holy) base *= this.treasureBossMult(enemy); /* 공격형 보구: 심층 보스는 절반 (롱기누스의 창 holy는 무시) */
     if (src.dragonMult && (enemy.def.boss || enemy.radius >= 18)) base *= src.dragonMult; /* 발뭉: 용을 벤 검 — 보스·거대한 적 추가 피해 */
     { const wd = src.wdef || this.data.weapons.get(src.weaponId || src.srcId), K = wd && wd.kingSlayer; /* 벗의 맹약: 길가메시 사냥 특화 */
-      if (K && /^boss_gilgamesh/.test(enemy.def.id)) { base *= K.mult;
+      if (K && K.target && new RegExp(K.target).test(enemy.def.id)) { base *= K.mult; /* 잔광의 성검: 아서 왕 특공 — 잔광이 왕을 머뭇거리게 함 (면역 무시) */
+        if (enemy.alive && !(enemy.kingSlayCd > this.time) && Math.random() < K.weakChance) { enemy.kingSlayCd = this.time + K.cd; enemy.kingWeakT = Math.max(enemy.kingWeakT || 0, K.weak); enemy.kingWeakMul = 1; enemy.kingWeakSlow = K.weakSlow; enemy.kingWeakColor = K.color;
+          this.effects.ring(enemy.x, enemy.y, enemy.radius + 10, K.color); this.effects.rays(enemy.x, enemy.y, K.color, 10, 50, 0.4); this.effects.text(enemy.x, enemy.y - 30, `${K.name}!`, K.color); } }
+      else if (K && !K.target && /^boss_gilgamesh/.test(enemy.def.id)) { base *= K.mult;
         if (enemy.alive && !(enemy.kingSlayCd > this.time) && Math.random() < K.bindChance) { enemy.kingSlayCd = this.time + K.cd; enemy.chainT = Math.max(enemy.chainT || 0, K.bind); enemy.chainMax = enemy.chainT; enemy.trChain = true; this.effects.ring(enemy.x, enemy.y, enemy.radius + 10, '#9ae8d8'); this.effects.text(enemy.x, enemy.y - 30, '벗의 사슬!', '#9ae8d8'); } } }
     if (enemy.iceVulnT > 0) base *= 1.5; /* 절대 영도로 얼어 있음 */
     if (enemy.huntT > 0) base *= 1.8; /* 사냥꾼의 표적 */

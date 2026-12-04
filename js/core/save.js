@@ -26,6 +26,7 @@ function sanitizeSave(s) {
   const r = s.run, okRun = r && typeof r === 'object' && DATA_HEROES.some((h) => h.id === r.hero) && Number.isInteger(r.worldIdx) && r.worldIdx >= 0 && Number.isInteger(r.levelIdx) && r.levelIdx >= 0 && r.levelIdx < STAGES_PER_WORLD && r.p && typeof r.p === 'object' && Array.isArray(r.p.weapons);
   if (r && !okRun) s.run = null; // 이어하기 기록이 깨졌으면 버림
   if (!DATA_HEROES.some((h) => h.id === s.selected)) s.selected = D.selected;
+  if (s.merlin && s.merlin.quest >= 20 && !s.discovered.includes('weapon_afterglow_001')) s.discovered.push('weapon_afterglow_001'); /* [사용자 결정] 이미 베디비어를 이긴 유저에게도 잔광의 성검 */
   if (!s.excalToOrion) { /* [사용자 결정] 1회 변환: 지금 가진 엑스칼리버 → 오리온의 활 (이미 있으면 겹치지 않게) · 장착·이어하기·심층 기록 속 보구도 함께 */
     const X = 'treasure_excalibur', O = 'treasure_orion_bow';
     if (s.treasures.includes(X)) { s.treasures = s.treasures.filter((t) => t !== X); if (!s.treasures.includes(O)) s.treasures.push(O); }

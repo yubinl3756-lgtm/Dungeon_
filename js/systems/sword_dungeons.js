@@ -1246,3 +1246,57 @@ SWORD_DUNGEONS.treasure_excalibur.lock = (sv) => (sv.merlin && sv.merlin.quest >
     ctx.restore(); };
   const I0 = SwordHoard.prototype.interact; SwordHoard.prototype.interact = function (game) { if (this.T.swordProp === 'samite' && !this.taken) this.takenT = game.time; return I0.call(this, game); };
 })();
+
+// ════════════════════════════════════════════
+// [사용자 요청] 카멜롯 8층 베디비어 변칙 패턴 — 수치 [제안]
+//  ① 갈대숲의 망설임(reedThrow): 전승 속 베디비어는 검을 두 번 갈대숲에 숨기고 세 번째에야 던졌다.
+//     검을 던지는 조준선이 3번 그어지지만 진짜는 하나 — 대개 세 번째지만 아닐 때도 있음. 마지막 0.25초에 진짜 선만 하얗게 굳고 가짜는 흩어짐.
+//     진짜 검은 선을 따라 날아갔다가 같은 길로 되돌아옴 (두 번 맞을 수 있음)
+//  ② 은빛 팔의 예측(armPredict): 아가트람이 내려칠 곳을 '지금 위치 / 가려는 곳(예측) / 방금 있던 곳' 중 무작위로 고름 — 겉모습은 같음
+// ════════════════════════════════════════════
+Object.assign(BOSS_PATTERNS, {
+  reedThrow: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 0) + dt;
+    if (d.real === undefined) { d.real = Math.random() < P.realLast ? P.throws - 1 : randInt(0, P.throws - 2); d.i = 0; d.st = 'aim'; d.t = 0; e.bediWarn = d.W = []; }
+    const T = P.tele / spd, R = P.reveal / spd;
+    if (d.st === 'aim') { if (!d.L) { d.L = { kind: 'line', x: e.x, y: e.y, ang: 0, len: P.len, w: P.w, k: 0, real: d.i === d.real, reveal: false }; d.W.push(d.L); }
+      const L = d.L; L.x = e.x; L.y = e.y; if (d.t < T - R) L.ang = Math.atan2(p.y - e.y, p.x - e.x); L.k = Math.min(1, d.t / T); L.reveal = d.t >= T - R;
+      if (d.t >= T) { const ex = L.x + Math.cos(L.ang) * L.len, ey = L.y + Math.sin(L.ang) * L.len;
+        if (L.real) { world.eachTarget((q) => { if (segmentCircleHit(L.x, L.y, ex, ey, q.x, q.y, L.w + q.half) >= 0) world.damagePlayer(Math.round(e.damage * P.mult)); });
+          world.effects.beamline(L.x, L.y, ex, ey, 2, '#ffffff'); world.effects.beamline(L.x, L.y, ex, ey, 1, '#a0d0ff'); world.addShake(0.25, 4); SFX.play('excal', 0.12);
+          d.ret = { x0: L.x, y0: L.y, x1: ex, y1: ey }; L.returning = true; L.k = 1; d.st = 'return'; d.t = 0; }
+        else { world.effects.burst(ex * 0.3 + L.x * 0.7, ey * 0.3 + L.y * 0.7, '#8ab070', 8); if (!d.said) { d.said = true; world.effects.text(e.x, e.y - 50, '「…아니, 아직은.」', '#c8e0ff'); } d.W.splice(d.W.indexOf(L), 1); d.L = null; d.st = 'gap'; d.t = 0; d.i++; } }
+      return false; }
+    if (d.st === 'return') { const L = d.L; L.retK = Math.min(1, d.t / (P.retTele / spd)); // 되돌아오는 검: 같은 선을 다시 훑음
+      if (d.t >= P.retTele / spd) { const r = d.ret; world.eachTarget((q) => { if (segmentCircleHit(r.x1, r.y1, r.x0, r.y0, q.x, q.y, L.w + q.half) >= 0) world.damagePlayer(Math.round(e.damage * P.mult * 0.7)); });
+        world.effects.beamline(r.x1, r.y1, r.x0, r.y0, 2, '#a0d0ff'); d.W.splice(d.W.indexOf(L), 1); d.L = null; d.i++; d.st = d.i >= P.throws ? 'rest' : 'gap'; d.t = 0; }
+      return false; }
+    if (d.st === 'gap') { if (d.t >= P.gap / spd) { if (d.i >= P.throws) { d.st = 'rest'; d.t = 0; } else { d.st = 'aim'; d.t = 0; } } return false; }
+    if (d.st === 'rest') { if (d.t >= 0.3 / spd) { e.bediWarn = null; return true; } return false; }
+    return true; } },
+  armPredict: { update(e, dt, world, ctx, spd) { const P = e.pat, d = e.pd, p = world.player; d.t = (d.t || 0) + dt;
+    if (!d.hist) { d.hist = []; d.n = 0; d.next = 0; e.bediWarn = d.W = []; d.vx = 0; d.vy = 0; d.lx = p.x; d.ly = p.y; }
+    d.vx = d.vx * 0.85 + (p.x - d.lx) / Math.max(dt, 1e-3) * 0.15; d.vy = d.vy * 0.85 + (p.y - d.ly) / Math.max(dt, 1e-3) * 0.15; d.lx = p.x; d.ly = p.y; // 움직임 추적
+    d.hist.push([d.t, p.x, p.y]); while (d.hist.length && d.hist[0][0] < d.t - 0.8) d.hist.shift();
+    if (d.n < P.strikes && d.t >= d.next) { const mode = pick(['now', 'lead', 'lead', 'lag']); let tx = p.x, ty = p.y;
+      if (mode === 'lead') { tx += d.vx * P.lead; ty += d.vy * P.lead; } else if (mode === 'lag') { const h = d.hist[0]; tx = h[1]; ty = h[2]; }
+      if (overlapsSolid(tx, ty, 6, world.map)) { tx = p.x; ty = p.y; }
+      d.W.push({ kind: 'circle', x: tx, y: ty, r: P.r, k: 0, t0: d.t }); d.n++; d.next = d.t + P.interval / spd; }
+    for (const C of d.W.slice()) { C.k = Math.min(1, (d.t - C.t0) / (P.tele / spd));
+      if (C.k >= 1) { world.eachTarget((q) => { if (Math.hypot(q.x - C.x, q.y - C.y) < C.r + q.half) world.damagePlayer(Math.round(e.damage * P.mult)); });
+        world.effects.ring(C.x, C.y, C.r, '#ffffff'); world.effects.burst(C.x, C.y, '#a0d0ff', 12); world.addShake(0.15, 3); SFX.play('heavy', 0.04);
+        for (let i = 0; i < P.bullets; i++) world.enemyShoot(C.x, C.y, i / P.bullets * TAU, e.def.bulletSpeed * 0.8, Math.round(e.damage * 0.6), '#a0d0ff', 3);
+        d.W.splice(d.W.indexOf(C), 1); } }
+    if (d.n >= P.strikes && !d.W.length) { if (!d.end) d.end = d.t; if (d.t - d.end >= 0.3 / spd) { e.bediWarn = null; return true; } }
+    return false; } }
+});
+function drawBediWarn(ctx, e) { const W = e.bediWarn; if (!W || e.state !== 'ATTACK' || !e.pat || !/^(reedThrow|armPredict)$/.test(e.pat.type)) return; const t = performance.now() / 1000; ctx.save();
+  for (const L of W) {
+    if (L.kind === 'line') { ctx.save(); ctx.translate(L.x, L.y); ctx.rotate(L.ang);
+      if (L.returning) { ctx.globalAlpha = 0.25 + 0.4 * (L.retK || 0); ctx.fillStyle = '#a0d0ff'; ctx.fillRect(0, -L.w, L.len, L.w * 2); ctx.globalAlpha = 0.9; ctx.fillStyle = '#ffffff'; ctx.fillRect(L.len * (1 - (L.retK || 0)), -1, L.len * (L.retK || 0), 2); }
+      else if (L.reveal && !L.real) { ctx.globalAlpha = 0.35 * (1 - L.k) + 0.1; ctx.strokeStyle = '#8ab070'; ctx.setLineDash([4, 5]); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L.len, 0); ctx.stroke(); ctx.setLineDash([]); } // 가짜: 흩어짐 (갈대숲에 숨김)
+      else { ctx.globalAlpha = 0.14 + 0.3 * L.k; ctx.fillStyle = L.reveal ? '#ffffff' : '#ff5a3a'; ctx.fillRect(0, -L.w, L.len, L.w * 2); ctx.globalAlpha = 0.9; ctx.fillStyle = L.reveal ? '#ffffff' : '#c8e0ff'; ctx.fillRect(0, -1, L.len * L.k, 2); }
+      ctx.restore(); }
+    if (L.kind === 'circle') { ctx.globalAlpha = 0.15 + 0.3 * L.k; ctx.fillStyle = '#ff5a3a'; ctx.beginPath(); ctx.arc(L.x, L.y, L.r, 0, TAU); ctx.fill(); ctx.globalAlpha = 0.9; ctx.strokeStyle = '#c8e0ff'; ctx.beginPath(); ctx.arc(L.x, L.y, L.r * L.k, 0, TAU); ctx.stroke();
+      ctx.globalAlpha = 0.6 + 0.3 * Math.sin(t * 20); ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(L.x) - 1, Math.round(L.y) - 4, 2, 8); ctx.fillRect(Math.round(L.x) - 4, Math.round(L.y) - 1, 8, 2); }
+  }
+  ctx.restore(); ctx.globalAlpha = 1; }

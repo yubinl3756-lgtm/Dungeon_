@@ -1176,21 +1176,24 @@ const DATA_ENEMIES = [
     finalPatterns: [{ type: 'ironhand', name: '단죄의 철완', charge: 0.8, eyes: 6, life: 5.5, hp: 200, interval: 0.75, volley: 3, spread: 0.12, speed: 210, slams: 3, slamEvery: 0.95, radius: 56, bullets: 10, color: '#d8b070' }] },
   // [사용자 결정] 카멜롯 8층 보스: 충절의 기사 베디비어 — 2페이즈 '스위치 온 아가트람'(강화 + 은빛 팔 패턴), 3페이즈부터 보구 '데드 엔드 아가트람'(강력한 일격). 패턴·수치는 Claude가 정한 [제안]
   //  arm: 2페이즈에 공격력 +arm, 은빛 팔이 빛남 / ultFrom 3: 보구는 3페이즈(해방)부터
-  { id: 'boss_bedivere', name: '베디비어', title: '충절의 기사', sprite: 'boss_bedivere', color: '#3a4a7a', phaseColors: ['#3a4a7a', '#3a5a9a', '#4a6ab8'],
+  { id: 'boss_bedivere', name: '베디비어', title: '충절의 기사', sprite: 'boss_bedivere', bedi: true, color: '#3a4a7a', phaseColors: ['#3a4a7a', '#3a5a9a', '#4a6ab8'],
     boss: true, aiType: 'boss', health: 12600, damage: 48, moveSpeed: 88, hitboxHalf: 14, knockbackResist: 1, attackCooldown: 0.38, bulletSpeed: 195,
     rewardGold: 0, ultFrom: 3, ultCd: 16, arm: 0.15, patterns: [
       { type: 'charge', dashes: 3, speed: 580, color: '#c8e0ff' },
       { type: 'slam', radius: 62, chain: 2, color: '#c8e0ff' },
       { type: 'aimed', volleys: 6, count: 8, spread: 0.1, color: '#e0ecff' },
       { type: 'split', volleys: 3, count: 3, spread: 0.3, speed: 190, splitAfter: 0.45, splitN: 7, color: '#c8e0ff' },
-      { type: 'wall', waves: 3, gap: 3, speed: 125, interval: 0.85, color: '#e0ecff' }],
+      { type: 'wall', waves: 3, gap: 3, speed: 125, interval: 0.85, color: '#e0ecff' },
+      { type: 'armPredict', name: '은빛 팔의 예측', strikes: 4, tele: 0.65, interval: 0.32, r: 36, lead: 0.55, mult: 1.3, bullets: 6 }], /* [사용자 요청] 변칙: 지금·예측·방금 위치 중 무작위 */
     phase2Patterns: [{ type: 'armsweep', sweeps: 3, arc: 2.2, time: 0.7, interval: 0.035, speed: 210, color: '#a0d0ff' },
       { type: 'laser', beams: 1, spreadAng: 0, sweep: 2.2, duration: 1.6, width: 9, telegraph: 0.55, color: '#a0d0ff' },
       { type: 'armsweep', sweeps: 5, arc: 2.6, time: 0.6, interval: 0.03, speed: 230, color: '#ffffff' },
       { type: 'orbit', count: 24, radius: 52, spinTime: 1, spin: 3, speed: 165, color: '#a0d0ff' },
       { type: 'meteor', count: 10, delay: 0.55, stagger: 0.17, radius: 30, bullets: 7, color: '#c8e0ff' },
       { type: 'pincer', sweeps: 4, arc: 2.6, time: 0.8, interval: 0.028, gapW: 0.07, speed: 235, ring: 24, color: '#a0d0ff' },
-      { type: 'silverchase', blinks: 6, ring: 110, width: 17, gapN: 3, step: 11, speed: 175, interval: 0.5, color: '#a0d0ff' }],
+      { type: 'silverchase', blinks: 6, ring: 110, width: 17, gapN: 3, step: 11, speed: 175, interval: 0.5, color: '#a0d0ff' },
+      { type: 'reedThrow', name: '갈대숲의 망설임', throws: 3, realLast: 0.6, tele: 0.75, reveal: 0.25, gap: 0.2, len: 320, w: 11, mult: 1.6, retTele: 0.4 }, /* [사용자 요청] 변칙: 진짜 검은 셋 중 하나 */
+      { type: 'armPredict', name: '은빛 팔의 예측', strikes: 6, tele: 0.6, interval: 0.26, r: 38, lead: 0.6, mult: 1.4, bullets: 8 }],
     finalPatterns: [{ type: 'deadend', name: '데드 엔드 아가트람', charge: 1.6, lockT: 0.35, width: 24, mult: 2.6, show: 0.4, step: 28, shock: 4, color: '#a0d0ff' }] },
   // [사용자 결정] 카멜롯 왕좌 보스: 로드 로그레스 [아서 왕] — 이상적인 왕. 체력 = 다른 보스(베디비어 8000)의 5/3, 체력바 5개, 엑스칼리버, 사실상 못 깨는 난이도, 모든 행동 방해 면역
   //  원탁 기사들의 기술(가웨인의 작은 태양·트리스탄의 되돌아오는 화살·모드레드의 폭주 돌진·가레스의 부정의 원·베디비어의 협공·은빛 연격 등)과 롱고미니아드까지 씀 [제안]

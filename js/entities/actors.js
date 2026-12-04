@@ -328,7 +328,8 @@ class Enemy extends Entity {
     if (this.def.flagship && typeof drawFlagshipWarn === 'function') drawFlagshipWarn(ctx, this);
     if (this.def.yodo && typeof drawYodoWarn === 'function') drawYodoWarn(ctx, this);
     if (this.def.copper && typeof drawCopperWarn === 'function') drawCopperWarn(ctx, this);
-    if (this.def.camlann && typeof drawCamlannWarn === 'function') drawCamlannWarn(ctx, this); // 캄란의 모드레드: 최후의 일격 예고 // 구리 기사 패턴 예고 // 요도의 검귀 패턴 예고 // 흑조의 기함 패턴 예고 // 흑철의 대장군 패턴 예고
+    if (this.def.camlann && typeof drawCamlannWarn === 'function') drawCamlannWarn(ctx, this);
+    if (this.def.bedi && typeof drawBediWarn === 'function') drawBediWarn(ctx, this); // 베디비어 변칙 패턴 예고 // 캄란의 모드레드: 최후의 일격 예고 // 구리 기사 패턴 예고 // 요도의 검귀 패턴 예고 // 흑조의 기함 패턴 예고 // 흑철의 대장군 패턴 예고
     if (this.swoopWarn && typeof drawPrimordialWarn === 'function') drawPrimordialWarn(ctx, this);
     if (this.primWarn && typeof drawPrimordialWarn2 === 'function') drawPrimordialWarn2(ctx, this); // 태고룡 신규 패턴 예고 // 태고룡 급강하 예고
     const x = Math.round(this.x), y = Math.round(this.y), def = this.def;
@@ -471,7 +472,7 @@ class Enemy extends Entity {
       for (let i = 0; i < 7; i++) { const ph = (t * 0.6 + i / 7) % 1, a = i * 2.4 + t * 0.7, rx = Math.cos(a) * (def.hitboxHalf + 2), ry = -6 - ph * 26;
         ctx.fillStyle = i % 2 ? '#1a0a2a' : '#3a1a4a'; ctx.globalAlpha = 0.45 * (1 - ph); ctx.beginPath(); ctx.ellipse(x + rx, y + ry, 3 + ph * 4, 2 + ph * 3, 0, 0, TAU); ctx.fill(); }
       ctx.restore(); }
-    if (this.kingWeakT > 0) { const t = performance.now() / 300; ctx.save(); ctx.globalAlpha = 0.5 + 0.3 * Math.sin(t); ctx.strokeStyle = '#9ae8d8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y + 6, this.def.hitboxHalf + 8, 5, 0, 0, TAU); ctx.stroke(); ctx.lineWidth = 1; ctx.restore(); } /* 벗의 사슬에 약해진 길가메시: 발밑 하늘빛 고리 */
+    if (this.kingWeakT > 0) { const t = performance.now() / 300; ctx.save(); ctx.globalAlpha = 0.5 + 0.3 * Math.sin(t); ctx.strokeStyle = this.kingWeakColor || '#9ae8d8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y + 6, this.def.hitboxHalf + 8, 5, 0, 0, TAU); ctx.stroke(); ctx.lineWidth = 1; ctx.restore(); } /* 벗의 사슬에 약해진 길가메시: 발밑 하늘빛 고리 */
     const h = def.hitboxHalf;
     if (this.slow > 0) { ctx.fillStyle = 'rgba(140,210,255,0.35)'; ctx.fillRect(x - h - 1, y - h - 2, h * 2 + 2, h * 2 + 4); }
     if (this.stoneT && typeof game !== 'undefined' && this.stoneT > game.time) { ctx.fillStyle = 'rgba(150,150,130,0.6)'; ctx.fillRect(x - h - 1, y - h - 2, h * 2 + 2, h * 2 + 4); ctx.fillStyle = 'rgba(80,80,70,0.7)'; ctx.fillRect(x - 2, y - h, 1, h); ctx.fillRect(x + 2, y - 2, h - 2, 1); } // 메두사의 머리: 돌이 됨 (회색 + 금)

@@ -520,12 +520,14 @@ const BEDIVERE_WIN_LINES = [
   '은빛 팔의 빛이 천천히 꺼져 간다.',
   '「…그렇군요. 당신이라면, 끝까지 닿을 수 있을지도 모르겠습니다.」',
   '「부디 멈추지 말고 가 주십시오. 저는 이 자리에서 기다리겠습니다.」',
-  '충절의 기사는 마지막까지 고개를 숙인 채, 은빛 속으로 사라진다.'
+  '충절의 기사는 마지막까지 고개를 숙인 채, 은빛 속으로 사라진다.',
+  '사라진 자리에 희미하게 빛나는 검 한 자루가 남아 있다. 「…호수에 돌려보내지 못한 빛입니다. 왕께 닿을 수 있는 것은, 아마 이것뿐이겠지요.」', /* [사용자 결정] 잔광의 성검 [임시] */
+  '고유 무기 「잔광의 성검」 — 아서 왕에게 더 큰 피해를 주고, 가끔 잔광이 왕을 머뭇거리게 한다.'
 ];
 const CAMELOT8_TRIAL = {
-  id: 'camelot8', title: '로드 투 카멜롯 — 8층', color: '#c8e0ff', intro: '충절의 기사 베디비어가 기다리고 있습니다', reward: 1200, questDone: 20,
+  id: 'camelot8', title: '로드 투 카멜롯 — 8층', color: '#c8e0ff', intro: '충절의 기사 베디비어가 기다리고 있습니다', reward: 1200, questDone: 20, weapon: 'weapon_afterglow_001',
   confirm: ['백악의 성 8층 — 성의 기사들을 뚫고 충절의 기사 베디비어와 싸웁니다', '아그라베인보다 강합니다. 3페이즈의 은빛 일격은 조준선이 붉게 바뀌어 고정되면 바로 옆으로 피하세요. 고른 진화 단계 · +10 강화 무기 2개 · 직접 고르는 축복 3개를 들고 갑니다'],
-  winText: '베디비어를 쓰러뜨리고 8층을 지났습니다', winSub: '결정석 1200개를 받았습니다 — 카멜롯의 위층은 다음에 이어집니다', winLines: () => BEDIVERE_WIN_LINES,
+  winText: '베디비어를 쓰러뜨리고 8층을 지났습니다', winSub: '결정석 1200개 · 고유 무기 잔광의 성검 (아서 왕 특공) — 왕좌에서 고를 수 있어요', winLines: () => BEDIVERE_WIN_LINES,
   world: 9,
   W: { name: '백악의 성 카멜롯 — 8층', boss: 'boss_bedivere', trial: true, rooms: 3, sanctum: false, deep: false, waves: 2,
     enemies: [['enemy_camguard_001', 3], ['enemy_camxbow_001', 2], ['enemy_cammonk_001', 1]],
