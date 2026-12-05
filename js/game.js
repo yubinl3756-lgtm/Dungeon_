@@ -383,13 +383,55 @@ class Game {
     if (this.zoneField === 0) this.playCutscene(BABYLON_UNDER_CLEAR_LINES, { id: 'babylon_under_clear', always: true, focus: { x: c.x, y: c.y } }); /* 라마수: 수문 너머로 위층 계단 */
     if (next.finalField) this.showBanner('왕좌의 방으로 이어지는 계단', '이 위에 — 그가 있다', '#ffd84a');
   }
-  camelotFloors() { /* 갈 수 있는 카멜롯 층 (멀린의 시련 진행도: N층은 quest >= 3 + 2N) */
-    const q = (this.save.merlin && this.save.merlin.quest) || 0, out = [];
-    for (let n = 1; n <= 9; n++) if (q >= 3 + 2 * n) out.push(n === 1 ? 'camelot' : 'camelot' + n); return out; }
-  askTrial(id) { this.overlay = { type: 'trial_confirm', id }; this.input.mouse.down = false; }
+  camelotFloorNumber(id) { /* 카멜롯 1~9층 번호 */
+    if (id === 'camelot') return 1;
+    const m = /^camelot([2-9])$/.exec(id || ''); return m ? Number(m[1]) : 0;
+  }
+  camelotTreasureRequirement(id) { /* 층별 보구 보유 조건 */
+    const required = [0, 3, 3, 4, 4, 5, 5, 6, 6, 7];
+    return required[this.camelotFloorNumber(id)] || 0;
+  }
+  camelotTreasureCount() {
+    const owned = new Set(this.save.treasures || []);
+    return DATA_TREASURES.reduce((count, treasure) => count + (owned.has(treasure.id) ? 1 : 0), 0);
+  }
+  initializeCamelotAccess() { /* 업데이트 전 이미 열려 있던 층은 잠그지 않음 */
+    const M = this.save.merlin = this.save.merlin || {};
+    if (M.camelotGateVersion !== 1) {
+      const q = M.quest || 0; let legacy = 0;
+      for (let n = 1; n <= 9; n++) if (q >= 3 + 2 * n) legacy = n;
+      M.camelotLegacyUnlocked = Math.max(M.camelotLegacyUnlocked || 0, legacy);
+      M.camelotGateVersion = 1; writeSave(this.save);
+    }
+    return M.camelotLegacyUnlocked || 0;
+  }
+  camelotCanEnter(id) {
+    const floor = this.camelotFloorNumber(id);
+    if (!floor) return true;
+    if (floor <= this.initializeCamelotAccess()) return true;
+    const required = this.camelotTreasureRequirement(id), owned = this.camelotTreasureCount();
+    if (owned >= required) return true;
+    this.showBanner('카멜롯 입장 조건 미달', `보구 ${required}개 필요 · 현재 ${owned}개 보유`, '#ff8a8a');
+    return false;
+  }
+  camelotFloors() { /* 진행도와 보구 수집량을 모두 충족한 카멜롯 층 */
+    const q = (this.save.merlin && this.save.merlin.quest) || 0, legacy = this.initializeCamelotAccess();
+    const owned = this.camelotTreasureCount(), out = [];
+    for (let n = 1; n <= 9; n++) {
+      const id = n === 1 ? 'camelot' : 'camelot' + n;
+      if (q >= 3 + 2 * n && (n <= legacy || owned >= this.camelotTreasureRequirement(id))) out.push(id);
+    }
+    return out;
+  }
+  askTrial(id) {
+    if (!this.camelotCanEnter(id)) { this.input.mouse.down = false; return; }
+    this.overlay = { type: 'trial_confirm', id }; this.input.mouse.down = false;
+  }
   startRhongoTrial(rank = 2) { this.startQuestTrial('rhongo', rank); }
   startQuestTrial(id, rank = 2) { /* rank: 고른 진화 단계 0~2 (1진·2진·3진) */
-    const T = TRIALS[id] || RHONGO_TRIAL; this.trialId = T.id;
+    const T = TRIALS[id] || RHONGO_TRIAL;
+    if (!this.camelotCanEnter(T.id)) return;
+    this.trialId = T.id;
     if (/^camelot/.test(T.id)) { const M = this.save.merlin = this.save.merlin || {}; if (!M.camelotEntered) { M.camelotEntered = true; writeSave(this.save); } } // 카멜롯에 들어가 봄 (탐험가의 대답이 이어짐)
     rank = clamp(rank | 0, 0, 2); this.trialRank = rank;
     this.mode = 'dungeon'; this.trialW = Object.assign({}, worldDef(T.world), T.W);
@@ -839,6 +881,7 @@ class Game {
 
   // ── 로비
   enterLobby(fromVault) {
+    this.initializeCamelotAccess(); // 기존 저장의 카멜롯 해금 상태를 새 조건 적용 전에 보존
     if (fromVault) this.keepLobbyWeapons();
     { const sv = this.save; if (sv && sv.babylon && sv.babylon.gilgameshDown && Array.isArray(sv.treasures) && !sv.treasures.includes('treasure_gate_of_babylon')) { sv.treasures.push('treasure_gate_of_babylon'); writeSave(sv); } } // 바빌로니아를 이미 깬 저장: 우루크의 금쇄 소급 지급
     Net.wake(); // 로비에 오면 서버를 미리 깨움 (10분에 한 번까지)
@@ -1644,7 +1687,16 @@ class Game {
       if (input.wasPressed('Mouse0')) { const m = input.mouse; items.forEach((_, i) => { const r = HUD.travelRect(i, items.length); if (m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h) ch = i; }); this.input.mouse.down = false; }
       if (ch < 0) return;
       if (o.sub === 'camelot') { this.askTrial(items[ch]); return; }
-      if (items[ch] === 'camelot') { if (this.camelotFloors().length) o.sub = 'camelot'; else o.msg = { text: '아직 카멜롯에 갈 수 없습니다 — 멀린의 시련을 진행하세요', color: '#ff9a9a', t: 2.5 }; }
+      if (items[ch] === 'camelot') {
+        if (this.camelotFloors().length) o.sub = 'camelot';
+        else {
+          const q = (this.save.merlin && this.save.merlin.quest) || 0, owned = this.camelotTreasureCount();
+          const required = this.camelotTreasureRequirement('camelot');
+          o.msg = q >= 5 && owned < required
+            ? { text: `카멜롯 입장 조건: 보구 ${required}개 필요 (현재 ${owned}개)`, color: '#ff9a9a', t: 3 }
+            : { text: '아직 카멜롯에 갈 수 없습니다 — 멀린의 시련을 진행하세요', color: '#ff9a9a', t: 2.5 };
+        }
+      }
       else { this.overlay = null; this.transition = { t: 0, swapped: false, action: () => this.startBabylonThrone(null) }; } /* 길가메시의 왕좌로 */
       return;
     } else if (o.type === 'skins') { // 스킨 고르기: 카드 클릭·번호 키로 장착/해제
