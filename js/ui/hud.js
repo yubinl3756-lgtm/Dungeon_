@@ -161,6 +161,12 @@ class HUD {
     }
 
     if (game.trialW && game.trialDef.hud && !game.cinematic) game.trialDef.hud(ctx, game); // 검 던전 전용 표시 (올리펀트·최후의 저항)
+    const midBoss = game.enemies.find((e) => e.midBoss && e.alive && e.state !== 'SPAWN');
+    if (midBoss && !game.cinematic) {
+      hudText(ctx, '중간 보스 · ' + midBoss.def.name, VIEW_W / 2, 20, '#ffd84a', 'center', 9);
+      ctx.fillStyle = OUTLINE; ctx.fillRect(VIEW_W / 2 - 101, 31, 202, 8);
+      hudBar(ctx, VIEW_W / 2 - 100, 32, 200, 6, midBoss.hp / midBoss.maxHp, '#ffd84a');
+    }
     const boss = game.enemies.find((e) => e.def.boss && e.alive && e.state !== 'SPAWN');
     if (boss && !game.cinematic) {
       const ph = boss.phase || 1, cols = ['#d050b0', '#e07040', '#ff3a4a'];
