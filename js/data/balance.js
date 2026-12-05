@@ -75,6 +75,8 @@ const BALANCE = {
   bossHealRatio: 0.5,         // 월드 보스 처치 시 최대 체력 대비 회복
   // 정예 몬스터: 2월드부터 등장, 확률 = base + perWorld × (월드-1)
   elite: { fromWorld: 1, base: 0.08, perWorld: 0.03, hp: 2.2, dmg: 1.2, gold: 3 },
+  // 중간보스: 일반 스테이지의 전투방 하나에 낮은 확률로 등장
+  midBoss: { chance: 0.14, hp: 3.0, dmg: 1.35, coins: 8, energy: 4, heal: 20 },
   // 특수방: 일반 스테이지마다 하나씩 무작위 (가격은 상점처럼 스테이지마다 오름)
   specialRooms: { chance: 0.5, weight: {},
     // 전직의 방: 진화 단계별로 나오기 시작하는 필드(0부터)와 다른 특수방 대비 가중치 (다른 특수방은 각각 1)
