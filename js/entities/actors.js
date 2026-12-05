@@ -291,7 +291,7 @@ class Enemy extends Entity {
     this.strafe = Math.random() < 0.5 ? -1 : 1; this.strafeT = 1 + Math.random() * 2;
     this.aimAng = 0; this.dashX = 0; this.dashY = 0; this.dashHit = false;
     this.spin = Math.random() * TAU; this.pat = null; this.lastPat = null; this.pd = {}; this.jumpH = 0;
-    this.burn = 0; this.burnDps = 0; this.poison = 0; this.poisonDps = 0; this.slow = 0; this.slowK = 1; this.shock = 0; this.blind = 0; this.curse = 0; this.dotTimer = 0.5; this.reactCd = 0; this.fade = 1; this.phase = 1; this.elite = false; this.midBoss = false;
+    this.burn = 0; this.burnDps = 0; this.poison = 0; this.poisonDps = 0; this.slow = 0; this.slowK = 1; this.shock = 0; this.blind = 0; this.curse = 0; this.dotTimer = 0.5; this.reactCd = 0; this.fade = 1; this.phase = 1; this.elite = false;
   }
   get targetable() { return this.alive && this.state !== 'SPAWN' && this.state !== 'INTRO' && this.state !== 'PHASE' && !this.intangible; } // intangible: 무형의 오류가 형체 없는 동안
   makeElite(E) { this.elite = true; this.maxHp = Math.round(this.maxHp * E.hp); this.hp = this.maxHp; this.damage = Math.round(this.damage * E.dmg); }
@@ -467,7 +467,6 @@ class Enemy extends Entity {
       ctx.fillRect(x - w / 2, y + 1, w, Math.max(1, Math.round(4 * k)));
       ctx.globalAlpha = 1; return;
     }
-    if (this.midBoss) { const pulse = 0.65 + 0.25 * Math.sin(this.stateTime * 8); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = pulse; ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y + this.radius - 1, this.radius + 6, Math.max(4, this.radius * 0.55), 0, 0, TAU); ctx.stroke(); ctx.restore(); ctx.lineWidth = 1; }
     drawEnemy(ctx, this, x, y, this.hurtFlash > 0);
     if ((def.glitchy || this.glitchy) && typeof drawGlitchGhost === 'function') drawGlitchGhost(ctx, this, x, y); // 글리치에 오염된 적
     if (/^boss_gilgamesh/.test(def.id) && this.state !== 'DEAD') { /* [사용자 결정] 심층의 무언가에 오염된 왕: 몸에서 피어오르는 검은 기운 */
