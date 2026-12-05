@@ -1175,7 +1175,6 @@ class Game {
       ? generateDungeon({ roomCount: 4, specials: ['boss'], waves: W.waves, palette: W.palette, bossSize: W.bossRoom })
       : generateDungeon({ roomCount: Math.min(15, 9 + this.worldIdx), specials: (this.areaId && !this.zoneRight('trade') ? ['exit', 'treasure'] : ['exit', 'treasure', 'shop']).concat(this.rollSpecialRoom()), waves: W.waves, palette: W.palette }); // 특수방 하나
     this.resetWorldLists(map);
-    this.assignMidBossRoom(map); // 일반 전투방 하나를 낮은 확률로 중간보스 방으로 지정
     const s = map.startRoom, sp = map.tileCenter(s.cx, s.cy), p = this.player;
     p.x = sp.x; p.y = sp.y; p.state = 'NORMAL'; p.shield = p.maxShield;
     const tr = map.roomOf('treasure');
@@ -2487,15 +2486,6 @@ class Game {
     }
   }
 
-  // 중간보스는 일반 스테이지의 전투방 하나에만 배치한다 (보스층·시련·바빌로니아 제외)
-  assignMidBossRoom(map) {
-    const W = this.W;
-    if (!map || this.mode !== 'dungeon' || this.areaId || this.trialW || W.trial || W.zone || W.town || W.bossOnly || W.noBoss || this.isBossStage) return;
-    const rooms = map.rooms.filter((r) => r.type === 'combat' && r.wavesLeft > 0);
-    if (!rooms.length || Math.random() >= BALANCE.midBoss.chance) return;
-    pick(rooms).midBossPending = true;
-  }
-
   // ── 방 진행: 입장 → 문 잠금 → 웨이브 → (확률적 중간보스) → 클리어
   updateRooms() {
     const map = this.map;
@@ -2509,7 +2499,6 @@ class Game {
     const r = this.activeRoom;
     if (r && !this.slowMo && !this.enemies.some((e) => e.alive)) {
       if (r.wavesLeft > 0) this.spawnWave(r);
-      else if (r.midBossPending && !r.midBossSpawned) this.spawnMidBoss(r);
       else this.clearRoom(r);
     }
   }
@@ -2546,23 +2535,6 @@ class Game {
       if (r.challenge || (this.worldIdx >= E.fromWorld && Math.random() < Math.min(0.45, E.base + E.perWorld * (this.worldIdx - E.fromWorld) + COOP.scale.elite * (party - 1)))) e.makeElite(E);
       if (r.challenge) { const C = BALANCE.specialRooms.challenge; e.maxHp = Math.round(e.maxHp * C.hp); e.hp = e.maxHp; e.damage = Math.round(e.damage * C.dmg); }
     }
-  }
-  spawnMidBoss(r) {
-    r.midBossPending = false;
-    r.midBossSpawned = true;
-    const pool = this.W.enemies || [];
-    if (!pool.length) return;
-    const [id] = weightedPick(pool, (x) => x[1]);
-    const pt = this.findSpawnPoint(r, 56);
-    const enemy = this.spawnEnemy(id, pt.x, pt.y, r);
-    enemy.makeElite(BALANCE.midBoss);
-    enemy.midBoss = true;
-    this.showBanner('중간 보스 등장', enemy.def.name + ' · 처치 시 추가 보상', '#ffd84a');
-    this.effects.ring(enemy.x, enemy.y, 34, '#ffd84a');
-    this.effects.ring(enemy.x, enemy.y, 52, '#fff4c0');
-    this.effects.rays(enemy.x, enemy.y, '#ffd84a', 10, 48, 0.65);
-    SFX.play('boss');
-    if (this.coop && this.coop.host) Net.relay({ k: 'msg', text: '중간 보스 등장 · ' + enemy.def.name });
   }
   spawnEnemy(id, x, y, room) {
     const def = this.data.enemies.get(id);
@@ -2835,7 +2807,7 @@ class Game {
     if (enemy.def.colossal) { const own = src.owner instanceof Player ? src.owner : this.player; if (own && COLOSSAL_MELEE.heroes.includes(own.hero.id)) { base *= COLOSSAL_MELEE.dmg; if (!(enemy.weakMsgT > this.time)) { enemy.weakMsgT = this.time + 2.5; this.effects.text(enemy.x, enemy.y - 34, '약점 강타', '#ffd84a'); } } } // 근접 직업: 태고룡에게 주는 피해 증가
     { const wid = src.weaponId || (src.wdef && src.wdef.id) || (src.srcId && String(src.srcId).startsWith('weapon_') ? src.srcId : null); if (wid) enemy.lastWeapon = wid; } /* 마지막으로 때린 무기 (칭호 '근본' 집계) */
     if (src.trap) { if (enemy.preyT > 0 && !src.corpse && !src.pct) base *= 1 + BALANCE.TRAP.prey.bonus; if (enemy.def.boss) base *= src.equip ? BALANCE.TRAP.equipBossMult : BALANCE.TRAP.bossMult; } /* 덫 장비·망자의 파수기: 사냥터 각인 +20% · 보스에게는 배율 (보스전 최강 방지) */
-    if ((enemy.def.boss || enemy.midBoss) && this.player && this.player.bossDamageBonus) base *= 1 + this.player.bossDamageBonus; // 사냥꾼: 보스·중간보스에게 주는 피해 증가
+    if (enemy.def.boss && this.player && this.player.bossDamageBonus) base *= 1 + this.player.bossDamageBonus; // 사냥꾼: 보스에게 주는 피해 증가
     if (enemy.def.warlord && !src.horn && !(enemy.hornBreakUntil > this.time)) { base *= WARLORD_BANNER; if (!(enemy.fafArmorMsg > this.time)) { enemy.fafArmorMsg = this.time + 0.8; this.effects.text(enemy.x, enemy.y - 34, '군기의 가호', '#ff8a6a'); } } /* 흑철의 대장군: 군기가 서 있는 동안 피해 25% */
     if (this.trialW && this.trialDef.lastStand && this.player && this.player.maxHp) base *= 1 + Math.max(0, 1 - this.player.hp / this.player.maxHp) * this.trialDef.lastStand; /* 최후의 저항: 체력이 낮을수록 강해짐 */
     if (enemy.def.copper && enemy.aronGuardUntil > this.time) { base = 0; if (!enemy.aronCountered) { enemy.aronCountered = true; this.effects.text(enemy.x, enemy.y - 40, '막혔다!', '#bfe8d8', true); this.effects.ring(enemy.x, enemy.y - 10, 26, '#bfe8d8'); } } /* 구리 기사 반격 자세: 맞으면 막고 반격 */
@@ -3184,16 +3156,6 @@ class Game {
   onEnemyKilled(enemy) {
     if (enemy.rewardGiven) return;
     enemy.rewardGiven = true;
-    if (enemy.midBoss) {
-      const R = BALANCE.midBoss;
-      for (let i = 0; i < R.coins; i++) this.pickups.push(new Pickup('coin', enemy.x, enemy.y));
-      for (let i = 0; i < R.energy; i++) this.pickups.push(new Pickup('energy', enemy.x, enemy.y, { value: 10 }));
-      if (R.heal > 0) this.pickups.push(new Pickup('hp', enemy.x, enemy.y, { value: R.heal }));
-      this.effects.rays(enemy.x, enemy.y, '#ffd84a', 14, 70, 0.85);
-      this.effects.ring(enemy.x, enemy.y, 48, '#ffd84a');
-      this.showBanner('중간 보스 격파', '추가 보상이 떨어졌습니다', '#ffd84a');
-      SFX.play('victory');
-    }
     if (this.trialW && this.trialDef.onKill) this.trialDef.onKill(this, enemy); /* 검 던전: 처치 반응 (올리펀트 충전 등) */
     if (enemy.def.glitchCore) { const B = this.enemies.find((e) => e.alive && e.def.formless); if (B) { const d = Math.round(B.maxHp * 0.035); B.hp = Math.max(1, B.hp - d); B.hurtFlash = 0.1; this.effects.beamline(enemy.x, enemy.y, B.x, B.y - 18, 2, '#ff3af0'); this.effects.text(B.x, B.y - 40, '-' + d, '#ff8af8'); } } // 글리치 핵: 부서지면 본체에도 피해
     if (enemy.def.formless) for (const e of this.enemies) if (e !== enemy && e.alive && (e.def.glitchCore || e.def.mirrorDouble)) { e.alive = false; e.hp = 0; e.setState('DEAD'); e.rewardGiven = true; } // 본체가 쓰러지면 핵·거울도 사라짐
