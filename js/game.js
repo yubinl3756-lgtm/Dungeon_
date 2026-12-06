@@ -1395,7 +1395,12 @@ class Game {
     if (typeof LoginUI !== 'undefined') LoginUI.show(this); // const 전역은 window 속성이 아니므로 typeof로 확인
   }
   showBanner(title, sub, color) { this.banner = { title, sub, color, t: 0, life: 2.4 }; }
-  addShake(t, mag) { this.shake = Math.max(this.shake, t); this.shakeMag = Math.max(this.shakeMag, mag); }
+  toggleScreenShake() {
+    const on = setScreenShakeEnabled(!screenShakeEnabled());
+    if (!on) { this.shake = 0; this.shakeMag = 0; } // 끄는 즉시 진행 중인 흔들림도 제거
+    SFX.play('ui');
+  }
+  addShake(t, mag) { if (!screenShakeEnabled()) return; this.shake = Math.max(this.shake, t); this.shakeMag = Math.max(this.shakeMag, mag); }
 
   // ── 카메라
   mouseWorld() { if (this.coop && this.coop.aim) return this.coop.aim; if (this.input.touch && this.input.touch.enabled && this.input.touch.mode() === 'play') { const a = touchAimWorld(this); if (a) return a; } /* 모바일: 자동 조준 */ return { x: this.input.mouse.x + Math.round(this.cam.x), y: this.input.mouse.y + Math.round(this.cam.y) }; }
@@ -3398,7 +3403,7 @@ class Game {
       if (this.overlay) this.hud.overlay(ctx, this); return; }
     const cx = Math.round(this.cam.x), cy = Math.round(this.cam.y);
     let sx = 0, sy = 0;
-    if (this.shake > 0) { sx = Math.round((Math.random() - 0.5) * 2 * this.shakeMag); sy = Math.round((Math.random() - 0.5) * 2 * this.shakeMag); }
+    if (screenShakeEnabled() && this.shake > 0) { sx = Math.round((Math.random() - 0.5) * 2 * this.shakeMag); sy = Math.round((Math.random() - 0.5) * 2 * this.shakeMag); }
     ctx.translate(-cx + sx, -cy + sy);
 
     this.map.render(ctx, { x: cx, y: cy }); if (typeof drawGlitchRooms === 'function') drawGlitchRooms(ctx, this); if (typeof drawPrimordialArena === 'function') drawPrimordialArena(ctx, this);

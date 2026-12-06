@@ -4,6 +4,20 @@
 //  bank: 로비 재화 보유량. 예전 저장의 로비 골드는 같은 칸이라 그대로 이어짐
 // ════════════════════════════════════════════
 const SAVE_KEY = 'project_dungeon_save_v1';
+// 화면 연출 설정: 계정 진행도와 분리해 이 기기에 저장 (게스트 포함)
+const VISUAL_SETTINGS_KEY = 'pd_visual_settings_v1';
+const VISUAL_SETTINGS = (() => {
+  try {
+    const s = JSON.parse(localStorage.getItem(VISUAL_SETTINGS_KEY) || 'null');
+    return { screenShake: !(s && s.screenShake === false) };
+  } catch (e) { return { screenShake: true }; }
+})();
+function screenShakeEnabled() { return VISUAL_SETTINGS.screenShake !== false; }
+function setScreenShakeEnabled(on) {
+  VISUAL_SETTINGS.screenShake = !!on;
+  try { localStorage.setItem(VISUAL_SETTINGS_KEY, JSON.stringify(VISUAL_SETTINGS)); } catch (e) { /* 저장소 사용 불가 */ }
+  return VISUAL_SETTINGS.screenShake;
+}
 function freeHeroes() { return DATA_HEROES.filter((h) => h.price === 0).map((h) => h.id); } // 기본 해금 (가격 0)
 function defaultSave() {
   return { bank: 0, unlocked: freeHeroes(), selected: 'hero_swordsman', armory: [], loadout: null,

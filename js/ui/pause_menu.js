@@ -20,6 +20,7 @@ function pauseMenuItems(game) {
     { id: 'stick', hide: !IS_MOBILE, label: typeof touchStickFixed === 'function' && touchStickFixed() ? '조이스틱 고정: 켜짐' : '조이스틱 고정: 꺼짐', key: '', act: () => { setTouchStickFixed(!touchStickFixed()); SFX.play('ui'); }, stay: true },
     { id: 'gift', label: '선물 코드', key: 'G', code: 'KeyG', act: () => { G.overlay = { type: 'gift', code: '', msg: null }; G.input.typed.length = 0; } },
     { id: 'admin', label: '관리자 메뉴', key: '`', code: 'Backquote', act: go({ type: 'admin', msg: null }), hide: !G.admin },
+    { id: 'shake', label: screenShakeEnabled() ? '화면 흔들림: 켜짐' : '화면 흔들림: 꺼짐', key: '', act: () => G.toggleScreenShake(), stay: true },
     { id: 'mute', label: sv.muted ? '소리 켜기' : '소리 끄기', key: 'M', code: 'KeyM', act: () => G.toggleMute(), stay: true },
     { id: 'prologue', label: '프롤로그 다시 보기', key: 'P', code: 'KeyP', act: go({ type: 'story', lines: PROLOGUE_LINES, i: 0, t: 0, done: () => {} }), hide: !lobby },
     lobby ? { id: 'logout', label: '로그아웃', key: 'L', code: 'KeyL', act: () => G.logout(), danger: true }
