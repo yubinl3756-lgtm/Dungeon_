@@ -516,7 +516,7 @@ class Merchant {
 }
 
 class Portal {
-  constructor(x, y, onEnter, label, color = [90, 160, 255]) { this.x = x; this.y = y; this.t = 0; this.onEnter = onEnter; this.label = label; this.color = color; }
+  constructor(x, y, onEnter, label, color = [90, 160, 255], requireInteraction = false) { this.x = x; this.y = y; this.t = 0; this.onEnter = onEnter; this.label = label; this.color = color; this.requireInteraction = !!requireInteraction; this.radius = this.requireInteraction ? 26 : 0; this.labelColor = '#bfe0ff'; }
   render(ctx, game) {
     const x = Math.round(this.x), y = Math.round(this.y), [r, g, b] = this.color;
     for (let i = 3; i >= 0; i--) {
