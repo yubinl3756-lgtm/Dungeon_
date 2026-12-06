@@ -76,6 +76,7 @@ function setupTouch(input) {
   const onLogin = (e) => e.target && e.target.closest && e.target.closest('#login');
   window.addEventListener('touchstart', (e) => {
     if (onLogin(e) || !IS_MOBILE) return; e.preventDefault(); // PC는 터치 조작을 쓰지 않음 (터치 화면 노트북도 마우스처럼)
+    if (typeof SFX !== 'undefined') SFX.unlock(); // 자동 로그인한 모바일도 첫 터치에서 WebAudio를 활성화
     const mode = T.mode();
     for (const t of e.changedTouches) { const p = toView(t);
       if (mode === 'play') {
