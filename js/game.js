@@ -366,7 +366,7 @@ class Game {
     this.props.push(new Chest(c.x, c.y - 24, 'boss'));
     if (W.finalField) {
       const B = this.save.babylon = this.save.babylon || {}; B.gilgameshDown = (B.gilgameshDown || 0) + 1; writeSave(this.save);
-      this.portals.push(new Portal(c.x, c.y + 24, () => this.endRun(true), '원래 세계로 — 귀환', [255, 216, 74]));
+      this.portals.push(new Portal(c.x, c.y + 24, () => this.endRun(true), '원래 세계로 — 귀환', [255, 216, 74], true));
       this.effects.rays(c.x, c.y, '#ffd84a', 20, 120, 1.2); this.screenFlash = 0.25; this.flashColor = '255,216,74'; SFX.play('gate', 0.6);
       this.playCutscene(GILGAMESH_UNDER_WIN_LINES, { id: 'gilgamesh_under_win', always: true, focus: { x: c.x, y: c.y }, done: () => { /* 왕의 하사품: 하늘의 황소의 뿔 */
         for (const id of ['treasure_bull_horn', 'treasure_gate_of_babylon']) { const T = DATA_TREASURES.find((t) => t.id === id); if (T && !this.save.treasures.includes(T.id)) { this.save.treasures.push(T.id); this.treasureToast = { T, start: performance.now() }; } } writeSave(this.save); /* [사용자 결정] 우루크의 금쇄도 바빌로니아 보상 */
@@ -378,8 +378,8 @@ class Game {
       if (FW) { this.pickups.push(new Pickup('weapon', c.x, c.y - 52, { def: FW, still: true })); this.discover(FW.id); this.effects.skyBeam(c.x, c.y - 52, '#9ae8d8', 0, 10); this.effects.rays(c.x, c.y - 52, '#9ae8d8', 16, 70, 1); }
       this.playCutscene(ENKIDU_GIFT_LINES, { id: 'enkidu_gift', focus: { x: c.x, y: c.y - 40 } }); }
     const nf = this.zoneField + 1, next = zoneWorld(this.areaId, nf);
-    this.portals.push(new Portal(c.x + 26, c.y + 24, () => this.advanceStage(), `${zoneLabel(this.areaId, nf, 0)} ${next.name}`, next.finalField ? [255, 216, 74] : [58, 200, 184]));
-    this.portals.push(new Portal(c.x - 26, c.y + 24, () => this.endRun(true), '귀환 (탐험 종료)', [255, 210, 90]));
+    this.portals.push(new Portal(c.x + 26, c.y + 24, () => this.advanceStage(), `${zoneLabel(this.areaId, nf, 0)} ${next.name}`, next.finalField ? [255, 216, 74] : [58, 200, 184], true));
+    this.portals.push(new Portal(c.x - 26, c.y + 24, () => this.endRun(true), '귀환 (탐험 종료)', [255, 210, 90], true));
     if (this.zoneField === 0) this.playCutscene(BABYLON_UNDER_CLEAR_LINES, { id: 'babylon_under_clear', always: true, focus: { x: c.x, y: c.y } }); /* 라마수: 수문 너머로 위층 계단 */
     if (next.finalField) this.showBanner('왕좌의 방으로 이어지는 계단', '이 위에 — 그가 있다', '#ffd84a');
   }
@@ -1198,8 +1198,8 @@ class Game {
     this.overlay = null; this.input.mouse.down = false;
     const c = this.portalSpot || { x: p.x, y: p.y - 30 }, next = worldDef(this.worldIdx + 1);
     this.portals = [];
-    this.portals.push(new Portal(c.x + 26, c.y + 24, () => this.advanceStage(), `${stageLabel(this.worldIdx + 1, 0)} ${next.name}`, [120, 200, 255]));
-    this.portals.push(new Portal(c.x - 26, c.y + 24, () => this.endRun(true), '귀환 (탐험 종료)', [255, 210, 90]));
+    this.portals.push(new Portal(c.x + 26, c.y + 24, () => this.advanceStage(), `${stageLabel(this.worldIdx + 1, 0)} ${next.name}`, [120, 200, 255], true));
+    this.portals.push(new Portal(c.x - 26, c.y + 24, () => this.endRun(true), '귀환 (탐험 종료)', [255, 210, 90], true));
     this.showBanner(SANCTUM_AFTER, '심층으로 내려가거나, 여기서 돌아갈 수 있습니다', '#9ad8ff');
   }
   get W() { return this.trialW || (this.areaId && zoneWorld(this.areaId, this.zoneField || 0)) || worldDef(this.worldIdx); }
@@ -1507,14 +1507,14 @@ class Game {
     if (this.mode === 'dungeon' && (p.state !== 'DEAD' || (this.coop && this.coop.host))) this.updateRooms(); // 멀티: 방장이 쓰러져 있어도 방 진행은 계속
     if (this.coop && this.coop.host && !this.transition && !this.overlay && !this.cutscene) for (const R of this.remotes.values()) { // 창·컷신이 떠 있는 동안은 포탈이 다시 작동하지 않게 // 멀티: 참가자가 포탈을 밟아도 모두 함께 이동 (귀환 포탈은 방장만)
       if (R.p.state === 'DEAD' || this.transition) continue;
-      for (const po of this.portals) if (!/귀환/.test(po.label || '') && Math.hypot(R.p.x - po.x, R.p.y - po.y) < 12) { this.transition = { t: 0, swapped: false, action: po.onEnter }; break; }
+      for (const po of this.portals) if (!po.requireInteraction && !/귀환/.test(po.label || '') && Math.hypot(R.p.x - po.x, R.p.y - po.y) < 12) { this.transition = { t: 0, swapped: false, action: po.onEnter }; break; }
     }
     if (p.state !== 'DEAD') {
       this.updateInteraction(input);
       const grouped = this.mode === 'lobby' && Net.inRoom && Net.players.length > 1; // 멀티 방: 던전·심층 포탈은 단체 입장 (모두 모이면 출발)
       if (grouped) this.updateGather(dt, input);
       if (!this.overlay && !this.cutscene) for (const po of this.portals) // 멀티 방장은 창이 떠 있어도 세계가 돌아가므로, 그동안 포탈이 다시 작동하지 않게 (성역 장면이 계속 처음부터 반복되던 문제)
-        if (!(grouped && po.group) && Math.hypot(p.x - po.x, p.y - po.y) < 12) {
+        if (!po.requireInteraction && !(grouped && po.group) && Math.hypot(p.x - po.x, p.y - po.y) < 12) {
           if (this.mode === 'lobby' && this.save.run) { this.overlay = { type: 'resume' }; p.y += 22; break; } // 진행 중인 탐험이 있으면 이어하기 물음
           this.transition = { t: 0, swapped: false, action: po.onEnter }; break;
         }
@@ -2667,7 +2667,7 @@ class Game {
       const next = worldDef(this.worldIdx + 1); this.portalSpot = c;
       this.effects.rays(c.x, c.y - 20, '#ffc040', 14, 70, 1.2); this.addShake(0.5, 3); SFX.play('heavy');
       this.playCutscene(ELDER_NEST_LINES, { id: 'elder_nest', always: true, focus: { x: c.x, y: c.y - 20 }, done: () => {
-        this.portals.push(new Portal(c.x, c.y + 24, () => this.advanceStage(), `${stageLabel(this.worldIdx + 1, 0)} ${next.name}`, [120, 200, 255]));
+        this.portals.push(new Portal(c.x, c.y + 24, () => this.advanceStage(), `${stageLabel(this.worldIdx + 1, 0)} ${next.name}`, [120, 200, 255], true));
         this.showBanner('태고룡의 둥지', '거대한 무언가가 잠들어 있다… (보스전 준비 중)', '#ffc040');
       } });
       return;
@@ -2691,7 +2691,7 @@ class Game {
         if (W.deep && !W.trial && W.depth === 30) {
           this.playCutscene(ARCHIVIST_CLEAR_LINES, { id: 'archivist_clear', focus: { x: c.x, y: c.y }, done: () => {
             this.props.push(new Chest(c.x, c.y - 24, 'weapon'));
-            this.portals.push(new Portal(c.x, c.y + 24, () => this.advanceStage(), `${stageLabel(this.worldIdx + 1, 0)} ${next.name}`, next.deep ? [120, 200, 255] : undefined));
+            this.portals.push(new Portal(c.x, c.y + 24, () => this.advanceStage(), `${stageLabel(this.worldIdx + 1, 0)} ${next.name}`, next.deep ? [120, 200, 255] : undefined, true));
             this.showBanner('기록의 다음 장', '무명의 기록관이 아래로 이어지는 통로를 열었다', '#c5a4ff');
             const room = this.map.roomOf('boss'); // 서고 깊은 곳에 떠오른 끊긴 기록 세 권 (고유 스킨 퀘스트의 시작)
             UNIQUE_RECORDS.forEach((R, i) => { const s = room ? this.freeSpot(room, c.x + (i - 1) * 44, c.y - 58, 8) : { x: c.x + (i - 1) * 44, y: c.y - 58 }; this.props.push(new RecordTome(s.x, s.y, R)); this.effects.ring(s.x, s.y - 10, 18, R.color); });
@@ -2703,14 +2703,14 @@ class Game {
           const G = this.sanctumGate, gx = G ? G.x : c.x, gy = G ? G.y + 22 : c.y + 24;
           if (G) { G.opening = true; this.effects.rays(G.x, G.y - 30, '#ffe9a0', 20, 120, 1.2); for (let i = 0; i < 6; i++) this.effects.skyBeam(G.x - 30 + i * 12, G.y - 4, '#fff4c0', 0.3 + i * 0.12, 4); SFX.play('solomon', 0.6); }
           this.playCutscene(GATEKEEPER_FALL_LINES, { id: 'gatekeeper_fall', focus: G ? { x: G.x, y: G.y - 10 } : null });
-          this.portals.push(new Portal(gx, gy, () => this.enterSanctum(), '성역 깊은 곳으로', [255, 233, 160]));
+          this.portals.push(new Portal(gx, gy, () => this.enterSanctum(), '성역 깊은 곳으로', [255, 233, 160], true));
         }
         else if (W.zone === 'babylon_under') this.babylonUnderBoss(c, W);
         else {
           this.props.push(new Chest(c.x, c.y - 24, 'weapon'));
           if (next.glitchFloor && (this.save.glitches || 0) < GLITCH_GATE.need && !this.coopRunKey) this.props.push(new CorruptPortal(c.x, c.y + 24, `${stageLabel(this.worldIdx + 1, 0)} ${next.name}`)); // 글리치를 덜 조사했으면 오염된 포탈
-          else this.portals.push(new Portal(c.x, c.y + 24, () => this.advanceStage(), `${stageLabel(this.worldIdx + 1, 0)} ${next.name}`, next.deep ? [120, 200, 255] : undefined)); // [사용자 결정] 심층 보스 뒤 귀환 포탈 없앰 (돌아가려면 메뉴의 '포기하고 로비로')
-          if (W.deep && W.depth === 10 && this.babylonOpen()) { this.portals.push(new Portal(c.x, c.y + 60, () => this.enterBabylon(), '금빛 포탈 — 바빌로니아', [255, 190, 40])); this.effects.rays(c.x, c.y + 60, '#ffd84a', 14, 50, 1); this.effects.skyBeam(c.x, c.y + 60, '#fff4c0', 0, 12); this.screenFlash = 0.2; this.flashColor = '255,216,74'; SFX.play('solomon', 0.5);
+          else this.portals.push(new Portal(c.x, c.y + 24, () => this.advanceStage(), `${stageLabel(this.worldIdx + 1, 0)} ${next.name}`, next.deep ? [120, 200, 255] : undefined, true)); // [사용자 결정] 심층 보스 뒤 귀환 포탈 없앰 (돌아가려면 메뉴의 '포기하고 로비로')
+          if (W.deep && W.depth === 10 && this.babylonOpen()) { this.portals.push(new Portal(c.x, c.y + 60, () => this.enterBabylon(), '금빛 포탈 — 바빌로니아', [255, 190, 40], true)); this.effects.rays(c.x, c.y + 60, '#ffd84a', 14, 50, 1); this.effects.skyBeam(c.x, c.y + 60, '#fff4c0', 0, 12); this.screenFlash = 0.2; this.flashColor = '255,216,74'; SFX.play('solomon', 0.5);
             this.playCutscene(BABYLON_APPEAR_LINES, { id: 'babylon_appear', focus: { x: c.x, y: c.y + 50 } }); } /* 금빛의 문이 처음 나타날 때 이야기 (한 번, 이야기 기록에서 다시 보기) */ /* [사용자 결정] 심층 10-4: 바빌로니아로 가는 금빛 포탈 */
         }
       };
@@ -2739,6 +2739,7 @@ class Game {
     if (!this.interactTarget || !input.wasPressed('KeyE')) return;
     const t = this.interactTarget;
     if (t instanceof Pickup) this.pickWeapon(t);
+    else if (t instanceof Portal) this.transition = { t: 0, swapped: false, action: t.onEnter };
     else t.interact(this);
   }
   // [버그 수정] 상호작용 시야: 대상 바로 앞(한 타일 못 미친 지점)까지만 벽을 검사 → 벽 너머 꼼수는 막고, 벽/가구 타일 위 소품은 허용
@@ -2757,6 +2758,11 @@ class Game {
       // [버그 수정] 벽 너머로 상자·제단·상점을 여는 꼼수는 막되, 벽/카펫 타일 위에 놓인 가구(길드 탁자·게시판 등)는 상호작용되게 —
       // 대상 중심이 아니라 "한 타일 못 미친 지점"까지만 시야를 봄 (중간에 벽이 있으면 여전히 차단)
       if (d < o.radius && d < bestD && this.interactClear(p, o)) { best = o; bestD = d; }
+    }
+    for (const po of this.portals) {
+      if (!po.requireInteraction) continue;
+      const d = Math.hypot(po.x - p.x, po.y - p.y);
+      if (d < po.radius && d < bestD && this.interactClear(p, po)) { best = po; bestD = d; }
     }
     for (const pk of this.pickups) {
       if (pk.kind !== 'weapon') continue;
@@ -3435,11 +3441,11 @@ class Game {
 
     const t = this.interactTarget;
     if (t && this.player.state !== 'DEAD' && !this.overlay) {
-      const label = t instanceof Pickup ? `[E] ${t.def.name}${t.lv ? ' +' + t.lv : ''} (${RARITY_NAME[t.def.rarity]})` : t.label(this);
+      const label = t instanceof Pickup ? `[E] ${t.def.name}${t.lv ? ' +' + t.lv : ''} (${RARITY_NAME[t.def.rarity]})` : t instanceof Portal ? '[E] 포탈 이용' : t.label(this);
       const color = t instanceof Pickup ? RARITY_COLOR[t.def.rarity] : t.labelColor;
       if (label) {
         ctx.font = "bold 9px 'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif";
-        const tw = Math.ceil(ctx.measureText(label).width), lx = Math.round(t.x), ly = Math.round(t.y) - 38;
+        const tw = Math.ceil(ctx.measureText(label).width), lx = Math.round(t.x), ly = Math.round(t.y) - (t instanceof Portal ? 50 : 38);
         ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(lx - tw / 2 - 4, ly - 2, tw + 8, 14);
         ctx.strokeStyle = color; ctx.globalAlpha = 0.5; ctx.strokeRect(lx - tw / 2 - 3.5, ly - 1.5, tw + 7, 13); ctx.globalAlpha = 1;
         hudText(ctx, label, lx, ly, color, 'center', 9);
