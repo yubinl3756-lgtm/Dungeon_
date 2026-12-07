@@ -467,7 +467,7 @@ class Game {
     const M = this.save.merlin = this.save.merlin || {}, T = this.trialDef; SFX.stopMusic(); /* 검 던전은 멀린을 만나기 전에도 갈 수 있음 */
     if (win) { M.quest = Math.max(M.quest || 0, T.questDone || 0); this.save.bank += T.reward || 0;
       if (T.weapon && !this.save.discovered.includes(T.weapon)) { this.save.discovered.push(T.weapon); const WD = this.data.weapons.get(T.weapon); if (WD) this.showBanner(`고유 무기 ${WD.name} 획득!`, '도감에 등록됨 — 카멜롯 왕좌에서 고를 수 있어요 (아서 왕 특공)', WD.color); } /* [사용자 결정] 베디비어: 잔광의 성검 */
-      const TT = T.treasure && DATA_TREASURES.find((t) => t.id === T.treasure); if (TT) { if (!this.save.treasures.includes(TT.id)) this.save.treasures.push(TT.id); this.treasureToast = { T: TT, start: performance.now() }; } }
+      const TT = T.treasure && DATA_TREASURES.find((t) => t.id === T.treasure); if (TT && !this.save.treasures.includes(TT.id)) { this.save.treasures.push(TT.id); this.treasureToast = { T: TT, start: performance.now() }; } } /* 이미 가진 보구는 다시 넣지도, 획득 알림도 띄우지 않음 */
     this.guildEvent('runs'); writeSave(this.save);
     this.overlay = { type: 'result', victory: win, stages: 0, bosses: 0, reward: 0, trial: true, trialId: T.id };
   }
@@ -1210,7 +1210,8 @@ class Game {
   loadStage() {
     const W = this.W;
     if (W.deep && !W.trial && !this.coopRunKey) this.save.bestDeep = Math.max(this.save.bestDeep || 0, W.depth); // 솔로 심층 기록만 갱신
-    const map = W.trial && W.arena ? buildBossArena({ palette: W.palette, size: W.arena, mid: W.mid, waves: W.waves, pillars: false }) // [사용자 요청] 검 던전: 넓은 보스 동굴 (시작 → 전투 방 → 아레나)
+    const map = W.frontline ? buildFrontline({ palette: W.palette }) /* 특수 시련 「깃발을 든 자」: 세 개의 전선 */
+      : W.trial && W.arena ? buildBossArena({ palette: W.palette, size: W.arena, mid: W.mid, waves: W.waves, pillars: false }) // [사용자 요청] 검 던전: 넓은 보스 동굴 (시작 → 전투 방 → 아레나)
       : W.trial ? generateDungeon({ roomCount: W.rooms || 2, specials: ['boss'], waves: W.waves || 0, palette: W.palette, bossSize: W.bossRoom }) // 시련: 시작 방 + 보스 방 (카멜롯은 전투 방도)
       : W.town ? buildTown({ palette: W.palette }) // 심층 50: 개척자의 마을
       : W.bossOnly ? buildBossArena({ palette: W.palette, size: W.arena }) // 심층 40: 시작 방 + 바로 위 거대 아레나
@@ -1671,8 +1672,9 @@ class Game {
     } else if (o.type === 'wayland') { // 대장장이 웨일랜드: 검 보구 6종 전승 퀘스트
       if (o.msg) o.msg.t -= STEP; if (input.wasPressed('Escape') || input.wasPressed('KeyE')) { this.overlay = null; return; }
       let ch = -1; WAYLAND_SWORDS.forEach((_, i) => { if (input.wasPressed('Digit' + (i + 1))) ch = i; });
-      if (input.wasPressed('Mouse0')) { const m = input.mouse; WAYLAND_SWORDS.forEach((_, i) => { const r = HUD.talkRect(i); if (m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h) ch = i; }); this.input.mouse.down = false; }
+      if (input.wasPressed('Mouse0')) { const m = input.mouse; WAYLAND_SWORDS.forEach((_, i) => { const r = HUD.waylandRect(i); if (m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h) ch = i; }); this.input.mouse.down = false; }
       if (ch >= 0) { const id = WAYLAND_SWORDS[ch], T = DATA_TREASURES.find((t) => t.id === id), D = SWORD_DUNGEONS[id], owned = (this.save.treasures || []).includes(id), lock = D && D.lock && D.lock(this.save); /* [사용자 결정] 검은 각자의 던전에서 직접 얻음 */
+        if (D && D.trial && !lock && TRIALS[D.trial] && TRIALS[D.trial].solo && this.coop) { o.msg = { text: `「${D.name}… 그 길은 혼자 걸어야 한다.」 (멀티 방을 나간 뒤 도전할 수 있어요)`, color: '#ffd8a0', t: 3 }; SFX.play('ui'); return; } /* 깃발을 든 자: 솔로 전용 */
         if (D && D.trial && !lock) { this.overlay = null; this.askTrial(D.trial); SFX.play('ui'); return; } // 이미 있어도 다시 도전 가능 (결정석)
         o.msg = { text: lock ? `「${D.name}… 아직 그 길은 열리지 않았다.」 (${lock})` : `「${T.name}이(가) 잠든 ${D ? D.name : '곳'}… 그 길은 아직 찾는 중이다.」 (던전 준비 중)`, color: '#ffd8a0', t: 3 }; SFX.play('ui'); }
       return;
@@ -2620,6 +2622,7 @@ class Game {
   // 미니맵에서 마우스가 가리키는, 이동 가능한 방 (전투 중이 아니고, 이미 가 봤고, 싸움이 끝났거나 전투가 없는 방)
   minimapTarget(m) {
     if (this.mode !== 'dungeon' || this.activeRoom || this.overlay || this.cinematic || !this.map || !this.player || this.player.state === 'DEAD') return null;
+    if (this.trialW && this.trialDef.noWarp) return null; /* 깃발을 든 자: 전선 사이 순간이동 금지 */
     const { cw, ch, ox, oy } = HUD.minimapLayout(), gx = Math.floor((m.x - ox) / cw), gy = Math.floor((m.y - oy) / ch);
     if (m.x < ox || m.y < oy || gx < 0 || gy < 0 || gx >= GRID_W || gy >= GRID_H) return null;
     const r = this.map.rooms.find((q) => q.gx === gx && q.gy === gy), cur = this.map.roomAtPoint(this.player.x, this.player.y);

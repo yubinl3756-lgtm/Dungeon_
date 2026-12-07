@@ -1513,6 +1513,7 @@ function updateEnemy(e, dt, world) {
   if (e.paraT > 0) { e.paraT -= dt; if (Math.random() < 0.3) world.effects.lightning(e.x + randInt(-8, 8), e.y - 14, e.x + randInt(-6, 6), e.y); if (e.paraT <= 0) world.effects.burst(e.x, e.y - 4, '#bfe8ff', 6); } /* 마비 중 아크 → 끝날 때 전기 파편 */
   if (e.kingWeakT > 0) e.kingWeakT = Math.max(0, e.kingWeakT - dt);
   if (e.def.ccImmune) { e.stunT = 0; if (!(e.trChain && e.chainT > 0)) { e.chainT = 0; e.trChain = false; } /* [사용자 결정] 보구 사슬은 절반 시간만큼 묶임 */ e.slow = 0; e.blind = 0; e.shock = 0; } /* 아서 왕: 모든 행동 방해 면역 (덫·경직·사슬·빙결·둔화·실명·감전) */
+  if (e.flagWait) return; // 깃발을 든 자: 전선에 들어서기 전까지 진형을 지키며 대기
   if (e.stunT > 0) { e.stunT -= dt; return; } // 엑스칼리버 빛에 맞아 경직
   if (e.chainT > 0) { e.chainT -= dt; return; } // 황금 사슬에 묶임: 이동·공격 정지 (지속 피해는 계속)
   const sdt = dt * e.speedMul; // 빙결 시 이동/행동 모두 느려짐

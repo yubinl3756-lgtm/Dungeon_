@@ -315,7 +315,7 @@ class HUD {
       const m = game.input.mouse, own = game.save.treasures || [];
       hudText(ctx, '대장장이 웨일랜드', VIEW_W / 2, 26, '#ff9a4a', 'center', 14);
       hudText(ctx, '「내가 여는 길은 전설의 재현이다 — 검의 주인이 겪은 이야기를 그대로 다시 걸어라.」', VIEW_W / 2, 46, '#e8d0b0', 'center', 8);
-      WAYLAND_SWORDS.forEach((id, i) => { const T = DATA_TREASURES.find((t) => t.id === id); if (!T) return; const r = HUD.talkRect(i), hov = m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h, has = own.includes(id), Q = WAYLAND_QUESTS[id];
+      WAYLAND_SWORDS.forEach((id, i) => { const T = DATA_TREASURES.find((t) => t.id === id); if (!T) return; const r = HUD.waylandRect(i), hov = m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h, has = own.includes(id), Q = WAYLAND_QUESTS[id];
         ctx.fillStyle = has ? 'rgba(159,232,159,0.12)' : hov ? 'rgba(255,154,74,0.18)' : 'rgba(255,255,255,0.06)'; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.strokeStyle = has ? '#9fe89f' : '#ff9a4a'; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
         drawTreasureIcon(ctx, T, r.x + 14, r.y + r.h / 2, 1); hudText(ctx, `${i + 1}. ${T.name}`, r.x + 28, r.y + 4, has ? '#c8f0c8' : '#ffe9a0', 'left', 9); hudText(ctx, T.origin, r.x + 28, r.y + 15, '#a898c0', 'left', 6);
         const D = SWORD_DUNGEONS[id], lock = D && D.lock && D.lock(game.save), st = D && D.trial && !lock ? `${D.name} — ${has ? '다시 도전' : '도전'}` : lock ? `${D.name} — 잠김` : `${D ? D.name : ''} — 준비 중`;
@@ -938,6 +938,7 @@ class HUD {
   static jobLineRowRect(i) { return { x: 12 + (i % 2) * 246, y: 47 + Math.floor(i / 2) * 25, w: 240, h: 23 }; }
   static jobLinePageRect(i, n) { const w = 58, gap = 8, total = n * w + (n - 1) * gap; return { x: (VIEW_W - total) / 2 + i * (w + gap), y: 250, w, h: 13 }; }
   static forgeRow(i) { const w = 340, h = 40; return { x: (VIEW_W - w) / 2, y: 70 + i * 48, w, h }; } // 대장간 연구 3줄
+  static waylandRect(i) { const w = 300, h = 24; return { x: (VIEW_W - w) / 2, y: 58 + i * 27, w, h }; } // 웨일랜드 창 (검 6 + 깃발 1)
   static talkRect(i) { const w = 300, h = 26; return { x: (VIEW_W - w) / 2, y: 64 + i * 30, w, h }; } // 최초의 탐험가에게 묻기 (질문 6개)
   static travelRect(i, n) { const w = 300, h = 30, x = (VIEW_W - w) / 2, y0 = 70; return { x, y: y0 + i * (h + 6), w, h }; }
   static skinHeroArrow(d) { return { x: d ? VIEW_W - 34 : 10, y: 6, w: 24, h: 20 }; } // 스킨창 직업 바꾸기
