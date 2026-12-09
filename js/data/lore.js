@@ -917,7 +917,7 @@ const FORGE_ROWS = [ // [키, 이름, 지금 단계 효과 설명] — 수치는
   ['rate', '강화 성공률 연구', (lv) => `던전 강화 성공률 +${Math.round(lv * BALANCE.forge.rate.per * 100)}%p${lv < BALANCE.forge.rate.max ? ` → 다음 +${Math.round((lv + 1) * BALANCE.forge.rate.per * 100)}%p` : ''}`],
   ['discount', '강화 비용 할인', (lv) => `던전 강화 골드 -${Math.round(lv * BALANCE.forge.discount.per * 100)}%${lv < BALANCE.forge.discount.max ? ` → 다음 -${Math.round((lv + 1) * BALANCE.forge.discount.per * 100)}%` : ''}`]
 ];
-const WAYLAND_SWORDS = ['treasure_excalibur', 'treasure_durandal', 'treasure_balmung', 'treasure_twin_dragon', 'treasure_arondight', 'treasure_muramasa', 'treasure_jeanne_banner' /* [사용자 요청] 검은 아니지만 전설의 재현: 특수 시련 「깃발을 든 자」 */];
+const WAYLAND_SWORDS = ['treasure_excalibur', 'treasure_durandal', 'treasure_balmung', 'treasure_twin_dragon', 'treasure_arondight', 'treasure_muramasa'];
 const WAYLAND_QUESTS = {}; // 예: { treasure_durandal: { desc: '…', done: (sv) => … } } — [사용자 결정 대기]
 const WAYLAND_MEET_LINES = [ // [임시] 첫 만남 — 사용자가 대사를 정하면 바꿈
   '불꽃이 튀는 화덕 앞에서, 팔뚝이 굵은 대장장이가 망치를 내려놓는다.',

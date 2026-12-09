@@ -56,6 +56,7 @@ function questBook(game) {
     else sub.push({ title: '멀린의 시련', desc: QUEST_MERLIN_STEPS[q] || '멀린에게 말 걸기', prog: `${q}/22 단계`, state: q % 2 === 0 ? 'ready' : 'now' });
   } else if ((sv.treasures || []).length) sub.push({ title: '후드를 쓴 마법사', desc: '길드 오른쪽 구석의 마법사에게 말 걸기', prog: '', state: 'ready' });
   else hidden++;
+  if (typeof lahireAvailable === 'function' && lahireAvailable(sv)) sub.push({ title: '깃발을 든 자', desc: '길드 왼쪽 아래 구석의 라 이르에게 말 걸기 — 잔 다르크의 깃발', prog: '', state: 'ready' });
   const B = sv.babylon || {}, babOpen = !!(M.quest >= 4);
   if (seen('gilgamesh_under_win')) sub.push({ title: '바빌로니아', desc: '영웅왕 길가메시에게 인정받았다', prog: '완료', state: 'done' });
   else if (B.visited) sub.push({ title: '바빌로니아', desc: '지하 · 지상 · 지구라트를 지나 영웅왕의 왕좌로', prog: '', state: 'now' });

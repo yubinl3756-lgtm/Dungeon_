@@ -912,6 +912,7 @@ class Game {
     tbl(20, 31, [[-22, 'f'], [22, 'dealer']], { gamble: true });
     tbl(10, 34, [[-22, 'b'], [22, 'a']], { line: GUILD_CHATTER[2] });
     { const t = new MerlinTable(24 * TILE, 34 * TILE + 8); this.props.push(t); } // 오른쪽 구석: 후드를 쓴 마법사
+    if (lahireAvailable(this.save)) this.props.push(new LahireNpc(5 * TILE, 35 * TILE + 4)); /* 왼쪽 아래 구석: 깃발을 든 사내 라 이르 (가웨인 처치 후 ~ 깃발을 든 자 완주 전) */
     this.props.push(new StoryShelf(3 * TILE + 8, 30 * TILE)); // 왼쪽 벽: 이야기 기록 책장
     this.guild(); // 오늘의 퀘스트·의뢰·진열 준비
     const pc = this.map.tileCenter(17, 18);

@@ -15,7 +15,7 @@ const BANNER_CFG = {
   holdNeed: 40, holdR: 64, resolveMax: 100,
   drainPerFoe: 2, drainFoeCap: 10, drainAway: 12, regen: 4, // 신념: 둘레 안 적 1마리당 초당 -2(최대 -10) · 자리를 비우면 초당 -12 · 둘레가 비면 초당 +4
   flagAtk: 0.25, flagGuard: 0.2,                               // 세운 깃발 둘레 안: 공격력 +25%·받는 피해 -20% (잔 다르크의 깃발 효과와 같은 방식)
-  linger: 6,                                                   // 이만큼(초) 앞으로 나아가지 못하면 뒤에서 추격대
+  linger: 5,                                                   // 이만큼(초) 앞으로 나아가지 못하면 뒤에서 추격대
   cap: [0, 10, 14, 14]                                         // 전선별 동시에 살아 있는 적 최대 수
 };
 const BANNER_INTRO_LINES = [ // [임시]
@@ -122,7 +122,7 @@ function bannerPlant(game, post) {
     return; }
   if (post.kind === 'final') { // 마지막 거점: 시련 완료
     post.flag = true; F.carry = false; F.over = true; F.won = true; bannerPlantFx(game, x, y, true); bannerClearFront(game, 3); game.hazards.length = 0; game.enemyBullets.length = 0;
-    const had = (game.save.treasures || []).includes(BANNER_TREASURE); F.had = had;
+    const had = (game.save.treasures || []).includes(BANNER_TREASURE); F.had = had; game.save.lahire = Object.assign({}, game.save.lahire, { met: true, done: true }); /* 라 이르의 부탁 완료 → 길드에서 사라짐 (저장은 endTrial에서) */
     if (had) game.save.bank += TRIALS.banner.againReward || 0; // 이미 가진 보구는 다시 주지 않고 결정석으로
     game.showBanner(had ? '잔 다르크의 깃발 — 이미 가지고 있음' : '깃발을 끝까지 지켜 냈다!', had ? `${CUR.name} +${TRIALS.banner.againReward || 0}` : TRIALS.banner.winSub, '#ffe08a');
     game.playCutscene(had ? BANNER_AGAIN_LINES : BANNER_WIN_LINES, { always: true, force: true, focus: { x, y: y - 10 }, done: () => game.endTrial(true) });
@@ -142,7 +142,7 @@ function bannerLine(game, room, ty, ids, gapAt, n, o) { const x0 = room.x0 + 2, 
   for (let i = 0; i < n; i++) { const tx = Math.round(x0 + i * step); if (gapAt !== null && Math.abs(tx - gapAt) <= 2) continue; bannerFoe(game, pick(ids), tx, ty, room, o); } }
 function bannerSetupFront(game, s) { const R = game.map.fronts[s], cx = R.cx, W = { wait: true }; // 전선에 들어서기 전에 미리 진형을 세워 둠 (들어서면 움직이기 시작)
   if (s === 1) { // 진격: 세 겹의 얇은 진형 (빈틈 위치가 줄마다 다름) + 양옆 석궁병
-    bannerLine(game, R, R.y0 + 24, ['enemy_camguard_001'], cx - 6, 5, W); bannerLine(game, R, R.y0 + 15, ['enemy_camguard_001', 'enemy_ironknight_001'], cx + 6, 5, W); bannerLine(game, R, R.y0 + 7, ['enemy_ironknight_001'], cx, 5, W);
+    bannerLine(game, R, R.y0 + 24, ['enemy_camguard_001'], cx - 6, 6, W); bannerLine(game, R, R.y0 + 15, ['enemy_camguard_001', 'enemy_ironknight_001'], cx + 6, 6, W); bannerLine(game, R, R.y0 + 7, ['enemy_ironknight_001'], cx, 6, W);
     for (const tx of [R.x0 + 2, R.x0 + R.w - 3]) { bannerFoe(game, 'enemy_camxbow_001', tx, R.y0 + 18, R, W); bannerFoe(game, 'enemy_camxbow_001', tx, R.y0 + 9, R, W); } }
   if (s === 3) { // 돌파: 방책 빈틈마다 지키는 병사 + 꼭대기 석궁 진형 + 정예
     for (const [dx, dy] of [[-8, 30], [8, 30], [0, 23], [-8, 16], [8, 16], [-4, 9], [4, 9]]) bannerFoe(game, 'enemy_ironknight_001', cx + dx, R.y0 + dy, R, W);
@@ -170,7 +170,7 @@ function bannerTick(game, dt) {
   const R = game.map.fronts[F.stage]; if (!R) return;
   if (!F.entered) { // 전선에 몸 전체가 들어서면 시작 — 들어온 문은 닫힘
     if (p.state === 'DEAD' || game.map.roomAtPoint(p.x, p.y) !== R || !game.map.isFullyInside(p, R)) return;
-    F.entered = true; R.visited = true; game.map.pushOffDoors(p, R); game.map.setDoors(R, true); game.enemyBullets.length = 0; F.bestY = p.y; F.lingerT = 0; F.flankT = 3; F.volleyT = 2.5; F.spawnT = 0;
+    F.entered = true; R.visited = true; game.map.pushOffDoors(p, R); game.map.setDoors(R, true); game.enemyBullets.length = 0; F.bestY = p.y; F.lingerT = 0; F.flankT = F.stage === 1 ? 2 : 3; F.volleyT = F.stage === 1 ? 1.2 : 2.5; F.volleyN = 0; F.spawnT = 0;
     const I = BANNER_STAGE_INFO[F.stage]; game.showBanner(I.name, I.goal, I.color); SFX.play('door');
     if (F.stage === 1) { F.carry = true; SFX.startMusic(null); game.playCutscene(BANNER_INTRO_LINES, { id: 'banner_trial_intro', focus: null }); }
     bannerRelease(game); return; }
@@ -180,8 +180,8 @@ function bannerTick(game, dt) {
     if (F.lingerT >= C.linger && bannerAlive(game) < C.cap[F.stage]) { F.lingerT = 0; let k = 0; const pty = Math.floor(p.y / TILE) + 4;
       for (const dx of [-3, 3]) if (bannerFoe(game, F.stage === 3 ? 'enemy_ironknight_001' : 'enemy_camguard_001', R.cx + dx, Math.min(pty, R.y0 + R.h - 2), R)) k++;
       if (k) { game.effects.text(p.x, p.y - 30, '멈추면 포위된다 — 전진하라!', '#ff9a6a', true); } }
-    F.flankT -= step; if (F.flankT <= 0) { F.flankT = F.stage === 3 ? 3.2 : 4.2; if (bannerAlive(game) < C.cap[F.stage]) bannerFlank(game, R, 2, F.stage === 3 ? ['enemy_camguard_001', 'enemy_camxbow_001', 'enemy_ironknight_001'] : ['enemy_camguard_001', 'enemy_camxbow_001']); }
-    F.volleyT -= step; if (F.volleyT <= 0) { F.volleyT = F.stage === 3 ? 3.4 : 4.6; if (F.stage === 3) bannerVolleyLine(game, R); else bannerVolleyAhead(game, R); }
+    F.flankT -= step; if (F.flankT <= 0) { F.flankT = F.stage === 3 ? 3.2 : 3.6; if (bannerAlive(game) < C.cap[F.stage]) bannerFlank(game, R, 2, F.stage === 3 ? ['enemy_camguard_001', 'enemy_camxbow_001', 'enemy_ironknight_001'] : ['enemy_camguard_001', 'enemy_camxbow_001']); }
+    F.volleyT -= step; if (F.volleyT <= 0) { F.volleyT = F.stage === 3 ? 3.4 : 3.8; F.volleyN = (F.volleyN || 0) + 1; if (F.stage === 3 || F.volleyN % 2 === 0) bannerVolleyLine(game, R); else bannerVolleyAhead(game, R); } // 제1전선: 앞쪽 화살비와 한 줄 화살비를 번갈아
     return; }
   if (F.stage === 2) {
     if (!F.holdOn || F.holdDone) return;
@@ -211,7 +211,7 @@ function bannerFail(game, title, sub) { const F = game.flagTrial; if (!F || F.ov
 TRIALS.banner = {
   id: BANNER_TRIAL_ID, title: '깃발을 든 자', color: '#ffe08a', intro: '깃발을 들고 세 개의 전선을 돌파하라', reward: 0, againReward: 300, treasure: BANNER_TREASURE, noWarp: true, solo: true,
   confirm: ['[전설의 재현] 잔 다르크의 깃발을 들고 세 개의 전선을 차례로 돌파합니다 — 진격 · 사수 · 돌파', '적을 모두 쓰러뜨릴 필요는 없습니다. 멈추지 말고 거점까지 나아가 깃발을 꽂으세요 (솔로 전용)'],
-  again: '지거나 그만둬도 잃는 것은 없고, 언제든 웨일랜드에게서 다시 길을 들을 수 있습니다',
+  again: '지거나 그만둬도 잃는 것은 없고, 길드의 라 이르에게 다시 말을 걸면 도전할 수 있습니다',
   winText: '잔 다르크의 깃발을 손에 넣었습니다', winSub: '보구 잔 다르크의 깃발 — 로비의 보구 보관대에서 장착할 수 있습니다', winLines: () => BANNER_WIN_LINES,
   world: 9,
   W: { name: '깃발을 든 자 — 강가의 요새', trial: true, frontline: true, sanctum: false, deep: false, rooms: 0, waves: 0,
@@ -240,5 +240,29 @@ TRIALS.banner = {
       hudText(ctx, `거점까지 ${Math.round(k * 100)}%`, VIEW_W / 2, y + 16, '#e8dcc0', 'center', 7); }
     else if (!F.over && !F.entered) hudText(ctx, F.stage === 1 ? '위쪽 전선으로 들어서면 시작' : F.stage === 2 ? '위쪽 광장으로 — 거점을 지킬 차례' : '위쪽 마지막 전선으로', VIEW_W / 2, y + 11, '#e8dcc0', 'center', 7); }
 };
-// 웨일랜드 창에서 고름 (검이 아닌 전설의 재현 — 기존 검 던전 표와 같은 방식)
-SWORD_DUNGEONS[BANNER_TREASURE] = { trial: BANNER_TRIAL_ID, name: '깃발을 든 자' };
+// ── [사용자 결정] 입장: 가웨인(카멜롯 1층)을 쓰러뜨리면 길드에 나타나는 NPC '라 이르' — 시련을 완주하면 사라짐
+//  라 이르(에티엔 드 비뇰): 잔 다르크와 함께 싸운 실존 지휘관. 대사는 [임시]
+GUILD_NPC_LOOK.lahire = { id: 'npc_lahire', look: { sprite: 'knight', body: '#2a3a6a', accent: '#ffd84a' } }; // 프랑스 군청색 + 금빛 장식
+const LAHIRE_MEET_LINES = [ // [임시] 처음 말을 걸었을 때
+  '길드 구석, 낡은 군청색 외투의 사내가 흰 깃발을 벽에 기대 세워 두고 있다.',
+  '「태양의 기사를 쓰러뜨렸다는 게 너로군. 그 소문을 듣고 여기까지 왔다.」',
+  '「나는 라 이르. 한때 한 소녀와 같은 깃발 아래서 싸웠지.」',
+  '「그 아이는 칼을 휘두르지 않았다. 깃발을 들고, 누구보다 앞에서 걸었을 뿐이야.」',
+  '「이 깃발을 들 자격이 있는지 보고 싶다. 그날의 전선을 — 끝까지 걸어 낼 수 있겠나?」'
+];
+const LAHIRE_DONE_LINE = '「…그 깃발, 이제 네 것이다. 그 아이도 웃고 있을 거다.」';
+function lahireAvailable(sv) { return !!(sv && sv.merlin && (sv.merlin.quest || 0) >= 6 && !(sv.lahire && sv.lahire.done)); } // 가웨인 처치(카멜롯 1층 = 멀린 퀘스트 6) · 완주 전
+class LahireNpc {
+  constructor(x, y) { this.x = x; this.y = y; this.radius = 28; this.bubble = null; }
+  label(game) { return lahireAvailable(game.save) ? '[E] 깃발을 든 사내 — 라 이르' : null; }
+  get labelColor() { return '#ffe08a'; }
+  interact(game) { const sv = game.save; if (!lahireAvailable(sv)) return; SFX.play('ui');
+    if (game.coop) { this.bubble = { text: '「그 전선은 혼자 걸어야 한다. 동료와 헤어진 뒤에 다시 오게.」', t: 3.5 }; return; } // 솔로 전용
+    const ask = () => game.askTrial(BANNER_TRIAL_ID);
+    if (!(sv.lahire && sv.lahire.met)) { game.playCutscene(LAHIRE_MEET_LINES, { always: true, force: true, focus: { x: this.x, y: this.y - 10 }, done: () => { sv.lahire = Object.assign({}, sv.lahire, { met: true }); writeSave(sv); ask(); } }); return; }
+    ask(); }
+  render(ctx, game) { if (!lahireAvailable(game.save)) return; const x = Math.round(this.x), y = Math.round(this.y);
+    bannerDrawFlag(ctx, x + 12, y + 2, game ? game.time * 0.5 : 0, 1); // 벽에 기대 세운 흰 깃발
+    npcDraw(ctx, 'lahire', x, y - 6, 1, game); }
+  renderTop(ctx) { if (this.bubble && this.bubble.t > 0) { this.bubble.t -= 1 / 60; drawBubble(ctx, Math.round(this.x), Math.round(this.y) - 30, this.bubble.text); } }
+}
