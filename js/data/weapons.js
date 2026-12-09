@@ -155,9 +155,9 @@ const DATA_WEAPONS = [
     damage: 24, fireRate: 1.3, energyCost: 3, range: 9999, projectileSpeed: 260, projectileCount: 1, spreadDeg: 3,
     firework: { fuse: 0.4 }, split: { count: 10, damage: 10.1, range: 70, speed: 200, colors: ['#ff5a7a', '#ffd84a', '#7affc0', '#7ab0ff', '#e07aff'] },
     pierce: 0, knockback: 2, color: '#c04a4a', len: 12, bulletColor: '#fff0a0', bulletSize: 2 },
-  { id: 'weapon_drone_001', name: '전투 드론', rarity: 'epic', type: 'gun', shape: 'gun',
-    damage: 15, fireRate: 0.5, energyCost: 6, range: 260, projectileSpeed: 380, projectileCount: 1,
-    summon: { max: 2, life: 10, rate: 0.22 }, pierce: 0, knockback: 1, color: '#8a9aaa', len: 9, bulletColor: '#7affff' },
+  { id: 'weapon_drone_001', name: '전투 드론', rarity: 'epic', type: 'gun', shape: 'gun', // [사용자 요청] 버프: 피해 15→18 · 유지 10→14초 · 에너지 6→4.5 · 탄속 380→480 · 사거리 260→300
+    damage: 18, fireRate: 0.5, energyCost: 4.5, range: 300, projectileSpeed: 480, projectileCount: 1,
+    summon: { max: 2, life: 14, rate: 0.22 }, pierce: 0, knockback: 1, color: '#8a9aaa', len: 9, bulletColor: '#7affff' },
   { id: 'weapon_headshot_001', name: '정밀 저격소총', rarity: 'epic', type: 'gun', shape: 'gun',
     damage: 72, fireRate: 0.9, energyCost: 4, range: 800, projectileSpeed: 800, projectileCount: 1, spreadDeg: 0,
     critBonus: 0.5, pierce: 1, knockback: 8, color: '#3a4a3a', len: 16, bulletColor: '#ffffff' },
@@ -190,9 +190,9 @@ const DATA_WEAPONS = [
     damage: 39, fireRate: 1.8, energyCost: 2, range: 280, projectileSpeed: 240, projectileCount: 1, spreadDeg: 3, pierce: 0,
     trail: { every: 0.08, puddle: { r: 12, life: 2.5, tick: 0.35, dmg: 11.4, status: { type: 'burn', chance: 0.5, duration: 2, dps: 4.6 }, color: '#ff6a2a' } },
     knockback: 2, color: '#5a3a3a', len: 12, bulletColor: '#ffa040', bulletSize: 3 },
-  { id: 'weapon_turretgun_001', name: '포탑 설치기', rarity: 'epic', type: 'gun', shape: 'gun',
-    damage: 14.1, fireRate: 0.6, energyCost: 3.5, range: 240, projectileSpeed: 0, projectileCount: 1,
-    deploy: { max: 2, life: 12, rate: 0.225 }, knockback: 1, color: '#c08a30', len: 9, bulletColor: '#ffe36b' },
+  { id: 'weapon_turretgun_001', name: '포탑 설치기', rarity: 'epic', type: 'gun', shape: 'gun', // [사용자 요청] 버프: 피해 14.1→18 · 유지 12→16초 · 에너지 3.5→2.8 · 사거리 240→280 · 포탑 탄속 380→480
+    damage: 18, fireRate: 0.6, energyCost: 2.8, range: 280, projectileSpeed: 0, projectileCount: 1,
+    deploy: { max: 2, life: 16, rate: 0.225, speed: 480 }, knockback: 1, color: '#c08a30', len: 9, bulletColor: '#ffe36b' },
   // ── 기본형 무기 3
   { id: 'weapon_dartgun_001', name: '다트총', rarity: 'common', type: 'gun', shape: 'gun',
     damage: 19, fireRate: 2.6, energyCost: 0, range: 280, projectileSpeed: 420, projectileCount: 1, spreadDeg: 4,

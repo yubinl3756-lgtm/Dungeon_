@@ -167,7 +167,7 @@ class WeaponSystem {
       while (mine.length >= D.max) mine.shift().alive = false;
       let tx = player.x + player.aim.x * 14, ty = player.y + player.aim.y * 14;
       if (this.world.map.isSolidAt(tx, ty)) { tx = player.x; ty = player.y; }
-      const t = new Turret(tx, ty, player, { damage: w.def.damage, life: D.life, rate: D.rate, range: w.def.range }); t.def = w.def; t.wmods = () => weaponMods(player, w);
+      const t = new Turret(tx, ty, player, { damage: w.def.damage, life: D.life, rate: D.rate, range: w.def.range, speed: D.speed }); t.def = w.def; t.wmods = () => weaponMods(player, w);
       this.world.allies.push(t); this.world.effects.dust(tx, ty); SFX.play('crate'); return;
     }
     this.shootGun(player, w);

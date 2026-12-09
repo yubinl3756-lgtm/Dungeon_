@@ -577,7 +577,7 @@ class Hazard {
 
 // 기술자 포탑
 class Turret {
-  constructor(x, y, owner, o = {}) { this.x = x; this.y = y; this.owner = owner; this.follow = o.follow || null; this.life = o.life || 12; this.dmg = o.damage || 8; this.rate = o.rate || 0.2; this.range = o.range || 220; this.cd = 0.3; this.ang = 0; this.alive = true; }
+  constructor(x, y, owner, o = {}) { this.x = x; this.y = y; this.owner = owner; this.follow = o.follow || null; this.life = o.life || 12; this.dmg = o.damage || 8; this.rate = o.rate || 0.2; this.range = o.range || 220; this.speed = o.speed || 380; this.cd = 0.3; this.ang = 0; this.alive = true; }
   update(dt, world) {
     this.life -= dt; this.cd -= dt;
     if (this.life <= 0) { this.alive = false; world.effects.burst(this.x, this.y, '#aaa', 6); return; }
@@ -593,7 +593,7 @@ class Turret {
     if (this.cd <= 0) {
       this.cd = this.rate;
       world.projectiles.push(new Projectile({ x: this.x, y: this.y - 3, dx: Math.cos(this.ang), dy: Math.sin(this.ang),
-        speed: 380, range: this.range + 40, damage: this.dmg, pierce: 0, knockback: 1, mods: this.wmods ? this.wmods() : this.owner.mods, color: '#ffe36b', size: 1 }));
+        speed: this.speed, range: this.range + 40, damage: this.dmg, pierce: 0, knockback: 1, mods: this.wmods ? this.wmods() : this.owner.mods, color: '#ffe36b', size: 1 }));
     }
   }
   render(ctx) {
