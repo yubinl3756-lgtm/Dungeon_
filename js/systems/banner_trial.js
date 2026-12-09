@@ -3,9 +3,9 @@
 // [사용자 요청] 특수 시련 「깃발을 든 자」 — 보구 잔 다르크의 깃발(treasure_jeanne_banner)을 얻는 새 경로
 //  보스를 잡는 시련이 아니라, 깃발을 들고 세 개의 전선을 차례로 지나는 시련:
 //   ① 제1전선 · 진격 — 긴 진격로에 진형 여섯 줄(가까이 가야 한 줄씩 움직임) + 방책 두 겹. 방책 앞의 붉은 군기 기수를 쓰러뜨려야 방책이 무너짐 → 맨 위 거점에 꽂으면 통과
-//   ② 제2전선 · 사수 — 광장 한가운데 거점에 깃발을 세우고 50초 버팀. 적은 사방에서 끝없이 몰려옴(다 잡아서는 못 끝냄)
+//   ② 제2전선 · 사수 — 광장 한가운데 거점에 깃발을 세우고 60초 버팀. 적은 사방에서 끝없이 몰려옴(다 잡아서는 못 끝냄)
 //      거점 둘레 안에 있어야 시간이 흐르고, 둘레 안의 적·자리를 비움이 '신념'을 깎음 → 신념 0이면 실패
-//      압박은 서서히 늘고, 예고된 돌격대 두 번 · 신념 30 아래에서 한 번 '깃발의 외침' · 마지막 6초는 증원 없음
+//      압박은 서서히 늘고, 예고된 돌격대 세 번 · 신념 30 아래에서 한 번 '깃발의 외침' · 마지막 6초는 증원 없음
 //   ③ 마지막 전선 · 돌파 — 지그재그 방책 여덟 줄 사이로 길을 골라 진격. 화살비는 길 하나만 비워 두고 쏟아짐 → 맨 위에 꽂으면 완료
 //  맵: 시작 방(왼쪽 아래) → 제1전선(왼쪽) → 제2전선(가운데) → 마지막 전선(오른쪽). 전선에 들어서면 그 전선의 문이 닫히고, 깃발을 꽂아야 열림
 //  멀티: 지금의 특수 시련은 모두 혼자 하는 구조라, 이 시련도 솔로 전용 (멀티 방에 있으면 입장 막음)
@@ -13,12 +13,12 @@
 // ════════════════════════════════════════════
 const BANNER_TRIAL_ID = 'banner', BANNER_TREASURE = 'treasure_jeanne_banner';
 const BANNER_CFG = {
-  holdNeed: 50, holdR: 64, resolveMax: 100, lastStand: 30, rallyGain: 35, // 신념이 30 아래로 떨어지면 한 번, 깃발이 외치며 적을 밀쳐 내고 신념 +35
-  drainPerFoe: 1.5, drainFoeCap: 6, drainAway: 12, regen: 4, // 신념: 둘레 안 적 1마리당 초당 -1.5(최대 -6) · 자리를 비우면 초당 -12 · 둘레가 비면 초당 +4
+  holdNeed: 60, holdR: 64, resolveMax: 100, lastStand: 30, rallyGain: 35, // 신념이 30 아래로 떨어지면 한 번, 깃발이 외치며 적을 밀쳐 내고 신념 +35
+  drainPerFoe: 2, drainFoeCap: 7, drainAway: 12, regen: 3.5, // 신념: 둘레 안 적 1마리당 초당 -2(최대 -7) · 자리를 비우면 초당 -12 · 둘레가 비면 초당 +3.5
   flagAtk: 0.25, flagGuard: 0.2,                               // 세운 깃발 둘레 안: 공격력 +25%·받는 피해 -20% (잔 다르크의 깃발 효과와 같은 방식)
   linger: 5,                                                   // 이만큼(초) 앞으로 나아가지 못하면 뒤에서 추격대 (앞에 방책이 서 있으면 멈춤)
   wake: 9,                                                     // 진형은 플레이어가 이만큼(칸) 가까이 와야 움직이기 시작 — 한꺼번에 몰려오지 않고 한 줄씩 부딪힘
-  cap: [0, 10, 12, 14]                                         // 전선별 동시에 '움직이는' 적 최대 수 (자리를 지키는 진형은 세지 않음)
+  cap: [0, 12, 13, 16]                                         // 전선별 동시에 '움직이는' 적 최대 수 (자리를 지키는 진형은 세지 않음)
 };
 const BANNER_INTRO_LINES = [ // [임시]
   '포성이 멎지 않는 강가의 요새. 성벽 너머로 적의 군기가 끝없이 늘어서 있다.',
@@ -166,10 +166,10 @@ function bannerLine(game, room, ty, ids, gapAt, n, o) { const x0 = room.x0 + 2, 
 function bannerSetupFront(game, s) { const R = game.map.fronts[s], cx = R.cx, W = { wait: true }, y = (dy) => R.y0 + dy; // 전선에 들어서기 전에 미리 진형을 세워 둠 (가까이 가야 움직임)
   const side = (dy) => { for (const tx of [R.x0 + 2, R.x0 + R.w - 3]) bannerFoe(game, 'enemy_camxbow_001', tx, y(dy), R, { wait: true, row: y(dy) }); };
   if (s === 1) { // 진격: 진형 여섯 줄 (빈틈 위치가 줄마다 다름) + 양옆 석궁병 + 방책 앞의 기수 둘
-    bannerLine(game, R, y(58), ['enemy_camguard_001'], cx - 6, 5, W); bannerLine(game, R, y(52), ['enemy_camguard_001', 'enemy_ironknight_001'], cx + 6, 5, W); side(50);
-    bannerLine(game, R, y(36), ['enemy_ironknight_001'], cx, 5, W); bannerLine(game, R, y(30), ['enemy_camguard_001', 'enemy_ironknight_001'], cx - 6, 5, W); side(32);
-    bannerLine(game, R, y(14), ['enemy_ironknight_001'], cx + 5, 5, W); bannerLine(game, R, y(8), ['enemy_camguard_001', 'enemy_ironknight_001'], cx - 5, 5, W); side(10);
-    const capt = (g, id, guard) => { const ty = g.row + 3, c = bannerFoe(game, id, cx, ty, R, { wait: true, row: ty, elite: true }); if (c) { c.flagCaptain = true; c.maxHp = c.hp = Math.round(c.maxHp * 1.5); } g.captain = c;
+    bannerLine(game, R, y(58), ['enemy_camguard_001'], cx - 6, 6, W); bannerLine(game, R, y(52), ['enemy_camguard_001', 'enemy_ironknight_001'], cx + 6, 6, W); side(50);
+    bannerLine(game, R, y(36), ['enemy_ironknight_001'], cx, 6, W); bannerLine(game, R, y(30), ['enemy_camguard_001', 'enemy_ironknight_001'], cx - 6, 6, W); side(32);
+    bannerLine(game, R, y(14), ['enemy_ironknight_001'], cx + 5, 6, W); bannerLine(game, R, y(8), ['enemy_camguard_001', 'enemy_ironknight_001'], cx - 5, 6, W); side(10);
+    const capt = (g, id, guard) => { const ty = g.row + 3, c = bannerFoe(game, id, cx, ty, R, { wait: true, row: ty, elite: true }); if (c) { c.flagCaptain = true; c.maxHp = c.hp = Math.round(c.maxHp * 2.2); } g.captain = c;
       for (const dx of [-3, 3]) bannerFoe(game, guard, cx + dx, ty, R, { wait: true, row: ty }); };
     capt(R.gates[0], 'enemy_camguard_001', 'enemy_ironknight_001'); capt(R.gates[1], 'enemy_ironknight_001', 'enemy_cammonk_001'); }
   if (s === 3) { // 돌파: 방책 빈틈마다 지키는 병사 + 중간중간 수도사·석궁병 + 꼭대기 석궁 진형 + 정예
@@ -222,8 +222,8 @@ function bannerTick(game, dt) {
     if (F.lingerT >= C.linger && bannerAlive(game) < C.cap[F.stage]) { F.lingerT = 0; let k = 0; const pty = Math.floor(p.y / TILE) + 4;
       for (const dx of [-3, 3]) if (bannerFoe(game, F.stage === 3 ? 'enemy_ironknight_001' : 'enemy_camguard_001', R.cx + dx, Math.min(pty, R.y0 + R.h - 2), R)) k++;
       if (k) { game.effects.text(p.x, p.y - 30, '멈추면 포위된다 — 전진하라!', '#ff9a6a', true); } }
-    F.flankT -= step; if (F.flankT <= 0) { F.flankT = F.stage === 3 ? 3.2 : 3.6; if (bannerAlive(game) < C.cap[F.stage]) bannerFlank(game, R, 2, F.stage === 3 ? ['enemy_camguard_001', 'enemy_camxbow_001', 'enemy_ironknight_001'] : ['enemy_camguard_001', 'enemy_camxbow_001']); }
-    F.volleyT -= step; if (F.volleyT <= 0) { F.volleyT = F.stage === 3 ? 3.4 : 3.8; F.volleyN = (F.volleyN || 0) + 1; if (F.stage === 3 || F.volleyN % 2 === 0) bannerVolleyLine(game, R); else bannerVolleyAhead(game, R); } // 제1전선: 앞쪽 화살비와 한 줄 화살비를 번갈아
+    F.flankT -= step; if (F.flankT <= 0) { F.flankT = F.stage === 3 ? 2.8 : 3.2; if (bannerAlive(game) < C.cap[F.stage]) bannerFlank(game, R, 2, F.stage === 3 ? ['enemy_camguard_001', 'enemy_camxbow_001', 'enemy_ironknight_001'] : ['enemy_camguard_001', 'enemy_camxbow_001']); }
+    F.volleyT -= step; if (F.volleyT <= 0) { F.volleyT = F.stage === 3 ? 3.0 : 3.4; F.volleyN = (F.volleyN || 0) + 1; if (F.stage === 3 || F.volleyN % 2 === 0) bannerVolleyLine(game, R); else bannerVolleyAhead(game, R); } // 제1전선: 앞쪽 화살비와 한 줄 화살비를 번갈아
     return; }
   if (F.stage === 2) {
     if (!F.holdOn || F.holdDone) return;
@@ -244,9 +244,9 @@ function bannerTick(game, dt) {
       for (const q of game.allPlayers()) if (q.state !== 'DEAD') { q.hp = Math.min(q.maxHp, q.hp + q.maxHp * 0.35); game.effects.heal(q.x, q.y); }
       return; }
     const k = F.holdT / C.holdNeed; // 압박은 시간에 따라 서서히 늘어남 (반을 넘는 순간 확 늘던 것을 고르게)
-    if (F.surgeN < 2 && k >= [0.35, 0.6][F.surgeN] && !F.surge) { const gs = [[R.x0 + 1, R.cy], [R.x0 + R.w - 2, R.cy], [R.cx, R.y0 + 1], [R.cx, R.y0 + R.h - 2]], g = pick(gs); // 예고된 돌격대: 2초 전에 방향을 알려 줌
+    if (F.surgeN < 3 && k >= [0.3, 0.55, 0.78][F.surgeN] && !F.surge) { const gs = [[R.x0 + 1, R.cy], [R.x0 + R.w - 2, R.cy], [R.cx, R.y0 + 1], [R.cx, R.y0 + R.h - 2]], g = pick(gs); // 예고된 돌격대: 2초 전에 방향을 알려 줌
       F.surge = { gx: g[0], gy: g[1], t: 2 }; F.surgeN++; const c = game.map.tileCenter(g[0], g[1]); game.effects.text(c.x, c.y - 10, '돌격대!', '#ff9a6a', true); game.showBanner('적 돌격대', '표시된 쪽에서 몰려온다 — 거점을 지켜라', '#ff9a6a'); SFX.play('ui'); }
-    if (F.surge) { F.surge.t -= step; if (F.surge.t <= 0) { const { gx, gy } = F.surge; F.surge = null; for (let i = 0; i < 4; i++) bannerFoe(game, pick(['enemy_camguard_001', 'enemy_ironknight_001']), gx + randInt(-2, 2), gy + randInt(-1, 1), R); } }
+    if (F.surge) { F.surge.t -= step; if (F.surge.t <= 0) { const { gx, gy } = F.surge; F.surge = null; for (let i = 0; i < 5; i++) bannerFoe(game, pick(['enemy_camguard_001', 'enemy_ironknight_001', 'enemy_ironknight_001']), gx + randInt(-2, 2), gy + randInt(-1, 1), R); } }
     if (F.holdT > C.holdNeed - 6) { if (!F.waning) { F.waning = true; game.showBanner('적의 기세가 꺾인다', '증원이 끊겼다 — 마지막 몇 초만 버텨라', '#fff4c0'); } return; } // 마지막 6초: 증원 없음 (거의 다 버티고 무너지는 억울함을 줄임)
     F.spawnT -= step; if (F.spawnT <= 0) { F.spawnT = 3.8 - 1.0 * k; // 사방에서 압박 (문 여섯 곳 중 두 곳)
       const gates = shuffled([[R.x0 + 1, R.cy], [R.x0 + R.w - 2, R.cy], [R.cx, R.y0 + 1], [R.cx, R.y0 + R.h - 2], [R.x0 + 2, R.y0 + 2], [R.x0 + R.w - 3, R.y0 + R.h - 3]]).slice(0, 2);
