@@ -27,13 +27,11 @@ const BANNER_INTRO_LINES = [ // [임시] 문지기가 말한 '역사와 전설�
   '라 이르의 목소리: 「그 아이는 칼보다 이 깃발을 먼저 들었다. 깃발이 앞으로 가면, 병사들이 따라갔지.」',
   '「멈추지 마라. 방책을 지키는 기수를 꺾고 — 나아가라.」'
 ];
-const BANNER_WIN_LINES = [ // [임시] 라 이르의 마지막 인사 — 완주하면 길드에서 사라지는 이유
+const BANNER_WIN_LINES = [ // [임시] 라 이르와의 작별은 길드에서 (완주 뒤 한 번 말을 걸면)
   '마지막 전선의 꼭대기. 깃발이 땅에 박히는 순간, 함성이 성벽을 넘어 울려 퍼진다.',
   '그토록 두텁던 적의 진형이 흰 깃발 앞에서 무너져 흩어진다.',
-  '연기 너머, 라 이르가 깃발을 올려다보고 있다. 그의 모습이 조금씩 옅어진다.',
-  '「…끝까지 놓지 않았구나. 그 깃발은 칼보다 무겁고, 칼보다 멀리 닿는다.」',
-  '「이제 네 것이다. 그 아이도 웃고 있을 거다.」',
-  '라 이르는 빛 속으로 흩어지고 — 잔 다르크의 깃발이 당신을 주인으로 받아들인다.'
+  '어디선가 라 이르의 목소리가 들린다. 「…끝까지 놓지 않았구나.」',
+  '바람에 길게 펄럭이는 흰 깃발 — 잔 다르크의 깃발이 당신을 주인으로 받아들인다.'
 ];
 const BANNER_AGAIN_LINES = [ // [임시] 이미 깃발을 가진 뒤 다시 완주했을 때 — 짧게
   '다시 꼭대기에 깃발이 선다. 흩어지는 적의 군세 너머로 함성이 번진다.'
@@ -100,7 +98,7 @@ function bannerDrawFlag(ctx, x, y, t, k) { drawJeanneStandard(ctx, x, y, t, k); 
 
 // 플레이어가 지금 들고 있는 깃발 (걸을 때 등 뒤에서 펄럭임) — 들고 있는 동안만
 function bannerDrawCarried(ctx, game) { const F = game.flagTrial, p = game.player; if (!F || F.over || !F.carry || !p || p.state === 'DEAD') return;
-  const x = Math.round(p.x) - 7, y = Math.round(p.y) + 2; ctx.save(); ctx.globalAlpha = 0.95; ctx.translate(x, y); ctx.scale(0.75, 0.75); bannerDrawFlag(ctx, 0, 0, game.time, 1); ctx.restore(); }
+  drawJeanneStandardSmall(ctx, Math.round(p.x) - 7, Math.round(p.y) + 2, game.time, 0.95); } // 등에 메는 작은 깃발 (원래 크기 도트 — 번지지 않음)
 
 // 닫힌 전선 문(방 상태가 'front'라 기본 문 그림이 안 나옴)과 제1전선 방책
 function bannerDrawGates(ctx, game) { const m = game.map; if (!m || !m.fronts) return; const t = game.time;
@@ -145,7 +143,7 @@ function bannerPlant(game, post) {
     return; }
   if (post.kind === 'final') { // 마지막 거점: 시련 완료
     post.flag = true; F.carry = false; F.over = true; F.won = true; bannerPlantFx(game, x, y, true); bannerClearFront(game, 3); game.hazards.length = 0; game.enemyBullets.length = 0;
-    const had = (game.save.treasures || []).includes(BANNER_TREASURE); F.had = had; game.save.lahire = Object.assign({}, game.save.lahire, { met: true, done: true }); /* 라 이르의 부탁 완료 → 길드에서 사라짐 (저장은 endTrial에서) */
+    const had = (game.save.treasures || []).includes(BANNER_TREASURE); F.had = had; game.save.lahire = Object.assign({}, game.save.lahire, { met: true, done: true }); /* 라 이르의 부탁 완료 → 길드에서 한 번 작별 인사 후 사라짐 (저장은 endTrial에서) */
     if (had) game.save.bank += TRIALS.banner.againReward || 0; // 이미 가진 보구는 다시 주지 않고 결정석으로
     game.showBanner(had ? '잔 다르크의 깃발 — 이미 가지고 있음' : '깃발을 끝까지 지켜 냈다!', had ? `${CUR.name} +${TRIALS.banner.againReward || 0}` : TRIALS.banner.winSub, '#ffe08a');
     game.playCutscene(had ? BANNER_AGAIN_LINES : BANNER_WIN_LINES, { always: true, force: true, focus: { x, y: y - 10 }, done: () => game.endTrial(true) });
@@ -344,19 +342,30 @@ const LAHIRE_ROWS = [ // [사용자 요청] 라 이르 전용 도트 (20×28): �
 ];
 const LAHIRE_PAL = { k: '#141018', W: '#eef2f8', m: '#b8c2d0', M: '#7a8496', s: '#e2b48a', S: '#b07c5a', h: '#8a4a2a', H: '#5a2e1a', a: '#2c3c84', A: '#1a2456', c: '#4a62b4', y: '#ffd84a', Y: '#b88a2a', r: '#b83a3a', n: '#6a4628', d: '#3a2a1a', e: '#dfe6ee', E: '#9aa4b2' };
 let _lahireSpr = null; function lahireSprite() { return _lahireSpr || (_lahireSpr = bakeSprite(LAHIRE_ROWS, LAHIRE_PAL)); }
-function lahireAvailable(sv) { return !!(sv && sv.merlin && (sv.merlin.quest || 0) >= 6 && !(sv.lahire && sv.lahire.done)); } // 가웨인 처치(카멜롯 1층 = 멀린 퀘스트 6) · 완주 전
+function lahireAvailable(sv) { return !!(sv && sv.merlin && (sv.merlin.quest || 0) >= 6 && !(sv.lahire && sv.lahire.gone)); } // 길드에 있음: 가웨인 처치(카멜롯 1층 = 멀린 퀘스트 6) 후 ~ 완주 뒤 작별 인사 전
+function lahireTrialOpen(sv) { return lahireAvailable(sv) && !(sv.lahire && sv.lahire.done); } // 시련 도전 가능 (완주 전)
+const LAHIRE_FAREWELL_LINES = [ // [임시] [사용자 요청] 완주 뒤 한 번 말을 걸면 작별 인사 → 사라짐
+  '라 이르가 당신의 손에 들린 흰 깃발을 한참 바라본다.',
+  '「…끝까지 걸어 냈구나. 그날의 전선을.」',
+  '「그 깃발은 칼보다 무겁고, 칼보다 멀리 닿는다. 잊지 마라.」',
+  '「이제 네 것이다. 그 아이도 웃고 있을 거다.」',
+  '「나는 내 전장으로 돌아갈 때가 됐군. …잘 있어라, 깃발을 든 자여.」',
+  '라 이르의 모습이 금빛으로 옅어지더니, 이내 흔적도 없이 사라진다.'
+];
 class LahireNpc {
   constructor(x, y) { this.x = x; this.y = y; this.radius = 28; this.bubble = null; }
-  label(game) { return lahireAvailable(game.save) ? '[E] 깃발을 든 사내 — 라 이르' : null; }
+  label(game) { return lahireAvailable(game.save) ? (game.save.lahire && game.save.lahire.done ? '[E] 라 이르 — 작별 인사' : '[E] 깃발을 든 사내 — 라 이르') : null; }
   get labelColor() { return '#ffe08a'; }
   interact(game) { const sv = game.save; if (!lahireAvailable(sv)) return; SFX.play('ui');
     if (game.coop) { this.bubble = { text: '「그 전선은 혼자 걸어야 한다. 동료와 헤어진 뒤에 다시 오게.」', t: 3.5 }; return; } // 솔로 전용
+    if (sv.lahire && sv.lahire.done) { game.playCutscene(LAHIRE_FAREWELL_LINES, { always: true, force: true, focus: { x: this.x, y: this.y - 10 }, done: () => { // 작별 → 사라짐 (저장)
+        sv.lahire = Object.assign({}, sv.lahire, { gone: true }); writeSave(sv); game.effects.burst(this.x, this.y - 10, '#ffe08a', 24); game.effects.rays(this.x, this.y - 12, '#fff4c0', 12, 50, 0.8); game.effects.skyBeam(this.x, this.y, '#ffe08a', 0, 6); SFX.play('solomon', 0.15); } }); return; }
     const ask = () => game.askTrial(BANNER_TRIAL_ID);
     if (!(sv.lahire && sv.lahire.met)) { game.playCutscene(LAHIRE_MEET_LINES, { always: true, force: true, focus: { x: this.x, y: this.y - 10 }, done: () => { sv.lahire = Object.assign({}, sv.lahire, { met: true }); writeSave(sv); ask(); } }); return; }
     ask(); }
   render(ctx, game) { if (!lahireAvailable(game.save)) return; const x = Math.round(this.x), y = Math.round(this.y), t = game ? game.time : 0;
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.12 + 0.05 * Math.sin(t * 2); ctx.fillStyle = '#ffe08a'; ctx.beginPath(); ctx.ellipse(x + 4, y + 2, 22, 8, 0, 0, TAU); ctx.fill(); ctx.restore(); // 발밑 금빛 기운
-    drawJeanneStandard(ctx, x + 13, y + 2, t * 0.5, 1); // 곁에 세워 둔 흰 깃발 (도트가 번지지 않게 원래 크기)
+    if (!(game.save.lahire && game.save.lahire.done)) drawJeanneStandard(ctx, x + 13, y + 2, t * 0.5, 1); // 곁에 세워 둔 흰 깃발 (완주 뒤엔 플레이어의 것이라 없음)
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(x, y + 3, 9, 2.5, 0, 0, TAU); ctx.fill();
     drawSprite(ctx, lahireSprite(), x, y + 4 + Math.round(Math.sin(t * 1.6) * 0.5));
     if (game && Math.random() < 0.06) game.effects.part(x + randInt(-8, 8), y - randInt(0, 20), 0, -14, { color: '#fff0b0', life: 0.9, size: 1, size2: 0, drag: 1, add: true }); }

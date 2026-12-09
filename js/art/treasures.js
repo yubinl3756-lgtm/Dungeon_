@@ -190,11 +190,11 @@ const TREASURE_ICONS = {
     // 큰 화면용 32×32 ([사용자 요청] 더 정성스럽게)
     big: { size: 32, proc: (P) => {
       P.rect(4, 6, 3, 25, 'b'); P.rect(4, 6, 1, 25, 'B'); P.rect(3, 15, 5, 2, 'y'); P.rect(3, 24, 5, 2, 'o'); P.rect(3, 5, 5, 1, 'o'); P.rect(5, 0, 1, 5, 'y'); P.rect(4, 1, 3, 4, 'y'); P.rect(2, 2, 1, 3, 'y'); P.rect(8, 2, 1, 3, 'y'); P.px(5, 0, 'W'); P.px(4, 2, 'W'); // [사용자 요청] 굵은 깃대·금빛 고리·백합 창끝
-      for (let x = 7; x <= 29; x++) { const wv = Math.round(Math.sin((x - 7) / 22 * Math.PI * 1.6) * 1.5), top = 6 + wv, bot = top + (x > 25 ? 13 - (x - 25) % 2 * 3 : 15); // 펄럭이는 흰 깃발
-        for (let y = top; y <= bot; y++) P.px(x, y, y === top || y === bot ? 'u' : (x % 7 === 3 ? 'g' : (y < top + 3 ? 'W' : 'w'))); if (x % 2 && x > 26) P.px(x, bot + 1, 'y'); }
-      const fx = 17, fy = 12; P.rect(fx, fy - 3, 1, 8, 'y'); P.px(fx - 1, fy - 2, 'y'); P.px(fx + 1, fy - 2, 'y'); P.rect(fx - 3, fy + 1, 7, 1, 'o'); // 금빛 백합 문장
+      for (let x = 7; x <= 30; x++) { const u = (x - 7) / 23, wv = Math.round(Math.sin(u * Math.PI * 1.8) * 1.6 * u), h = Math.round(15 - u * 9), top = 6 + wv + Math.round((15 - h) * 0.35), bot = top + h, mid = (top + bot) >> 1, n = x > 23 ? Math.round((x - 23) * 0.5) : 0; // [사용자 요청] 군기처럼 길게 가늘어지는 제비꼬리 깃발
+        for (let y = top; y <= bot; y++) { if (n && Math.abs(y - mid) < n) continue; P.px(x, y, y === top || y === bot ? 'y' : (x % 6 === 2 ? 'g' : (y < top + 3 ? 'W' : 'w'))); } }
+      const fx = 12, fy = 12; P.rect(fx, fy - 3, 1, 8, 'y'); P.px(fx - 1, fy - 2, 'y'); P.px(fx + 1, fy - 2, 'y'); P.rect(fx - 3, fy + 1, 7, 1, 'o'); // 금빛 백합 문장
       P.px(fx - 2, fy - 1, 'y'); P.px(fx - 3, fy, 'y'); P.px(fx - 3, fy - 1, 'y'); P.px(fx + 2, fy - 1, 'y'); P.px(fx + 3, fy, 'y'); P.px(fx + 3, fy - 1, 'y'); P.px(fx - 1, fy + 3, 'y'); P.px(fx + 1, fy + 3, 'y');
-      P.px(fx, fy - 4, 'W'); P.px(23, 8, 'U'); P.px(11, 18, 'U');
+      P.px(fx, fy - 4, 'W'); P.rect(18, 11, 1, 3, 'y'); P.rect(17, 12, 3, 1, 'y'); P.rect(23, 10, 1, 3, 'y'); P.rect(22, 11, 3, 1, 'y');
     } } },
   // 아론다이트: 호수빛이 서린 푸른 은검, 은빛 날밑과 물방울 장식
   arondight: { pal: { w: '#ffffff', c: '#bfe8ff', b: '#6ac8ff', d: '#3a6aa0', s: '#c8d0e0', n: '#2a3a6a', u: '#3a7ac8', U: '#1e4a8a' }, proc: (P) => { // [사용자 요청] 검 보구마다 다른 모양: 호수에서 솟아오른 아론다이트

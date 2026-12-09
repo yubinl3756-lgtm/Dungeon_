@@ -1708,7 +1708,20 @@ class TwinDragonCombo {
         world.effects.ring(p.x, p.y, 28, '#7ac8ff'); world.addShake && world.addShake(0.2, 4); world.zones.push(new TreasureFx('twindragon', p, { x: p.x, y: p.y, ang: this.ang, T })); this.alive = false; } } }
   render() {}
 }
-// [사용자 요청] 잔 다르크의 깃발 그림 (보구·시련·라 이르 공통): 굵은 나무 깃대 + 금빛 백합 창끝·고리 + 펄럭이는 제비꼬리 흰 깃발 · 금빛 술 · 백합 문장
+// [사용자 요청] 잔 다르크의 깃발 그림 (보구·시련·라 이르 공통) — 군대를 이끄는 군기(스탠더드)처럼 깃발 면이 아주 길고 끝으로 갈수록 가늘어지는 제비꼬리
+//  drawStandardFly: 깃대 오른쪽에 매단 긴 깃발 면 (x0: 깃대에 붙는 x, f0: 위쪽 y, L: 길이, H0→H1: 깃대 쪽→끝 높이, nt: 제비꼬리 길이, amp: 끝의 출렁임)
+function drawStandardFly(ctx, x0, f0, t, L, H0, H1, nt, amp, lis) {
+  const OL = '#241810', col = [];
+  for (let i = 0; i < L; i++) { const u = i / (L - 1), ph = t * 5.5 - i * 0.26, wv = Math.sin(ph) * amp * u * u + Math.sin(t * 3.1 - i * 0.11) * amp * 0.35 * u, h = Math.max(2, Math.round(H0 + (H1 - H0) * u)), ty = Math.round(f0 + wv + (H0 - h) * 0.35), n = i > L - nt - 1 ? Math.round((i - (L - nt - 1)) / nt * (h * 0.45)) : 0; col.push({ ty, h, n, sh: Math.cos(ph) }); }
+  const seg = (X, c, fill) => { const top = c.h >> 1; if (c.n) { fill(X, c.ty, top - c.n); fill(X, c.ty + top + c.n, c.h - top - c.n); } else fill(X, c.ty, c.h); };
+  ctx.fillStyle = OL; col.forEach((c, i) => seg(x0 + i, c, (X, y, h) => h > 0 && ctx.fillRect(X, y - 1, 1, h + 2))); { const c = col[L - 1]; seg(x0 + L, c, (X, y, h) => h > 0 && ctx.fillRect(X, y, 1, h)); }
+  col.forEach((c, i) => { const X = x0 + i; ctx.fillStyle = c.sh > 0.35 ? '#ffffff' : c.sh < -0.35 ? '#d6ceb4' : '#f2ecd8'; seg(X, c, (X2, y, h) => h > 0 && ctx.fillRect(X2, y, 1, h));
+    ctx.fillStyle = i % 2 ? '#ffd84a' : '#c8901a'; seg(X, c, (X2, y, h) => { if (h > 0) { ctx.fillRect(X2, y, 1, 1); ctx.fillRect(X2, y + h - 1, 1, 1); } }); }); // 금빛 술
+  for (const [i, big] of lis) { const c = col[i]; if (!c) continue; const X = x0 + i;
+    if (big) { const Y = c.ty + (c.h >> 1) - 4, M = ['...y...', '..yyy..', '..yoy..', 'y.yyy.y', 'yy.y.yy', '.yyoyy.', '...y...', '..y.y..']; // 백합(플뢰르 드 리스)
+      for (let r = 0; r < 8; r++) for (let q = 0; q < 7; q++) { const ch = M[r][q]; if (ch === '.') continue; ctx.fillStyle = ch === 'o' ? '#c8901a' : '#ffd84a'; ctx.fillRect(X - 3 + q, Y + r, 1, 1); } }
+    else { const Y = c.ty + (c.h >> 1) - 1; ctx.fillStyle = '#ffd84a'; ctx.fillRect(X, Y, 1, 3); ctx.fillRect(X - 1, Y + 1, 3, 1); } }
+}
 function drawJeanneStandard(ctx, x, y, t, k = 1) {
   ctx.save(); ctx.globalAlpha *= k; const OL = '#241810';
   ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(x + 1, y + 2, 9, 3, 0, 0, TAU); ctx.fill();
@@ -1720,18 +1733,16 @@ function drawJeanneStandard(ctx, x, y, t, k = 1) {
   ctx.fillStyle = OL; ctx.fillRect(fx - 5, top - 1, 11, 3); ctx.fillRect(fx - 2, top - 11, 5, 11); ctx.fillRect(fx - 5, top - 7, 3, 6); ctx.fillRect(fx + 3, top - 7, 3, 6);
   ctx.fillStyle = '#ffd84a'; ctx.fillRect(fx - 4, top, 9, 1); ctx.fillRect(fx - 1, top - 9, 3, 9); ctx.fillRect(fx, top - 10, 1, 1); ctx.fillRect(fx - 4, top - 6, 1, 4); ctx.fillRect(fx + 4, top - 6, 1, 4); ctx.fillRect(fx - 3, top - 3, 1, 1); ctx.fillRect(fx + 3, top - 3, 1, 1);
   ctx.fillStyle = '#c8901a'; ctx.fillRect(fx + 1, top - 8, 1, 7); ctx.fillStyle = '#fff8d0'; ctx.fillRect(fx - 1, top - 8, 1, 4);
-  const L = 26, H = 20, f0 = y - 45, col = []; // 깃발: 깃대에서 바람 쪽으로 펄럭임 (끝으로 갈수록 크게)
-  for (let i = 0; i < L; i++) { const ph = t * 6 - i * 0.32, wv = Math.sin(ph) * 2.2 * (i / L), ty = Math.round(f0 + wv + i * 0.08), h = H - Math.round(i * 0.1), notch = i > L - 8 ? Math.round((i - (L - 8)) * 0.9) : 0; col.push({ ty, h, notch, sh: Math.cos(ph) }); }
-  ctx.fillStyle = OL; col.forEach((c, i) => { const X = x + 3 + i; if (c.notch) { ctx.fillRect(X, c.ty - 1, 1, (c.h >> 1) - c.notch + 2); ctx.fillRect(X, c.ty + (c.h >> 1) + c.notch - 1, 1, c.h - (c.h >> 1) - c.notch + 2); } else ctx.fillRect(X, c.ty - 1, 1, c.h + 2); });
-  { const c = col[L - 1]; ctx.fillRect(x + 3 + L, c.ty, 1, (c.h >> 1) - c.notch); ctx.fillRect(x + 3 + L, c.ty + (c.h >> 1) + c.notch, 1, c.h - (c.h >> 1) - c.notch); }
-  col.forEach((c, i) => { const X = x + 3 + i; ctx.fillStyle = c.sh > 0.35 ? '#ffffff' : c.sh < -0.35 ? '#d6ceb4' : '#f2ecd8';
-    if (c.notch) { ctx.fillRect(X, c.ty, 1, (c.h >> 1) - c.notch); ctx.fillRect(X, c.ty + (c.h >> 1) + c.notch, 1, c.h - (c.h >> 1) - c.notch); } else ctx.fillRect(X, c.ty, 1, c.h);
-    ctx.fillStyle = i % 2 ? '#ffd84a' : '#c8901a'; ctx.fillRect(X, c.ty, 1, 1); ctx.fillRect(X, c.ty + c.h - 1, 1, 1); }); // 금빛 술
-  const lis = (i, dy, big) => { const c = col[i], X = x + 3 + i, Y = c.ty + dy; ctx.fillStyle = '#ffd84a'; // 백합 문장
-    if (!big) { ctx.fillRect(X, Y, 1, 3); ctx.fillRect(X - 1, Y + 1, 3, 1); return; }
-    const M = ['...y...', '..yyy..', '..yoy..', 'y.yyy.y', 'yy.y.yy', '.yyoyy.', '...y...', '..y.y..']; // 백합(플뢰르 드 리스)
-    for (let r = 0; r < 8; r++) for (let q = 0; q < 7; q++) { const ch = M[r][q]; if (ch === '.') continue; ctx.fillStyle = ch === 'o' ? '#c8901a' : '#ffd84a'; ctx.fillRect(X - 3 + q, Y + r, 1, 1); } };
-  lis(10, 5, true); lis(4, 3); lis(4, 14); lis(17, 3); lis(17, 14);
+  drawStandardFly(ctx, x + 3, y - 45, t, 52, 19, 7, 14, 4.5, [[9, true], [3, false], [17, false], [24, false], [31, false]]); // 길이 52 · 깃대 쪽 19 → 끝 7 · 제비꼬리 14
+  ctx.restore();
+}
+// 등에 메는 작은 깃발 (시련 중 들고 다니는 것) — 줄이지 않고 원래 크기 도트로 따로 그림: 가는 깃대 + 작은 창끝 + 긴 제비꼬리
+function drawJeanneStandardSmall(ctx, x, y, t, k = 1) {
+  ctx.save(); ctx.globalAlpha *= k; const OL = '#241810';
+  ctx.fillStyle = OL; ctx.fillRect(x - 1, y - 31, 4, 33); ctx.fillStyle = '#7a4e26'; ctx.fillRect(x, y - 31, 2, 32); ctx.fillStyle = '#b07a42'; ctx.fillRect(x, y - 31, 1, 32); // 깃대
+  ctx.fillStyle = OL; ctx.fillRect(x - 2, y - 18, 6, 3); ctx.fillStyle = '#ffd84a'; ctx.fillRect(x - 1, y - 17, 4, 1); // 금빛 고리
+  ctx.fillStyle = OL; ctx.fillRect(x - 1, y - 37, 4, 7); ctx.fillRect(x - 3, y - 34, 8, 3); ctx.fillStyle = '#ffd84a'; ctx.fillRect(x, y - 36, 2, 6); ctx.fillRect(x - 2, y - 33, 6, 1); ctx.fillStyle = '#fff8d0'; ctx.fillRect(x, y - 35, 1, 2); // 작은 창끝
+  drawStandardFly(ctx, x + 2, y - 30, t, 30, 10, 4, 9, 3, [[5, false], [13, false]]); // 길이 30 · 10 → 4
   ctx.restore();
 }
 // 잔 다르크의 깃발: 꽂은 자리에 펄럭이는 깃발 + 금빛 둘레 — 주인이 둘레 안에 있으면 flagT를 채워 공격력·방어·회복
