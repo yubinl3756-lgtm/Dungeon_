@@ -20,17 +20,20 @@ const BANNER_CFG = {
   wake: 9,                                                     // 진형은 플레이어가 이만큼(칸) 가까이 와야 움직이기 시작 — 한꺼번에 몰려오지 않고 한 줄씩 부딪힘
   cap: [0, 13, 14, 18]                                         // 전선별 동시에 '움직이는' 적 최대 수 (자리를 지키는 진형은 세지 않음)
 };
-const BANNER_INTRO_LINES = [ // [임시]
-  '포성이 멎지 않는 강가의 요새. 성벽 너머로 적의 군기가 끝없이 늘어서 있다.',
-  '흰 깃발 하나가 당신의 손에 쥐어진다. 백합과 십자가 수놓인, 한 소녀가 끝까지 놓지 않았던 깃발.',
-  '「칼을 휘두르는 것보다, 이 깃발을 앞으로 옮기는 것이 먼저다.」',
-  '「적을 모두 쓰러뜨릴 필요는 없다. 멈추지 말고 — 나아가라.」'
+const BANNER_INTRO_LINES = [ // [임시] 문지기가 말한 '역사와 전설의 전장' 중 하나 — 1429년 오를레앙
+  '깃발이 기억하는 그날 — 오를레앙, 루아르 강가의 요새.',
+  '포성이 멎지 않는다. 성벽 너머로 적의 군기가 끝없이 늘어서 있다.',
+  '흰 깃발이 당신의 손에 쥐어진다. 한 소녀가 끝까지 놓지 않았던 깃발.',
+  '라 이르의 목소리: 「그 아이는 칼보다 이 깃발을 먼저 들었다. 깃발이 앞으로 가면, 병사들이 따라갔지.」',
+  '「멈추지 마라. 방책을 지키는 기수를 꺾고 — 나아가라.」'
 ];
-const BANNER_WIN_LINES = [ // [임시]
+const BANNER_WIN_LINES = [ // [임시] 라 이르의 마지막 인사 — 완주하면 길드에서 사라지는 이유
   '마지막 전선의 꼭대기. 깃발이 땅에 박히는 순간, 함성이 성벽을 넘어 울려 퍼진다.',
   '그토록 두텁던 적의 진형이 흰 깃발 앞에서 무너져 흩어진다.',
+  '연기 너머, 라 이르가 깃발을 올려다보고 있다. 그의 모습이 조금씩 옅어진다.',
   '「…끝까지 놓지 않았구나. 그 깃발은 칼보다 무겁고, 칼보다 멀리 닿는다.」',
-  '바람에 펄럭이는 흰 깃발 — 잔 다르크의 깃발이 당신을 주인으로 받아들인다.'
+  '「이제 네 것이다. 그 아이도 웃고 있을 거다.」',
+  '라 이르는 빛 속으로 흩어지고 — 잔 다르크의 깃발이 당신을 주인으로 받아들인다.'
 ];
 const BANNER_AGAIN_LINES = [ // [임시] 이미 깃발을 가진 뒤 다시 완주했을 때 — 짧게
   '다시 꼭대기에 깃발이 선다. 흩어지는 적의 군세 너머로 함성이 번진다.'
@@ -93,11 +96,7 @@ class BannerPost {
       ctx.globalAlpha = 0.75; ctx.strokeStyle = warn ? '#ff9a6a' : '#ffe08a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.stroke(); ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(0, 0, R * 0.86, -t, -t + TAU); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); }
     bannerDrawFlag(ctx, x, y, t, 1); }
 }
-function bannerDrawFlag(ctx, x, y, t, k) { const w = Math.sin(t * 6); // 잔 다르크의 깃발 그림 (JeanneBanner와 같은 모양: 깃대 + 흰 깃발 + 금빛 십자)
-  ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(x + 1, y + 2, 7, 2.5, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#8a6a3a'; ctx.fillRect(x, y - 34, 2, 36); ctx.fillStyle = '#ffd84a'; ctx.fillRect(x - 1, y - 36, 4, 2);
-  ctx.fillStyle = '#f4f0e0'; ctx.beginPath(); ctx.moveTo(x + 2, y - 33); ctx.lineTo(x + 20, y - 31 + w * 2); ctx.lineTo(x + 18, y - 24 + w * 2); ctx.lineTo(x + 20, y - 17 + w); ctx.lineTo(x + 2, y - 19); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#ffd84a'; ctx.fillRect(x + 8, y - 29 + Math.round(w), 2, 6); ctx.fillRect(x + 6, y - 27 + Math.round(w), 6, 2); ctx.restore(); }
+function bannerDrawFlag(ctx, x, y, t, k) { drawJeanneStandard(ctx, x, y, t, k); } // 보구 깃발과 같은 그림 (js/entities/projectiles.js)
 
 // 플레이어가 지금 들고 있는 깃발 (걸을 때 등 뒤에서 펄럭임) — 들고 있는 동안만
 function bannerDrawCarried(ctx, game) { const F = game.flagTrial, p = game.player; if (!F || F.over || !F.carry || !p || p.state === 'DEAD') return;
@@ -269,7 +268,7 @@ TRIALS.banner = {
   again: '지거나 그만둬도 잃는 것은 없고, 길드의 라 이르에게 다시 말을 걸면 도전할 수 있습니다',
   winText: '잔 다르크의 깃발을 손에 넣었습니다', winSub: '보구 잔 다르크의 깃발 — 로비의 보구 보관대에서 장착할 수 있습니다', winLines: () => BANNER_WIN_LINES,
   world: 9,
-  W: { name: '깃발을 든 자 — 강가의 요새', trial: true, frontline: true, sanctum: false, deep: false, rooms: 0, waves: 0,
+  W: { name: '깃발을 든 자 — 오를레앙의 요새', trial: true, frontline: true, sanctum: false, deep: false, rooms: 0, waves: 0,
     enemies: [['enemy_camguard_001', 3], ['enemy_ironknight_001', 2], ['enemy_camxbow_001', 2]],
     palette: { style: 'cave', accent: '#ffe08a', floor: ['#4a4436', '#4c4638'], corridor: ['#3a3428', '#3c362a'], wall: '#3e3628', wallTop: '#5e523c', wallFace: '#7e6c4e', faceLine: '#6e5e42', deco: 'rgba(255,224,138,0.28)' } },
   kit: { hp: 90, rarity: ['legendary', 'epic'], lv: 5, buffs: 3 },
@@ -303,14 +302,48 @@ TRIALS.banner = {
 // ── [사용자 결정] 입장: 가웨인(카멜롯 1층)을 쓰러뜨리면 길드에 나타나는 NPC '라 이르' — 시련을 완주하면 사라짐
 //  라 이르(에티엔 드 비뇰): 잔 다르크와 함께 싸운 실존 지휘관. 대사는 [임시]
 GUILD_NPC_LOOK.lahire = { id: 'npc_lahire', look: { sprite: 'knight', body: '#2a3a6a', accent: '#ffd84a' } }; // 프랑스 군청색 + 금빛 장식
-const LAHIRE_MEET_LINES = [ // [임시] 처음 말을 걸었을 때
-  '길드 구석, 낡은 군청색 외투의 사내가 흰 깃발을 벽에 기대 세워 두고 있다.',
-  '「태양의 기사를 쓰러뜨렸다는 게 너로군. 그 소문을 듣고 여기까지 왔다.」',
-  '「나는 라 이르. 한때 한 소녀와 같은 깃발 아래서 싸웠지.」',
-  '「그 아이는 칼을 휘두르지 않았다. 깃발을 들고, 누구보다 앞에서 걸었을 뿐이야.」',
-  '「이 깃발을 들 자격이 있는지 보고 싶다. 그날의 전선을 — 끝까지 걸어 낼 수 있겠나?」'
+const LAHIRE_MEET_LINES = [ // [임시] 개연성: 문지기의 '역사와 전설의 전장' + 멀린의 예언(실제 전승: 잔 다르크는 멀린이 예언한 처녀로 여겨졌음) + 가웨인 처치(카멜롯에서 인정받음)
+  '길드 구석, 빛바랜 군청색 외투의 사내가 흰 깃발을 벽에 기대 세워 두고 있다.',
+  '「카멜롯의 태양을 꺾은 자가 있다기에 와 봤다. 그 마법사가 이 길드에 있다는 소문도 함께.」',
+  '「\'한 여인이 잃은 나라를, 참나무 숲 변경에서 온 처녀가 되찾으리라.\' — 멀린의 예언이다.」',
+  '「우리는 그 예언을 믿었다. 그리고 정말로 한 소녀가 나타났지. 잔 다르크.」',
+  '「나는 라 이르. 그 아이의 깃발 아래서 싸웠던 자다.」',
+  '「문 너머는 역사와 전설의 전장이라더군. 나도 그 전장 중 하나에서 걸어 나왔다.」',
+  '「그 아이가 떠난 뒤로, 이 깃발은 다음 주인을 기다려 왔다. 예언을 남긴 마법사의 왕국에서 인정받은 너라면…」',
+  '「오를레앙. 그날의 전선을 깃발이 기억하는 그대로 걸어 봐라. 끝까지 걸어 낸다면 — 깃발은 네 것이다.」'
 ];
-const LAHIRE_DONE_LINE = '「…그 깃발, 이제 네 것이다. 그 아이도 웃고 있을 거다.」';
+const LAHIRE_ROWS = [ // [사용자 요청] 라 이르 전용 도트 (20×28): 붉은 깃털 샐릿 투구 · 적갈색 수염 · 군청 전투복에 금빛 백합 · 붉은 띠 · 군청 망토 · 땅에 짚은 장검
+  '........rr..........',
+  '.......rrrk.........',
+  '......krrrkk........',
+  '.....kWWmmmmk.......',
+  '....kWmmmmmmMk......',
+  '....kmmmmmmmMk......',
+  '...kMMMMMMMMMMk.....',
+  '....khssssssHk...ky.',
+  '....khkssskshk..kyYk',
+  '....khssSsssHk...kk.',
+  '....khhsssshHk...kk.',
+  '....khhhhhhhHk...kn.',
+  '.....khhhhhHk...kssk',
+  '...kkkkmmmmkkkkksssk',
+  '..kmWmkaayaakmWkyyyyk',
+  '..kmmkcayyyaakmmkeek.',
+  '..kMkcaYayaYakMkkeEk.',
+  '..kAkcaaaaaaaakAkeEk.',
+  '..kAkarrrrrrrrkAkeEk.',
+  '..kAkcaaaaaaaakAkeEk.',
+  '..kAkcaaayaaaakAkeEk.',
+  '..kAkaaayyyaaakAkeEk.',
+  '..kAAkaaaaaaakAAkeEk.',
+  '...kAkMMkkMMkkAkkeEk.',
+  '...kAkmmk.kmmkAk.kek.',
+  '....kkmmk.kmmkk...k..',
+  '....kdddk.kdddk......',
+  '...kddddk.kddddk.....'
+];
+const LAHIRE_PAL = { k: '#141018', W: '#eef2f8', m: '#b8c2d0', M: '#7a8496', s: '#e2b48a', S: '#b07c5a', h: '#8a4a2a', H: '#5a2e1a', a: '#2c3c84', A: '#1a2456', c: '#4a62b4', y: '#ffd84a', Y: '#b88a2a', r: '#b83a3a', n: '#6a4628', d: '#3a2a1a', e: '#dfe6ee', E: '#9aa4b2' };
+let _lahireSpr = null; function lahireSprite() { return _lahireSpr || (_lahireSpr = bakeSprite(LAHIRE_ROWS, LAHIRE_PAL)); }
 function lahireAvailable(sv) { return !!(sv && sv.merlin && (sv.merlin.quest || 0) >= 6 && !(sv.lahire && sv.lahire.done)); } // 가웨인 처치(카멜롯 1층 = 멀린 퀘스트 6) · 완주 전
 class LahireNpc {
   constructor(x, y) { this.x = x; this.y = y; this.radius = 28; this.bubble = null; }
@@ -321,8 +354,11 @@ class LahireNpc {
     const ask = () => game.askTrial(BANNER_TRIAL_ID);
     if (!(sv.lahire && sv.lahire.met)) { game.playCutscene(LAHIRE_MEET_LINES, { always: true, force: true, focus: { x: this.x, y: this.y - 10 }, done: () => { sv.lahire = Object.assign({}, sv.lahire, { met: true }); writeSave(sv); ask(); } }); return; }
     ask(); }
-  render(ctx, game) { if (!lahireAvailable(game.save)) return; const x = Math.round(this.x), y = Math.round(this.y);
-    bannerDrawFlag(ctx, x + 12, y + 2, game ? game.time * 0.5 : 0, 1); // 벽에 기대 세운 흰 깃발
-    npcDraw(ctx, 'lahire', x, y - 6, 1, game); }
+  render(ctx, game) { if (!lahireAvailable(game.save)) return; const x = Math.round(this.x), y = Math.round(this.y), t = game ? game.time : 0;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.12 + 0.05 * Math.sin(t * 2); ctx.fillStyle = '#ffe08a'; ctx.beginPath(); ctx.ellipse(x + 4, y + 2, 22, 8, 0, 0, TAU); ctx.fill(); ctx.restore(); // 발밑 금빛 기운
+    drawJeanneStandard(ctx, x + 13, y + 2, t * 0.5, 1); // 곁에 세워 둔 흰 깃발 (도트가 번지지 않게 원래 크기)
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(x, y + 3, 9, 2.5, 0, 0, TAU); ctx.fill();
+    drawSprite(ctx, lahireSprite(), x, y + 4 + Math.round(Math.sin(t * 1.6) * 0.5));
+    if (game && Math.random() < 0.06) game.effects.part(x + randInt(-8, 8), y - randInt(0, 20), 0, -14, { color: '#fff0b0', life: 0.9, size: 1, size2: 0, drag: 1, add: true }); }
   renderTop(ctx) { if (this.bubble && this.bubble.t > 0) { this.bubble.t -= 1 / 60; drawBubble(ctx, Math.round(this.x), Math.round(this.y) - 30, this.bubble.text); } }
 }

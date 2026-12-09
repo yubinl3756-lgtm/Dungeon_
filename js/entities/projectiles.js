@@ -1708,6 +1708,32 @@ class TwinDragonCombo {
         world.effects.ring(p.x, p.y, 28, '#7ac8ff'); world.addShake && world.addShake(0.2, 4); world.zones.push(new TreasureFx('twindragon', p, { x: p.x, y: p.y, ang: this.ang, T })); this.alive = false; } } }
   render() {}
 }
+// [사용자 요청] 잔 다르크의 깃발 그림 (보구·시련·라 이르 공통): 굵은 나무 깃대 + 금빛 백합 창끝·고리 + 펄럭이는 제비꼬리 흰 깃발 · 금빛 술 · 백합 문장
+function drawJeanneStandard(ctx, x, y, t, k = 1) {
+  ctx.save(); ctx.globalAlpha *= k; const OL = '#241810';
+  ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(x + 1, y + 2, 9, 3, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = OL; ctx.fillRect(x - 1, y - 47, 5, 50); ctx.fillStyle = '#7a4e26'; ctx.fillRect(x, y - 47, 3, 49); ctx.fillStyle = '#b07a42'; ctx.fillRect(x, y - 47, 1, 49); // 깃대 (외곽선·밝은 면)
+  ctx.fillStyle = '#5a3a1a'; for (let j = y - 42; j < y - 2; j += 7) ctx.fillRect(x + 2, j, 1, 3); // 나뭇결
+  ctx.fillStyle = '#8a94a4'; ctx.fillRect(x, y + 1, 3, 2); ctx.fillStyle = '#c8d0dc'; ctx.fillRect(x + 1, y + 3, 1, 1); // 쇠 물미
+  for (const fy of [y - 9, y - 28]) { ctx.fillStyle = OL; ctx.fillRect(x - 2, fy - 1, 7, 4); ctx.fillStyle = '#ffd84a'; ctx.fillRect(x - 1, fy, 5, 1); ctx.fillStyle = '#c8901a'; ctx.fillRect(x - 1, fy + 1, 5, 1); } // 금빛 고리
+  const fx = x + 1, top = y - 48; // 금빛 백합 창끝
+  ctx.fillStyle = OL; ctx.fillRect(fx - 5, top - 1, 11, 3); ctx.fillRect(fx - 2, top - 11, 5, 11); ctx.fillRect(fx - 5, top - 7, 3, 6); ctx.fillRect(fx + 3, top - 7, 3, 6);
+  ctx.fillStyle = '#ffd84a'; ctx.fillRect(fx - 4, top, 9, 1); ctx.fillRect(fx - 1, top - 9, 3, 9); ctx.fillRect(fx, top - 10, 1, 1); ctx.fillRect(fx - 4, top - 6, 1, 4); ctx.fillRect(fx + 4, top - 6, 1, 4); ctx.fillRect(fx - 3, top - 3, 1, 1); ctx.fillRect(fx + 3, top - 3, 1, 1);
+  ctx.fillStyle = '#c8901a'; ctx.fillRect(fx + 1, top - 8, 1, 7); ctx.fillStyle = '#fff8d0'; ctx.fillRect(fx - 1, top - 8, 1, 4);
+  const L = 26, H = 20, f0 = y - 45, col = []; // 깃발: 깃대에서 바람 쪽으로 펄럭임 (끝으로 갈수록 크게)
+  for (let i = 0; i < L; i++) { const ph = t * 6 - i * 0.32, wv = Math.sin(ph) * 2.2 * (i / L), ty = Math.round(f0 + wv + i * 0.08), h = H - Math.round(i * 0.1), notch = i > L - 8 ? Math.round((i - (L - 8)) * 0.9) : 0; col.push({ ty, h, notch, sh: Math.cos(ph) }); }
+  ctx.fillStyle = OL; col.forEach((c, i) => { const X = x + 3 + i; if (c.notch) { ctx.fillRect(X, c.ty - 1, 1, (c.h >> 1) - c.notch + 2); ctx.fillRect(X, c.ty + (c.h >> 1) + c.notch - 1, 1, c.h - (c.h >> 1) - c.notch + 2); } else ctx.fillRect(X, c.ty - 1, 1, c.h + 2); });
+  { const c = col[L - 1]; ctx.fillRect(x + 3 + L, c.ty, 1, (c.h >> 1) - c.notch); ctx.fillRect(x + 3 + L, c.ty + (c.h >> 1) + c.notch, 1, c.h - (c.h >> 1) - c.notch); }
+  col.forEach((c, i) => { const X = x + 3 + i; ctx.fillStyle = c.sh > 0.35 ? '#ffffff' : c.sh < -0.35 ? '#d6ceb4' : '#f2ecd8';
+    if (c.notch) { ctx.fillRect(X, c.ty, 1, (c.h >> 1) - c.notch); ctx.fillRect(X, c.ty + (c.h >> 1) + c.notch, 1, c.h - (c.h >> 1) - c.notch); } else ctx.fillRect(X, c.ty, 1, c.h);
+    ctx.fillStyle = i % 2 ? '#ffd84a' : '#c8901a'; ctx.fillRect(X, c.ty, 1, 1); ctx.fillRect(X, c.ty + c.h - 1, 1, 1); }); // 금빛 술
+  const lis = (i, dy, big) => { const c = col[i], X = x + 3 + i, Y = c.ty + dy; ctx.fillStyle = '#ffd84a'; // 백합 문장
+    if (!big) { ctx.fillRect(X, Y, 1, 3); ctx.fillRect(X - 1, Y + 1, 3, 1); return; }
+    const M = ['...y...', '..yyy..', '..yoy..', 'y.yyy.y', 'yy.y.yy', '.yyoyy.', '...y...', '..y.y..']; // 백합(플뢰르 드 리스)
+    for (let r = 0; r < 8; r++) for (let q = 0; q < 7; q++) { const ch = M[r][q]; if (ch === '.') continue; ctx.fillStyle = ch === 'o' ? '#c8901a' : '#ffd84a'; ctx.fillRect(X - 3 + q, Y + r, 1, 1); } };
+  lis(10, 5, true); lis(4, 3); lis(4, 14); lis(17, 3); lis(17, 14);
+  ctx.restore();
+}
 // 잔 다르크의 깃발: 꽂은 자리에 펄럭이는 깃발 + 금빛 둘레 — 주인이 둘레 안에 있으면 flagT를 채워 공격력·방어·회복
 class JeanneBanner {
   constructor(owner, T) { this.owner = owner; this.T = T; this.x = owner.x; this.y = owner.y; this.t = 0; this.alive = true; }
@@ -1718,10 +1744,8 @@ class JeanneBanner {
   render(ctx) { const T = this.T, k = Math.min(1, this.t / 0.3, (T.life - this.t) / 0.5), x = Math.round(this.x), y = Math.round(this.y), w = Math.sin(this.t * 6);
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(x, y); ctx.scale(1, 0.7); ctx.globalAlpha = 0.1 * k; ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.arc(0, 0, T.r, 0, TAU); ctx.fill();
     ctx.globalAlpha = 0.7 * k; ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, T.r, 0, TAU); ctx.stroke(); ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(0, 0, T.r * 0.85, -this.t, -this.t + TAU); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
-    ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = '#8a6a3a'; ctx.fillRect(x, y - 34, 2, 36); ctx.fillStyle = '#ffd84a'; ctx.fillRect(x - 1, y - 36, 4, 2); // 깃대
-    ctx.fillStyle = '#f4f0e0'; ctx.beginPath(); ctx.moveTo(x + 2, y - 33); ctx.lineTo(x + 20, y - 31 + w * 2); ctx.lineTo(x + 18, y - 24 + w * 2); ctx.lineTo(x + 20, y - 17 + w); ctx.lineTo(x + 2, y - 19); ctx.closePath(); ctx.fill(); // 흰 깃발
-    ctx.fillStyle = '#ffd84a'; ctx.fillRect(x + 8, y - 29 + Math.round(w), 2, 6); ctx.fillRect(x + 6, y - 27 + Math.round(w), 6, 2); // 금빛 십자 (백합 대신 간단히)
-    ctx.restore(); }
+    drawJeanneStandard(ctx, x, y, this.t, k);
+  }
 }
 // 아론다이트: 호수의 검 상태 — 주인 발밑 물결 고리, 공격(마우스) 중이면 every초마다 조준 방향으로 푸른 검기
 class ArondightAura {
