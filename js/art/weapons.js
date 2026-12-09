@@ -7,6 +7,36 @@
 //        y 금색, r 빨강, s 시위, w 흰색, .=투명
 // ════════════════════════════════════════════
 Object.assign(WPIX, {
+  // ── [사용자 요청] 무기 29종 추가
+  bolas: { auto: true, p: [2, 2], rows: ['...mm..mm', '..mmmssmm', 'gggsmm.mm', '...s.....'] },
+  hatchet: { auto: true, p: [1, 2], rows: ['.......aa..', '......acca.', 'dddddddacca', '.......aa..'] },
+  blowgun: { auto: true, p: [2, 1], rows: ['..y.......y..', 'ddydddddddydo', '..y.......y..'] },
+  quarterstaff: { auto: true, p: [8, 1], rows: ['......................', 'nnddddddddddddddddddnn', '......................'] },
+  pebblestaff: { auto: true, p: [3, 2], rows: ['..........oo.', '.........owoo', 'dddddddddoooo', '..........oo.'] },
+  capgun: { auto: true, p: [2, 3], rows: ['.cccccc.', '.aaaaaao', '.ayyyya.', '.gg.....', '.gg.....'] },
+  cutlass: { auto: true, p: [2, 2], rows: ['.yyy...........', 'yg..ccccccccc..', 'yggyaaaaaaaaaaa', '.yyy.bbbbbbbbb.'] },
+  sporestaff: { auto: true, p: [3, 2], rows: ['.........ooo.', '........ooooo', 'dddddddddowo.', '.........d.d.'] },
+  chainwhip: { auto: true, p: [1, 1], rows: ['....m.m.m.m.m...', 'gggnmnmnmnmnmnmm', '...m.m.m.m.m....'] },
+  flarepistol: { auto: true, p: [2, 3], rows: ['..aaaaaaa.', '.aaccccaoo', '.abbbbbb..', '.gg.......', '.gg.......'] },
+  tomahawk: { auto: true, p: [1, 2], rows: ['.......rr..', '......aaca.', 'dddddddacca', '......aaa..'] },
+  handcannon: { auto: true, p: [3, 4], rows: ['..nnnnnnnnnn', '.naaaaaaaaan', 'enaccccccaan', 'eenaaaaaaaan', '.e.nnnnnnnn.'] },
+  compoundxbow: { auto: true, p: [3, 3], rows: ['.........a.', '........ma.', '.ddddddddma', 'nnnnnnnnnms', '.dd.....ma.', '..d......a.'] },
+  zweihander: { auto: true, p: [3, 2], rows: ['...mm.................', '...mm.ccccccccccccccc.', 'gggmmmaaaaaaaaaaaaaaaw', '...mm.bbbbbbbbbbbbbbb.', '...mm.................'] },
+  stormpistol: { auto: true, p: [2, 3], rows: ['..ccccccc.o.', '.aaaaaaaaoo.', '.abbbbbbb.o.', '.gg.........', '.gg.........'] },
+  bonestaff: { auto: true, p: [3, 2], rows: ['.........www.', '........wnwnw', 'dddddddddwwww', '.........w.w.'] },
+  ironfist: { auto: true, p: [1, 2], rows: ['..aaaa.', '.acaca.', 'gaaaaaa', '.acaca.', '..aaaa.'] },
+  netgun: { auto: true, p: [3, 4], rows: ['.......o.o.', '..aaaaaaoao', '.accccccooo', '.aaaaaaaoao', '..gg...o.o.', '..gg.......'] },
+  vinestaff: { auto: true, p: [3, 2], rows: ['.........a.a.', '........aoaoa', 'dddddddddaoaa', '........a.a..'] },
+  sunbow: { auto: true, p: [5, 6], rows: ['.y.....', '.sa....', '.s.a...', '.s..a..', '.s...a.', '.s...a.', '.s...yo', '.s...a.', '.s...a.', '.s..a..', '.s.a...', '.sa....', '.y.....'] },
+  gravityhammer: { auto: true, p: [1, 2], rows: ['........aaaaa', '........aoooa', 'dddddddyaowoa', '........aoooa', '........aaaaa'] },
+  twinmoon: { auto: true, p: [1, 2], rows: ['..y..ccccc..', 'ggyyaaaaaaa.', '..y.........', '..y..ccccc..', 'ggyyaaaaaaa.'] },
+  bloodbow: { auto: true, p: [5, 6], rows: ['.r.....', '.sa....', '.s.a...', '.s..a..', '.s...a.', '.s...a.', '.s...ar', '.s...a.', '.s...a.', '.s..a..', '.s.a...', '.sa....', '.r.....'] },
+  shardgun: { auto: true, p: [2, 3], rows: ['.ccccccc..o..', '.aaaaaaaaooo.', '.bbbbbbbb.o..', '.gg..........', '.gg..........'] },
+  siegemortar: { auto: true, p: [4, 5], rows: ['..nnnnnnnnn...', '.naaaaaaaaanoo', '.naccccccaanoo', '.naaaaaaaaanoo', '..nnnnnnnnn...', '...ee..ee.....', '..ee....ee....'] },
+  soulreaper: { auto: true, p: [3, 2], rows: ['..........ccc.', '.........c..oc', 'eeeeeeeeeec.o.', '.........c....', '..........c...'] },
+  thunderking: { auto: true, p: [1, 2], rows: ['.........yaaay', '.........aoooa', 'nnnnnnnnnaowoa', '.........aoooa', '.........yaaay'] },
+  galeblade: { auto: true, p: [3, 2], rows: ['..yy...............', '.y..y.ccccccccccc..', 'ggyyyyaaaaaaaaaaaaw', '.y..y.bbbbbbbbbbb..', '..yy...............'] },
+  starshower: { auto: true, p: [3, 2], rows: ['..........o..o', '.........yooo.', 'dddddddddyowoo', '.........yooo.', '..........o..o'] },
   // ── [사용자 요청] 무기 20종 추가
   peashooter: { auto: true, p: [2, 2], rows: ['..cccccccc.', '.aaaaaaaaao', '.abbbbbbbb.', '.gg........', '.gg........'] },
   sickle: { auto: true, p: [1, 3], rows: ['.......aac..', '.........ac.', '..........a.', 'ddddddddmma.'] },
@@ -173,6 +203,7 @@ Object.assign(WPIX, {
 });
 
 Object.assign(WEAPON_SPRITE, {
+  weapon_bolas_001: 'bolas', weapon_hatchet_001: 'hatchet', weapon_blowgun_001: 'blowgun', weapon_quarterstaff_001: 'quarterstaff', weapon_pebblestaff_001: 'pebblestaff', weapon_capgun_001: 'capgun', weapon_cutlass_001: 'cutlass', weapon_sporestaff_001: 'sporestaff', weapon_chainwhip_001: 'chainwhip', weapon_flarepistol_001: 'flarepistol', weapon_tomahawk_001: 'tomahawk', weapon_handcannon_001: 'handcannon', weapon_compoundxbow_001: 'compoundxbow', weapon_zweihander_001: 'zweihander', weapon_stormpistol_001: 'stormpistol', weapon_bonestaff_001: 'bonestaff', weapon_ironfist_001: 'ironfist', weapon_netgun_001: 'netgun', weapon_vinestaff_001: 'vinestaff', weapon_sunbow_001: 'sunbow', weapon_gravityhammer_001: 'gravityhammer', weapon_twinmoon_001: 'twinmoon', weapon_bloodbow_001: 'bloodbow', weapon_shardgun_001: 'shardgun', weapon_siegemortar_001: 'siegemortar', weapon_soulreaper_001: 'soulreaper', weapon_thunderking_001: 'thunderking', weapon_galeblade_001: 'galeblade', weapon_starshower_001: 'starshower',
   weapon_peashooter_001: 'peashooter', weapon_sickle_001: 'sickle', weapon_bamboospear_001: 'bamboospear', weapon_candlewand_001: 'candlewand', weapon_thornwhip_001: 'thornwhip', weapon_recurve_001: 'recurve', weapon_magnetgun_001: 'magnetgun', weapon_inkbrush_001: 'inkbrush', weapon_warfan_001: 'warfan', weapon_hailcannon_001: 'hailcannon', weapon_moonblade_001: 'moonblade', weapon_sandstaff_001: 'sandstaff', weapon_anchor_001: 'anchor', weapon_spiritbow_001: 'spiritbow', weapon_thunderlance_001: 'thunderlance', weapon_glaciermortar_001: 'glaciermortar', weapon_prismbeam_001: 'prismbeam', weapon_ravenstaff_001: 'ravenstaff', weapon_tidetrident_001: 'tidetrident', weapon_novacannon_001: 'novacannon',
   weapon_heatgatling_001: 'heatgatling', weapon_bloodpact_001: 'bloodpact', weapon_dicegun_001: 'dicegun', weapon_seasonstaff_001: 'seasonstaff', weapon_echopistol_001: 'echopistol', weapon_sprintspear_001: 'sprintspear', // 새 메커니즘
   weapon_beasthorn_001: 'beasthorn', weapon_wisplantern_001: 'wisplantern', weapon_golemcore_001: 'golemcore', // 소환 무기
