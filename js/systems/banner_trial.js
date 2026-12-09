@@ -16,7 +16,7 @@ const BANNER_CFG = {
   holdNeed: 60, holdR: 64, resolveMax: 100, lastStand: 30, rallyGain: 25, // 신념이 30 아래로 떨어지면 한 번, 깃발이 외치며 적을 밀쳐 내고 신념 +25
   drainPerFoe: 2.2, drainFoeCap: 8, drainAway: 14, regen: 3, // 신념: 둘레 안 적 1마리당 초당 -2.2(최대 -8) · 자리를 비우면 초당 -14 · 둘레가 비면 초당 +3
   flagAtk: 0.25, flagGuard: 0.2,                               // 세운 깃발 둘레 안: 공격력 +25%·받는 피해 -20% (잔 다르크의 깃발 효과와 같은 방식)
-  linger: 4,                                                   // 이만큼(초) 앞으로 나아가지 못하면 뒤에서 추격대 (앞에 방책이 서 있으면 멈춤)
+  linger: 6,                                                   // 이만큼(초) 앞으로 나아가지 못하면 뒤에서 추격대 (앞에 방책이 서 있으면 멈춤)
   wake: 9,                                                     // 진형은 플레이어가 이만큼(칸) 가까이 와야 움직이기 시작 — 한꺼번에 몰려오지 않고 한 줄씩 부딪힘
   cap: [0, 13, 14, 18]                                         // 전선별 동시에 '움직이는' 적 최대 수 (자리를 지키는 진형은 세지 않음)
 };
@@ -219,9 +219,10 @@ function bannerTick(game, dt) {
   if (p.state === 'DEAD') return;
   if (F.stage === 1 || F.stage === 3) { // 진격·돌파: 멈추면 포위됨
     bannerGateCheck(game, R); bannerWake(game, R);
-    if (p.y < F.bestY - TILE || bannerGateAhead(game, R)) { F.bestY = Math.min(F.bestY, p.y); F.lingerT = 0; } else F.lingerT += step; // 방책 앞에서 기수와 싸우는 동안은 추격대 없음
-    if (F.lingerT >= C.linger && bannerAlive(game) < C.cap[F.stage]) { F.lingerT = 0; let k = 0; const pty = Math.floor(p.y / TILE) + 4;
-      for (const dx of [-3, 3]) if (bannerFoe(game, F.stage === 3 ? 'enemy_ironknight_001' : 'enemy_camguard_001', R.cx + dx, Math.min(pty, R.y0 + R.h - 2), R)) k++;
+    const G = bannerGateAhead(game, R), atGate = G && Math.floor(p.y / TILE) - G.row <= 8; // [버그 수정] 방책이 '앞 어딘가'에만 있어도 추격대가 꺼지던 것 → 방책 바로 앞(8칸)에서만
+    if (p.y < F.bestY - TILE || atGate) { F.bestY = Math.min(F.bestY, p.y); F.lingerT = 0; } else F.lingerT += step; // 방책 앞에서 기수와 싸우는 동안은 추격대 없음
+    if (F.lingerT >= (F.stage === 1 ? C.linger + 2 : C.linger) && bannerAlive(game) < C.cap[F.stage]) /* 진격은 진형과 싸우는 시간이 길어 2초 더 여유 */ { F.lingerT = 0; let k = 0; const pty = Math.floor(p.y / TILE) + 4;
+      for (const dx of F.stage === 3 ? [0] : [-3, 3]) if (bannerFoe(game, F.stage === 3 ? 'enemy_ironknight_001' : 'enemy_camguard_001', R.cx + dx, Math.min(pty, R.y0 + R.h - 2), R)) k++; // 돌파: 추격대 1명 (방책 사이에서 이미 압박이 큼)
       if (k) { game.effects.text(p.x, p.y - 30, '멈추면 포위된다 — 전진하라!', '#ff9a6a', true); } }
     F.flankT -= step; if (F.flankT <= 0) { F.flankT = F.stage === 3 ? 2.4 : 2.8; if (bannerAlive(game) < C.cap[F.stage]) bannerFlank(game, R, F.stage === 3 ? 3 : 2, F.stage === 3 ? ['enemy_camguard_001', 'enemy_camxbow_001', 'enemy_ironknight_001'] : ['enemy_camguard_001', 'enemy_camxbow_001']); }
     F.volleyT -= step; if (F.volleyT <= 0) { F.volleyT = F.stage === 3 ? 2.6 : 3.2; F.volleyN = (F.volleyN || 0) + 1; if (F.stage === 3 || F.volleyN % 2 === 0) bannerVolleyLine(game, R); else bannerVolleyAhead(game, R); } // 제1전선: 앞쪽 화살비와 한 줄 화살비를 번갈아
@@ -301,7 +302,7 @@ TRIALS.banner = {
 //  라 이르(에티엔 드 비뇰): 잔 다르크와 함께 싸운 실존 지휘관. 대사는 [임시]
 GUILD_NPC_LOOK.lahire = { id: 'npc_lahire', look: { sprite: 'knight', body: '#2a3a6a', accent: '#ffd84a' } }; // 프랑스 군청색 + 금빛 장식
 const LAHIRE_MEET_LINES = [ // [임시] 개연성: 문지기의 '역사와 전설의 전장' + 멀린의 예언(실제 전승: 잔 다르크는 멀린이 예언한 처녀로 여겨졌음) + 가웨인 처치(카멜롯에서 인정받음)
-  '길드 구석, 빛바랜 군청색 외투의 사내가 흰 깃발을 벽에 기대 세워 두고 있다.',
+  '길드 구석, 빛바랜 군청색 외투의 사내가 긴 흰 깃발을 곁에 세워 두고 서 있다.',
   '「카멜롯의 태양을 꺾은 자가 있다기에 와 봤다. 그 마법사가 이 길드에 있다는 소문도 함께.」',
   '「\'한 여인이 잃은 나라를, 참나무 숲 변경에서 온 처녀가 되찾으리라.\' — 멀린의 예언이다.」',
   '「우리는 그 예언을 믿었다. 그리고 정말로 한 소녀가 나타났지. 잔 다르크.」',
@@ -357,7 +358,7 @@ class LahireNpc {
   label(game) { return lahireAvailable(game.save) ? (game.save.lahire && game.save.lahire.done ? '[E] 라 이르 — 작별 인사' : '[E] 깃발을 든 사내 — 라 이르') : null; }
   get labelColor() { return '#ffe08a'; }
   interact(game) { const sv = game.save; if (!lahireAvailable(sv)) return; SFX.play('ui');
-    if (game.coop) { this.bubble = { text: '「그 전선은 혼자 걸어야 한다. 동료와 헤어진 뒤에 다시 오게.」', t: 3.5 }; return; } // 솔로 전용
+    if (game.coop) { this.bubble = { text: sv.lahire && sv.lahire.done ? '「…동료들과 함께로군. 혼자일 때 다시 와라. 할 말이 있다.」' : '「그 전선은 혼자 걸어야 한다. 동료와 헤어진 뒤에 다시 오게.」', t: 3.5 }; return; } // 솔로 전용 (작별 인사도 혼자일 때)
     if (sv.lahire && sv.lahire.done) { game.playCutscene(LAHIRE_FAREWELL_LINES, { always: true, force: true, focus: { x: this.x, y: this.y - 10 }, done: () => { // 작별 → 사라짐 (저장)
         sv.lahire = Object.assign({}, sv.lahire, { gone: true }); writeSave(sv); game.effects.burst(this.x, this.y - 10, '#ffe08a', 24); game.effects.rays(this.x, this.y - 12, '#fff4c0', 12, 50, 0.8); game.effects.skyBeam(this.x, this.y, '#ffe08a', 0, 6); SFX.play('solomon', 0.15); } }); return; }
     const ask = () => game.askTrial(BANNER_TRIAL_ID);
