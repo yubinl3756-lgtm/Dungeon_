@@ -114,7 +114,7 @@ const markDirty = () => { fileDirty = true; scoresView = null; };
 setInterval(() => { if (fileDirty) { fileDirty = false; try { fs.writeFileSync(SCORE_FILE, JSON.stringify(scores)); } catch (e) { /* 무시 */ } } }, 60000);
 setInterval(() => { ghSave(); }, 5 * 60000);
 let shuttingDown = false;
-process.on('SIGTERM', async () => { if (shuttingDown) return; shuttingDown = true; try { fs.writeFileSync(SCORE_FILE, JSON.stringify(scores)); } catch (e) { /* 무시 */ } try { await Promise.race([ghSave(), new Promise((r) => setTimeout(r, 8000))]); } catch (e) { /* 무시 */ } process.exit(0); });
+process.on('SIGTERM', async () => { if (shuttingDown) return; shuttingDown = true; try { fs.writeFileSync(SCORE_FILE, JSON.stringify(scores)); } catch (e) { /* 무시 */ } try { fs.writeFileSync(TEL_FILE, telSnapshot()); } catch (e) { /* 무시 */ } if (telDirty) { telDirty = false; TEL_GH.dirty = true; } try { await Promise.race([Promise.all([ghSave(), telGhSave()]), new Promise((r) => setTimeout(r, 8000))]); } catch (e) { /* 무시 */ } process.exit(0); });
 // 보여 줄 랭킹은 분야별 상위 15개만, 한 번 만든 응답(압축본·ETag)을 바뀔 때까지 재사용 → 같은 내용이면 304(내용 없음)
 const SCORE_VIEW = 15;
 let scoresView = null;
@@ -125,6 +125,54 @@ function scoresResponse() {
   return scoresView;
 }
 ghLoad();
+
+// ── 플레이 데이터 (익명): 한 판 요약을 모아 밸런스 조정에 씀 — 이름·계정·IP는 저장하지 않음
+//  저장: 누적 집계(agg) + 최근 1,000판 원본 + 익명 기기 번호 목록 → 파일, GH_TOKEN이 있으면 scores 브랜치의 telemetry.json에도
+//  보기: GET /api/telemetry (집계 JSON) · /stats.html (표)
+const TEL_FILE = path.join(__dirname, 'telemetry.json'), TEL_GH = { file: 'telemetry.json', sha: null, dirty: false };
+let tel = { since: Date.now(), agg: { runs: 0, wins: 0, quits: 0, sec: 0, mob: 0, coop: 0, hero: {}, line: {}, weapon: {}, stage: {}, deathStage: {}, boss: {}, tut: { done: 0, skip: {} } }, recent: [], dids: [] }, telDirty = false;
+try { const j = JSON.parse(fs.readFileSync(TEL_FILE, 'utf8')); if (j && j.agg) tel = j; } catch (e) { /* 처음 */ }
+let telDid = new Set(tel.dids || []);
+const telIpAt = new Map(), TEL_ID = /^[a-z0-9_]{1,40}$/;
+function telBump(map, key, win, stage, kills, sec) { if (!TEL_ID.test(key)) return; const r = map[key] || (map[key] = { n: 0, w: 0, st: 0, k: 0, s: 0 }); r.n++; if (win) r.w++; r.st += stage; r.k += kills; r.s += sec; }
+function telRecord(ip, b) {
+  const now = Date.now(), rk = ip + '|' + (b.type === 'tut' ? 'tut' : 'run'); if (now - (telIpAt.get(rk) || 0) < 8000) return false; telIpAt.set(rk, now); /* 너무 자주 보내기 막기 (종류마다 따로) */ if (telIpAt.size > 5000) telIpAt.clear();
+  const n = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0))), A = tel.agg, did = /^[a-z0-9]{10}$/.test(b.did || '') ? b.did : '';
+  if (did && !telDid.has(did) && telDid.size < 50000) telDid.add(did);
+  if (b.type === 'tut') { const st = n(b.step, 20); if (b.skipped) A.tut.skip[st] = (A.tut.skip[st] || 0) + 1; else A.tut.done++; telDirty = true; return true; }
+  if (b.type !== 'run' || !TEL_ID.test(b.hero || '')) return false;
+  const win = !!b.victory, stage = n(b.stage, 400), kills = n(b.kills, 50000), sec = n(b.sec, 6 * 3600), deep = n(b.deep, 300);
+  const weapons = (Array.isArray(b.weapons) ? b.weapons : []).map(String).filter((w) => TEL_ID.test(w)).slice(0, 4);
+  A.runs++; if (win) A.wins++; if (b.quit) A.quits++; A.sec += sec; if (b.mob) A.mob++; if (n(b.coop, 4) > 1) A.coop++;
+  telBump(A.hero, b.hero, win, stage, kills, sec); if (b.line) telBump(A.line, String(b.line), win, stage, kills, sec);
+  for (const w of new Set(weapons)) telBump(A.weapon, w, win, stage, kills, sec);
+  A.stage[stage] = (A.stage[stage] || 0) + 1; if (!win && !b.quit) { A.deathStage[stage] = (A.deathStage[stage] || 0) + 1; const bs = String(b.boss || ''); if (TEL_ID.test(bs)) A.boss[bs] = (A.boss[bs] || 0) + 1; }
+  tel.recent.push({ at: now, hero: b.hero, line: TEL_ID.test(b.line || '') ? b.line : '', weapons, stage, label: String(b.label || '').slice(0, 12), deep, kills, win, quit: !!b.quit, sec, boss: TEL_ID.test(b.boss || '') ? b.boss : '', bossRoom: !!b.bossRoom, mob: !!b.mob, coop: n(b.coop, 4) || 1 });
+  if (tel.recent.length > 1000) tel.recent.splice(0, tel.recent.length - 1000);
+  telDirty = true; return true;
+}
+function telSnapshot() { tel.dids = [...telDid]; return JSON.stringify(tel); }
+function telSummary() {
+  const A = tel.agg, rows = (m) => Object.entries(m).map(([id, r]) => ({ id, runs: r.n, winRate: +(r.w / r.n).toFixed(3), avgStage: +(r.st / r.n).toFixed(1), avgKills: Math.round(r.k / r.n), avgMin: +(r.s / r.n / 60).toFixed(1) })).sort((a, b) => b.runs - a.runs);
+  return { since: tel.since, players: telDid.size, runs: A.runs, wins: A.wins, quits: A.quits, avgMin: A.runs ? +(A.sec / A.runs / 60).toFixed(1) : 0, mobileShare: A.runs ? +(A.mob / A.runs).toFixed(3) : 0, coopRuns: A.coop,
+    heroes: rows(A.hero), lines: rows(A.line), weapons: rows(A.weapon), reachedStage: A.stage, deathStage: A.deathStage, bossDeaths: A.boss, tutorial: A.tut, recent: tel.recent.slice(-30).reverse() };
+}
+async function telGhSave() {
+  if (!GH.token || !GH.repo || !TEL_GH.dirty) return; TEL_GH.dirty = false;
+  try {
+    if (!TEL_GH.sha) { const g = await ghApi('/contents/' + TEL_GH.file + '?ref=' + GH.branch); if (g.ok) TEL_GH.sha = (await g.json()).sha; }
+    const r = await ghApi('/contents/' + TEL_GH.file, { method: 'PUT', body: JSON.stringify({ message: 'telemetry update', branch: GH.branch, sha: TEL_GH.sha || undefined, content: Buffer.from(telSnapshot()).toString('base64') }) });
+    if (r.ok) TEL_GH.sha = (await r.json()).content.sha; else { if (r.status === 409 || r.status === 422) TEL_GH.sha = null; TEL_GH.dirty = true; console.log('telemetry GitHub save failed', r.status); }
+  } catch (e) { TEL_GH.dirty = true; console.log('telemetry GitHub save failed', e.message); }
+}
+async function telGhLoad() { /* 서버가 다시 시작되면 GitHub에 둔 사본에서 이어 감 (파일이 비어 있을 때만) */
+  if (!GH.token || !GH.repo || tel.agg.runs) return;
+  try { const r = await fetch('https://api.github.com/repos/' + GH.repo + '/contents/' + TEL_GH.file + '?ref=' + GH.branch, { headers: { Authorization: 'Bearer ' + GH.token, Accept: 'application/vnd.github.raw+json', 'User-Agent': 'project-dungeon-server' } }); // 1MB가 넘어도 받게 raw로
+    if (r.ok) { const j = JSON.parse(await r.text()); if (j && j.agg && !tel.agg.runs) { tel = j; telDid = new Set(tel.dids || []); console.log('telemetry loaded from GitHub'); } } } catch (e) { console.log('telemetry GitHub load failed', e.message); }
+}
+setInterval(() => { if (telDirty) { telDirty = false; TEL_GH.dirty = true; try { fs.writeFileSync(TEL_FILE, telSnapshot()); } catch (e) { /* 무시 */ } } }, 60000);
+setInterval(() => { telGhSave(); }, 10 * 60000);
+telGhLoad();
 
 // ── 정적 파일
 const server = http.createServer((req, res) => {
@@ -156,6 +204,15 @@ const server = http.createServer((req, res) => {
     let body = ''; req.on('data', (c) => { body += c; if (body.length > 60000) req.destroy(); });
     req.on('end', () => { let b = {}; try { b = JSON.parse(body); } catch (e) { /* 무시 */ } const ip = req.headers['x-forwarded-for'] ? String(req.headers['x-forwarded-for']).split(',')[0].trim() : req.socket.remoteAddress;
       const n = restoreScores(ip, b); res.writeHead(200, Object.assign({ 'Content-Type': 'application/json' }, cors)); res.end(JSON.stringify({ ok: true, added: n })); }); return;
+  }
+  if (p === '/api/telemetry') { // 익명 플레이 데이터: POST 한 판 요약 · GET 집계
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
+    if (req.method === 'OPTIONS') { res.writeHead(204, cors); res.end(); return; }
+    if (req.method === 'GET') { res.writeHead(200, Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' }, cors)); res.end(JSON.stringify(telSummary())); return; }
+    if (req.method === 'POST') { let body = ''; req.on('data', (c) => { body += c; if (body.length > 3000) req.destroy(); });
+      req.on('end', () => { let b = {}; try { b = JSON.parse(body); } catch (e) { /* 무시 */ } const ip = req.headers['x-forwarded-for'] ? String(req.headers['x-forwarded-for']).split(',')[0].trim() : req.socket.remoteAddress;
+        const ok = telRecord(ip, b || {}); res.writeHead(200, Object.assign({ 'Content-Type': 'application/json' }, cors)); res.end(JSON.stringify({ ok })); }); return; }
+    res.writeHead(405, cors); res.end(); return;
   }
   if (p.endsWith('/')) p += 'index.html';
   const rel0 = path.normalize(p).replace(/^[\\/]+/, '');

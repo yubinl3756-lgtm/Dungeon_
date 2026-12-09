@@ -11,6 +11,7 @@ function pauseMenuItems(game) {
   const it = [
     { id: 'resume', label: '이어하기', key: 'Esc', act: () => { G.overlay = null; } },
     { id: 'quests', label: '퀘스트', key: 'U', code: 'KeyU', act: go({ type: 'quests', tab: 0, scroll: 0, back: 'pause' }), hide: typeof drawQuestWindow !== 'function' },
+    { id: 'achievements', label: '업적', key: 'Y', code: 'KeyY', act: go({ type: 'achievements', tab: 0, scroll: 0, back: 'pause' }), hide: typeof drawAchievementWindow !== 'function' },
     { id: 'skins', label: '스킨', key: 'K', code: 'KeyK', act: go({ type: 'skins', back: 'pause', msg: null }) },
     { id: 'gacha', label: '스킨 뽑기', key: 'J', code: 'KeyJ', act: go({ type: 'gacha', tab: 0, banner: 0, results: null, msg: null, back: 'pause' }), hide: !lobby },
     { id: 'travel', label: '빠른 이동', key: '+', code: 'Equal', act: go({ type: 'travel', sub: null, msg: null }), hide: !(lobby && sv.babylon && sv.babylon.visited) },
@@ -22,13 +23,15 @@ function pauseMenuItems(game) {
     { id: 'admin', label: '관리자 메뉴', key: '`', code: 'Backquote', act: go({ type: 'admin', msg: null }), hide: !G.admin },
     { id: 'shake', label: screenShakeEnabled() ? '화면 흔들림: 켜짐' : '화면 흔들림: 꺼짐', key: '', act: () => G.toggleScreenShake(), stay: true },
     { id: 'mute', label: sv.muted ? '소리 켜기' : '소리 끄기', key: 'M', code: 'KeyM', act: () => G.toggleMute(), stay: true },
+    { id: 'tutorial', label: typeof Tutorial !== 'undefined' && Tutorial.active() ? '튜토리얼 건너뛰기' : '튜토리얼 다시 하기', key: '', act: () => { if (Tutorial.active()) Tutorial.finish(true); else Tutorial.restart(); SFX.play('ui'); }, hide: typeof Tutorial === 'undefined' || !!G.coop },
+    { id: 'telemetry', label: typeof Telemetry !== 'undefined' && Telemetry.enabled() ? '플레이 데이터 보내기: 켜짐' : '플레이 데이터 보내기: 꺼짐', key: '', act: () => { Telemetry.toggle(); SFX.play('ui'); }, stay: true, hide: typeof Telemetry === 'undefined' },
     { id: 'prologue', label: '프롤로그 다시 보기', key: 'P', code: 'KeyP', act: go({ type: 'story', lines: PROLOGUE_LINES, i: 0, t: 0, done: () => {} }), hide: !lobby },
     lobby ? { id: 'logout', label: '로그아웃', key: 'L', code: 'KeyL', act: () => G.logout(), danger: true }
-      : { id: 'giveup', label: '포기하고 로비로', key: 'L', code: 'KeyL', act: () => { G.player.state = 'DEAD'; G.endRun(false); }, danger: true, confirm: '한 번 더 누르면 이번 탐험을 포기해요' }
+      : { id: 'giveup', label: '포기하고 로비로', key: 'L', code: 'KeyL', act: () => { G._telQuit = true; G.player.state = 'DEAD'; G.endRun(false); }, danger: true, confirm: '한 번 더 누르면 이번 탐험을 포기해요' }
   ];
-  return it.filter((x) => !x.hide);
+  const list = it.filter((x) => !x.hide); PM.n = list.length; return list;
 }
-function pauseItemRect(i) { return { x: PM.x, y: PM.y + i * (PM.h + PM.gap), w: PM.w, h: PM.h }; }
+function pauseItemRect(i) { const step = Math.min(PM.h + PM.gap, Math.floor((VIEW_H - 30 - PM.y) / (PM.n || 1))); return { x: PM.x, y: PM.y + i * step, w: PM.w, h: step - PM.gap }; } // 메뉴가 많으면 칸을 조금씩 줄여 화면 안에
 function updatePauseMenu(game, input) {
   const o = game.overlay, items = pauseMenuItems(game), m = input.mouse, hit = (r) => m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h;
   if (o.sel == null) o.sel = 0;
@@ -58,9 +61,9 @@ function drawPauseMenu(ctx, game) {
     if (on) { ctx.fillStyle = it.danger ? 'rgba(200,60,80,0.28)' : 'rgba(255,216,74,0.16)'; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.fillStyle = it.danger ? '#ff6a7a' : '#ffd84a'; ctx.fillRect(r.x, r.y, 2, r.h);
       ctx.fillStyle = it.danger ? 'rgba(255,106,122,0.5)' : 'rgba(255,216,74,0.45)'; ctx.fillRect(r.x, r.y + r.h - 1, r.w, 1); }
     const ox = on ? 10 + Math.round(Math.sin(t * 6) * 0.6) : 7;
-    hudText(ctx, cf ? '정말 포기할까요?' : it.label, r.x + ox, r.y + 3, it.danger ? (on ? '#ff8a96' : '#c8707a') : on ? '#ffffff' : '#c8c0d8', 'left', 10);
-    if (!IS_MOBILE && it.key) { ctx.fillStyle = on ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.05)'; const kw = it.key.length * 6 + 8; ctx.fillRect(r.x + r.w - kw - 4, r.y + 3, kw, 11);
-    hudText(ctx, it.key, r.x + r.w - 4 - kw / 2, r.y + 4, on ? '#ffd84a' : '#8878a0', 'center', 8); } }); // 모바일은 키 표시 없음
+    hudText(ctx, cf ? '정말 포기할까요?' : it.label, r.x + ox, r.y + Math.round((r.h - 11) / 2), it.danger ? (on ? '#ff8a96' : '#c8707a') : on ? '#ffffff' : '#c8c0d8', 'left', 10);
+    if (!IS_MOBILE && it.key) { ctx.fillStyle = on ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.05)'; const kw = it.key.length * 6 + 8; ctx.fillRect(r.x + r.w - kw - 4, r.y + Math.round((r.h - 11) / 2), kw, 11);
+    hudText(ctx, it.key, r.x + r.w - 4 - kw / 2, r.y + Math.round((r.h - 11) / 2) + 1, on ? '#ffd84a' : '#8878a0', 'center', 8); } }); // 모바일은 키 표시 없음
   hudText(ctx, '↑↓ · 클릭 · Enter 선택', PM.x, VIEW_H - 14, '#6a5a80', 'left', 7);
   if (o.msg) hudText(ctx, o.msg.text, PM.x, VIEW_H - 26, '#ff9aa6', 'left', 8);
   // 오른쪽 정보 카드

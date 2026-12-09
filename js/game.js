@@ -1078,6 +1078,7 @@ class Game {
     if (!townSave) this.showBanner(`심층 ${depth} 세이브 포인트에서 시작`, `${hero.name}${this.player.line ? ' · ' + this.player.line.name : ''} · ${this.player.weapons.map((w) => w.def.name).join(' + ')} · 축복 ${this.player.buffs.length}개`, '#9ad8ff');
   }
   startRun(deep = false) {
+    if (typeof Telemetry !== 'undefined') Telemetry.runStart(this);
     const partyLaunch = Net.inRoom && Net.isHost && Net.players.length > 1;
     if (partyLaunch) {
       const members = this.coopPartyMembers(), memberIds = this.coopPartyIds(), key = this.coopPartyKey(memberIds);
@@ -1155,6 +1156,7 @@ class Game {
     });
   }
   resumeRun() {
+    if (typeof Telemetry !== 'undefined') Telemetry.runStart(this);
     const r = this.save.run, hero = r && this.data.heroes.get(r.hero);
     if (!r || !hero) { this.save.run = null; writeSave(this.save); this.startRun(); return; }
     this.mode = 'dungeon'; this.areaId = r.zone && ZONES[r.zone] ? r.zone : null; this.zoneField = this.areaId ? Math.max(0, Math.min(ZONES[this.areaId].fields.length - 1, r.zf | 0)) : 0; this.babylonCp = this.areaId && r.bcp ? r.bcp : null; /* 이어하기: 세이브 포인트 유지 */ this.zoneRights = this.areaId ? (typeof r.zr === 'number' ? r.zr : this.zoneField) : 0; this.worldIdx = r.worldIdx; this.levelIdx = r.levelIdx; this.gold = r.gold; this.kills = r.kills; this.runStart = r.start && typeof r.start.stage === 'number' ? r.start : { stage: 0, world: 0 };
@@ -1341,7 +1343,8 @@ class Game {
     if (this.coop && this.coop.guest) { this.coopGuestEnd({ victory: false, quit: true }); return; }
     const coopRun = !!(this.coopRunKey || this.coop);
     if (!coopRun) this.submitRunScore(victory);
-    this.guildEvent('runs');
+    if (typeof Telemetry !== 'undefined') Telemetry.runEnd(this, victory); // 익명 플레이 데이터 (한 판 요약)
+    this.guildEvent('runs'); if (!victory) this.guildEvent('deaths');
     if (this.coop && this.coop.host) this.coopHostEnd(victory);
     else if (coopRun) {
       const key = this.coopRunKey; this.updateCoopRecord(!!victory);
@@ -1382,6 +1385,7 @@ class Game {
     this.admin = profile && profile.admin ? { god: false, nocd: false } : null; if (this.admin) this.applyAdmin();
     if (this.admin) { const sv = this.save; sv.skins = sv.skins || []; for (const K of SKINS) if ((K.rarity === 'unique' || K.source === 'soon') && !sv.skins.includes(K.id)) sv.skins.push(K.id); } // 관리자: 고유 스킨 시험용 지급 (일반 획득 방법은 미정)
     this.locked = false; this.recoverDeepCheckpoints(); this.enterLobby();
+    if (typeof Tutorial !== 'undefined') Tutorial.init(this); // 처음 하는 사람: 튜토리얼 (기록이 있는 저장은 건너뜀)
     if (this.save.run) this.overlay = { type: 'resume' };
     this.backfillScore(); // 랭킹판이 생기기 전의 내 최고 기록도 한 번 올림
     if (Net.httpBase()) Net.flushScores().catch(() => {}); // 지난번에 보내지 못한 기록
@@ -1429,6 +1433,7 @@ class Game {
     let input = this.input;
     this.time += dt;
     if (this.locked) { input.remap = false; input.endStep(); return; } // 로그인 화면
+    if (typeof achievementsTick === 'function') achievementsTick(this, dt); // 업적 달성 확인 (1초마다)
     if (this.legendIntro && this.legendIntro.K) { // 전설 스킨 획득 컷신: 1.3초 뒤부터 클릭/Enter/Esc — 연출 중이면 끝 장면으로, 끝 장면이면 다음/닫기
       const L = this.legendIntro, t = (performance.now() - L.start) / 1000;
       if (t > 1.3 && (input.wasPressed('Mouse0') || input.wasPressed('Enter') || input.wasPressed('Escape') || input.wasPressed('Space'))) { const E = HUD.legIntroEnd(L.K); if (t < E) L.start = performance.now() - E * 1000; else this.legendIntroNext(); }
@@ -1448,8 +1453,10 @@ class Game {
     }
     if (this.babylonFall && !this.cutscene && !this.overlay) { this.updateBabylonFall(dt); this.effects.update(dt); this.updateCamera(dt); input.endStep(); return; } /* 바빌로니아 지하로 떨어지는 중 */
     if (this.cutscene) { if (this.coop && this.coop.host) this.coopHostSend(dt); this.screenFlash = Math.max(0, this.screenFlash - dt); this.shake = Math.max(0, (this.shake || 0) - dt); this.updateCutscene(dt, input); this.effects.update(dt); this.updateCamera(dt); input.endStep(); return; } // 컷신이 먼저 (창이 함께 떠 있어도 컷신을 넘길 수 있게, 창은 컷신이 끝난 뒤) · 컷신 중에는 세계가 멈춤 (번쩍임·흔들림은 가라앉음)
+    if (typeof Tutorial !== 'undefined') Tutorial.tick(this, input); // 튜토리얼 단계 진행
     if (this.overlay) { this.updateOverlay(input); input.endStep(); if (!(this.coop && this.coop.host) || !this.overlay) return; input = NULL_INPUT; } // 멀티 방장: 창을 열어도 다른 사람 때문에 세계는 계속 돌아감 (내 캐릭터만 멈춤)
     if (input.wasPressed('Escape')) { this.overlay = { type: 'pause' }; input.endStep(); return; }
+    if (input.wasPressed('KeyY') && typeof drawAchievementWindow === 'function') { this.overlay = { type: 'achievements', tab: 0, scroll: 0 }; input.mouse.down = false; input.endStep(); return; } /* 업적 창 */
     if (input.wasPressed('KeyU') && typeof drawQuestWindow === 'function') { this.overlay = { type: 'quests', tab: 0, scroll: 0 }; input.mouse.down = false; input.endStep(); return; } /* 퀘스트 창 */
     if (this.mode === 'lobby' && (input.wasPressed('Equal') || input.wasPressed('NumpadAdd')) && this.save.babylon && this.save.babylon.visited) { this.overlay = { type: 'travel', sub: null, msg: null }; input.endStep(); return; } /* + 빠른 이동 */
     if (this.admin && input.wasPressed('Backquote')) { this.overlay = { type: 'admin', msg: null }; input.endStep(); return; }
@@ -1779,6 +1786,7 @@ class Game {
       if (input.wasPressed('Escape') || input.wasPressed('KeyE')) { this.overlay = null; return; }
       ['Digit1', 'Digit2', 'Digit3', 'Digit4'].forEach((k, i) => { if (input.wasPressed(k)) o.tab = i; });
       if (input.wasPressed('Mouse0')) for (let i = 0; i < 4; i++) { const r = HUD.rankTab(i), m = input.mouse; if (m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h) o.tab = i; }
+    } else if (o.type === 'achievements') { updateAchievementWindow(this, input); // 업적 창 (js/systems/achievements.js)
     } else if (o.type === 'quests') { updateQuestWindow(this, input); // 퀘스트 창: 메인 · 서브 · 수락한 임무
     } else if (o.type === 'details') { // 상세 정보: 1~3 / 클릭 탭, Esc·I 뒤로
       if (input.wasPressed('Escape') || input.wasPressed('KeyI')) { this.overlay = { type: 'pause' }; return; }
