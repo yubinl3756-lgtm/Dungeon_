@@ -78,7 +78,7 @@ fetch('/api/telemetry', { cache: 'no-cache' }).then((r) => r.json()).then((d) =>
   document.getElementById('deaths').innerHTML = hist(d.deathStage, true, stageName);
   document.getElementById('bosses').innerHTML = hist(d.bossDeaths, true, enemy);
   const skip = Object.values(d.tutorial.skip || {}).reduce((a, b) => a + b, 0);
-  document.getElementById('tut').innerHTML = `<p>끝까지 마침 <b>${d.tutorial.done}</b> · 건너뜀 <b>${skip}</b></p>` + hist(d.tutorial.skip || {}, false, (k) => `${+k + 1}단계에서 건너뜀`);
+  document.getElementById('tut').innerHTML = `<p>기초 안내 모두 봄 <b>${d.tutorial.done}</b> · 중간에 끔 <b>${skip}</b></p>` + hist(d.tutorial.skip || {}, false, (k) => `안내 ${k}개 본 뒤 끔`);
   document.getElementById('recent').appendChild(table(d.recent.map((r) => Object.assign({}, r, { when: new Date(r.at).toLocaleString('ko-KR') })), [
     { k: 'when', t: '언제' }, { k: 'hero', t: '캐릭터', f: (v) => esc(hero(v)) }, { k: 'label', t: '도달' }, { k: 'deep', t: '심층', num: true }, { k: 'kills', t: '처치', num: true },
     { k: 'win', t: '결과', f: (v, r) => (v ? '승리' : r.quit ? '포기' : '쓰러짐') }, { k: 'boss', t: '보스', f: (v) => (v ? esc(enemy(v)) : '') }, { k: 'sec', t: '분', num: true, f: (v) => (v / 60).toFixed(1) },

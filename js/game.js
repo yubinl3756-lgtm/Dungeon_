@@ -1628,7 +1628,7 @@ class Game {
       const revive = input.wasPressed('Digit1') || (click && hit(HUD.reviveRect(0)));
       const giveUp = input.wasPressed('Digit2') || input.wasPressed('Enter') || input.wasPressed('Escape') || (click && hit(HUD.reviveRect(1)));
       if (revive) {
-        if (!this.reviveRun()) { o.msg = `결정석이 부족합니다 (200개 필요 · 보유 ${this.save.bank}개)`; SFX.play('deny'); }
+        if (this.reviveRun()) this.guildEvent('revives'); else { o.msg = `결정석이 부족합니다 (200개 필요 · 보유 ${this.save.bank}개)`; SFX.play('deny'); }
         this.input.mouse.down = false;
       } else if (giveUp) {
         this.overlay = null; this.input.mouse.down = false; this.endRun(false);
@@ -2804,6 +2804,7 @@ class Game {
     return pick(pool.filter((d) => d.rarity === rar));
   }
   openChest(c) {
+    this.guildEvent('chests'); // 업적용 평생 기록
     this.effects.burst(c.x, c.y - 6, '#ffd84a', 10);
     if (this.areaId && this.mode === 'dungeon' && this.zoneRight('arms')) this.rollChainShard(c); /* 무기의 권리를 되찾은 뒤: 상자는 원래대로 (조각은 계속) */
     if (this.areaId && this.mode === 'dungeon' && !this.zoneRight('arms')) { /* [사용자 결정] 바빌로니아 귀환길: '무기의 권리'를 되찾기 전엔 상자에서 무기 대신 체력·에너지·골드만 */
@@ -2852,13 +2853,13 @@ class Game {
     this.effects.text(p.x, p.y - 18, def.name, RARITY_COLOR[def.rarity]); this.effects.text(p.x, p.y - 8, weaponTraits(def), '#e0d0a0');
   }
   pickWeapon(pk) {
-    pk.alive = false; this.giveWeapon(pk.def, pk.lv || 0);
+    pk.alive = false; this.giveWeapon(pk.def, pk.lv || 0); this.guildEvent('weaponPicks'); // 업적용 평생 기록
     if (pk.group) for (const o of this.pickups) if (o !== pk && o.group === pk.group && o.alive) { o.alive = false; this.effects.burst(o.x, o.y, '#aaa', 8); } // 진열대: 나머지는 사라짐
   }
   buy(item) {
     const p = this.player;
     if (this.gold < item.price) { this.effects.text(p.x, p.y - 18, '골드가 부족합니다', '#ff7070'); SFX.play('deny'); return; }
-    this.gold -= item.price; item.sold = true; SFX.play('buy');
+    this.gold -= item.price; item.sold = true; SFX.play('buy'); this.guildEvent('buys');
     if (item.kind === 'weapon') this.giveWeapon(item.def);
     else if (item.kind === 'hp') { p.hp = Math.min(p.maxHp, p.hp + 40); this.effects.text(p.x, p.y - 18, '+40', '#7be36b'); }
     else { p.energy = Math.min(p.maxEnergy, p.energy + 120); this.effects.text(p.x, p.y - 18, '+120', '#8ab8ff'); }

@@ -1,63 +1,76 @@
 'use strict';
 // ════════════════════════════════════════════
-// 튜토리얼: 처음 하는 사람에게 한 단계씩 조작을 알려 줌 (화면 위쪽 안내판, 해 보면 다음 단계로)
-//  · 기기에 저장 (게스트도 한 번만): localStorage 'pd_tutorial_v1'
-//  · 이미 탐험을 해 본 저장(기록 있음)은 자동으로 끝난 것으로
-//  · Esc 메뉴 → '튜토리얼 다시 하기' / 안내판의 '건너뛰기'
+// 튜토리얼 (상황 안내): 처음 하는 사람에게, 그 상황이 처음 왔을 때 한 줄만 살짝 알려 줌
+//  · 각 안내는 기기마다 딱 한 번 (게스트도) — localStorage 'pd_tutorial_v2'
+//  · 게임을 멈추거나 막지 않음: 아래쪽 가운데 반투명 한 줄, 해 보거나 몇 초 지나면 사라짐, 한 번에 하나, 사이에 쉬는 틈
+//  · 창·컷신·화면 전환·배너 중에는 숨김 · 멀티·시련·관리자에서는 안 나옴
+//  · 이미 탐험 기록이 있는 저장은 처음부터 모두 본 것으로 · Esc 메뉴에서 남은 안내를 끌 수 있음 (다시 보기 없음)
 //  · 안내 문구는 모두 [임시] (Claude가 쓴 것)
 // ════════════════════════════════════════════
-const TUTORIAL_KEY = 'pd_tutorial_v1';
-const TUTORIAL_STEPS = [ // where: 그 단계가 진행되는 곳 / pc·mobile: 안내 / test: 해냈는지 (프레임마다)
-  { id: 'move', where: 'lobby', title: '이동', pc: (k) => `${k('up')}${k('left')}${k('down')}${k('right')} 로 걸어 보세요`, mobile: '화면 왼쪽을 누르고 끌어서 걸어 보세요',
-    test: (g, i, T) => { if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].some((c) => i.isDown(c))) T.acc += 1 / 60; return T.acc > 0.7; } },
-  { id: 'dash', where: 'lobby', title: '대시', pc: (k) => `${k('dash')} 로 대시 — 대시하는 동안은 공격을 피할 수 있어요`, mobile: '대시 버튼으로 재빨리 몸을 피해 보세요',
-    test: (g, i) => i.wasPressed('Space') },
-  { id: 'attack', where: 'lobby', title: '공격', pc: (k) => `${k('attack')} 를 누르고 있으면 마우스 쪽으로 공격 — 허수아비를 때려 보세요`, mobile: '공격 버튼을 누르고 있으면 가까운 적을 자동으로 노려요',
-    test: (g, i, T) => { if (i.mouse.down) T.acc += 1 / 60; return T.acc > 0.6; } },
-  { id: 'skill', where: 'lobby', title: '스킬', pc: (k) => `${k('skill')} 로 캐릭터 고유 스킬 — 쓰고 나면 잠시 충전돼요`, mobile: '스킬 버튼으로 캐릭터 고유 스킬을 써 보세요',
-    test: (g, i) => i.wasPressed('KeyF') },
-  { id: 'interact', where: 'lobby', title: '상호작용', pc: (k) => `빛나는 무기고 앞에서 ${k('interact')} — 시작 무기를 고를 수 있어요`, mobile: '빛나는 무기고 앞에서 E 버튼 — 시작 무기를 고를 수 있어요',
-    test: (g, i) => i.wasPressed('KeyE') || (g.overlay && g.overlay.type === 'armory') },
-  { id: 'portal', where: 'lobby', title: '출발', pc: () => '가운데 던전 포탈로 들어가 탐험을 시작하세요', mobile: '가운데 던전 포탈로 들어가 탐험을 시작하세요',
-    test: (g) => g.mode === 'dungeon' },
-  { id: 'clear', where: 'dungeon', title: '방 정리', pc: () => '방의 적을 모두 쓰러뜨리면 문이 열려요 — 에너지(파란 막대)는 원거리 무기에 쓰여요', mobile: '방의 적을 모두 쓰러뜨리면 문이 열려요 — 에너지(파란 막대)는 원거리 무기에 쓰여요',
-    test: (g, i, T) => { if (T.k0 == null) T.k0 = g.kills || 0; return (g.kills || 0) - T.k0 >= 3; } },
-  { id: 'menu', where: 'dungeon', title: '메뉴', pc: () => 'Esc: 메뉴 — 업적 · 퀘스트 · 조작키 설정 · 소리. 이제 마음껏 탐험하세요!', mobile: '오른쪽 위 메뉴 버튼: 업적 · 퀘스트 · 설정. 이제 마음껏 탐험하세요!',
-    test: (g, i, T) => { T.acc += 1 / 60; return T.acc > 6 || i.wasPressed('Escape'); } }
+const TUTORIAL_KEY = 'pd_tutorial_v2';
+const TUT_NEAR = (g, list, d) => { const p = g.player; return !!(p && list && list.some((o) => Math.hypot(o.x - p.x, o.y - p.y) < d)); };
+const TUT_PROPS = (g, cls) => (typeof cls === 'function' ? (g.props || []).filter((o) => o instanceof cls && !o.sold) : []);
+const TUT_FOES = (g) => (g.enemies || []).some((e) => e.alive && e.def && !e.def.dummy);
+// id · mode(어디서) · when(이 상황이 오면 띄움) · text · done(해냈으면 일찍 닫음) · max(최대 몇 초) · core(기초 조작 — 업적 「기초 훈련」)
+const TUTORIAL_HINTS = [
+  { id: 'dash', mode: 'dungeon', core: true, max: 6, when: (g, T) => T.here - T.hurtAt < 4, text: (k, m) => (m ? '대시 버튼: 재빨리 피하기 — 대시하는 순간은 무적이에요' : `${k('dash')}: 대시 — 대시하는 순간은 무적이에요`), done: (g, i) => i.wasPressed('Space') },
+  { id: 'lowhp', mode: 'dungeon', max: 6, when: (g) => g.player.hp < g.player.maxHp * 0.35 && g.player.hp > 0, text: () => '체력이 낮아요 — 빨간 구슬이나 상점의 회복약으로 채우세요' },
+  { id: 'boss', mode: 'dungeon', max: 6, when: (g) => g.activeRoom && g.activeRoom.type === 'boss' && (g.enemies || []).some((e) => e.alive && e.def && e.def.boss), text: () => '보스전! 공격 전에 나오는 예고(빨간 표시)를 보고 피하세요' },
+  { id: 'attack', mode: 'dungeon', core: true, max: 8, when: (g) => g.activeRoom && TUT_FOES(g), text: (k, m) => (m ? '공격 버튼을 누르고 있기: 가까운 적을 자동으로 노려요' : `${k('attack')} 누르고 있기: 마우스 쪽으로 공격`), done: (g, i, T) => { if (i.mouse.down) T.acc += 1 / 60; return T.acc > 0.8; } },
+  { id: 'skill', mode: 'dungeon', core: true, max: 7, when: (g, T) => g.activeRoom && TUT_FOES(g) && T.combat > 4 && g.player.skillCooldown <= 0, text: (k, m, g) => `${m ? '스킬 버튼' : k('skill')}: ${(g.player && g.player.skillName) || '스킬'} — 쓰고 나면 잠시 충전돼요`, done: (g, i) => i.wasPressed('KeyF') },
+  { id: 'energy', mode: 'dungeon', max: 6, when: (g) => g.player.energy < g.player.maxEnergy * 0.2, text: () => '에너지가 부족해요 — 파란 구슬로 채우고, 근접 무기는 에너지를 거의 쓰지 않아요' },
+  { id: 'clear', mode: 'dungeon', max: 5, when: (g, T) => T.here - T.clearAt < 3, text: () => '방 정리 완료! 문이 열렸어요 — 오른쪽 위 미니맵을 보고 다음 방으로' },
+  { id: 'pickup', mode: 'dungeon', max: 6, when: (g) => TUT_NEAR(g, (g.pickups || []).filter((o) => o.kind === 'weapon' && o.alive), 34), text: (k, m) => `${m ? 'E 버튼' : k('interact')}: 무기 줍기 — 손이 가득 차면 들고 있는 무기와 바꿔요`, done: (g) => !TUT_NEAR(g, (g.pickups || []).filter((o) => o.kind === 'weapon' && o.alive), 50) },
+  { id: 'swap', mode: 'dungeon', max: 6, when: (g) => (g.player.weapons || []).length >= 2 && !g.activeRoom, text: (k, m) => (m ? '교체 버튼: 무기 바꾸기' : `${k('swap')} / 마우스 휠: 무기 바꾸기`), done: (g, i) => i.wasPressed('KeyQ') || i.wasPressed('WheelUp') || i.wasPressed('WheelDown') },
+  { id: 'shop', mode: 'dungeon', max: 6, when: (g) => TUT_NEAR(g, TUT_PROPS(g, typeof ShopItem !== 'undefined' ? ShopItem : null), 60), text: () => '상점: 골드로 무기·회복약 구매 — 남은 골드는 탐험이 끝나면 결정석으로' },
+  { id: 'move', mode: 'lobby', core: true, max: 10, when: (g, T) => T.here > 1, text: (k, m) => (m ? '화면 왼쪽을 누르고 끌어서 이동' : `${k('up')}${k('left')}${k('down')}${k('right')}: 이동`), done: (g, i, T) => { if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].some((c) => i.isDown(c))) T.acc += 1 / 60; return T.acc > 0.8; } },
+  { id: 'armory', mode: 'lobby', max: 7, when: (g) => TUT_NEAR(g, TUT_PROPS(g, typeof Armory !== 'undefined' ? Armory : null), 70), text: (k, m) => `무기고에서 ${m ? 'E 버튼' : k('interact')}: 탐험에 들고 갈 무기 고르기` },
+  { id: 'portal', mode: 'lobby', max: 7, when: (g, T) => T.here > 6 && TUT_NEAR(g, g.portals, 90), text: () => '포탈로 들어가면 탐험 시작 — 방의 적을 모두 쓰러뜨리며 아래로' },
+  { id: 'menu', mode: 'lobby', max: 6, when: (g, T) => T.here > 3 && ((g.save && g.save.stats && g.save.stats.runs) || 0) >= 1, text: (k, m) => `${m ? '오른쪽 위 메뉴 버튼' : 'Esc 메뉴'}: 업적 · 퀘스트 · 조작키 · 소리 설정` }
 ];
 const Tutorial = {
-  st: null, // { step, done, skipped }
-  load() { if (this.st) return this.st; let s = null; try { s = JSON.parse(localStorage.getItem(TUTORIAL_KEY) || 'null'); } catch (e) { s = null; } this.st = s && typeof s === 'object' ? s : { step: 0, done: false, fresh: true }; return this.st; },
-  save() { try { localStorage.setItem(TUTORIAL_KEY, JSON.stringify({ step: this.st.step, done: !!this.st.done, skipped: !!this.st.skipped })); } catch (e) { /* 저장 불가 환경 */ } },
-  isDone() { const s = this.load(); return !!s.done && !s.skipped; },
-  active() { const s = this.load(); return !s.done; },
-  restart() { this.st = { step: 0, done: false }; this.cur = { acc: 0, t: 0 }; this.save(); },
-  finish(skipped) { const s = this.load(); const at = s.step; s.done = true; s.skipped = !!skipped; this.save(); if (typeof Telemetry !== 'undefined') Telemetry.tutorial(at, !!skipped); },
-  // 처음 켰을 때: 이미 탐험 기록이 있는 저장이면 튜토리얼 없이 (업적은 줌)
-  init(game) { const s = this.load(); if (s.fresh) { delete s.fresh; const sv = game.save || {}; if ((sv.stats && sv.stats.runs) || sv.bestStage) { s.done = true; s.vet = true; } this.save(); } },
-  panel() { const w = 300, h = 30; return { x: Math.round(VIEW_W / 2 - w / 2), y: VIEW_H - 78, w, h }; }, // 아래쪽 가운데 (위쪽 체력·공지, 아래쪽 대시·무기 칸과 겹치지 않게)
-  skipRect() { const P = this.panel(); return { x: P.x + P.w - 46, y: P.y + 2, w: 42, h: 11 }; },
+  st: null, cur: null, gap: 0, ctx: { here: 0, combat: 0, hurtAt: -99, clearAt: -99, hp: 0, wasActive: false, mode: '' }, // 맞은 순간·방을 정리한 순간은 몇 초 동안 기억 (다른 안내가 떠 있어도 놓치지 않게)
+  load() {
+    if (this.st) return this.st; let s = null; try { s = JSON.parse(localStorage.getItem(TUTORIAL_KEY) || 'null'); } catch (e) { s = null; }
+    if (!s || typeof s !== 'object' || !Array.isArray(s.seen)) { s = { seen: [], off: false, fresh: true };
+      try { const old = JSON.parse(localStorage.getItem('pd_tutorial_v1') || 'null'); if (old && old.done) { s.seen = TUTORIAL_HINTS.map((h) => h.id); delete s.fresh; } localStorage.removeItem('pd_tutorial_v1'); } catch (e) { /* 무시 */ } } // 예전 단계식 튜토리얼을 마친 기기: 다시 안 띄움
+    this.st = s; return s; },
+  save() { try { localStorage.setItem(TUTORIAL_KEY, JSON.stringify({ seen: this.st.seen, off: !!this.st.off, tel: !!this.st.tel })); } catch (e) { /* 저장 불가 환경 */ } },
+  seen(id) { return this.load().seen.includes(id); },
+  isDone() { const s = this.load(); return TUTORIAL_HINTS.filter((h) => h.core).every((h) => s.seen.includes(h.id)); }, // 업적: 기초 조작 안내를 모두 봄
+  active() { const s = this.load(); return !s.off && TUTORIAL_HINTS.some((h) => !s.seen.includes(h.id)); },
+  turnOff() { const s = this.load(); s.off = true; this.cur = null; this.save(); if (!s.tel && typeof Telemetry !== 'undefined') { s.tel = true; this.save(); Telemetry.tutorial(s.seen.length, true); } },
+  // 처음 켰을 때: 이미 탐험 기록이 있는 저장이면 모두 본 것으로 (업적은 줌)
+  init(game) { const s = this.load(); if (s.fresh) { delete s.fresh; const sv = game.save || {}; if ((sv.stats && sv.stats.runs) || sv.bestStage) s.seen = TUTORIAL_HINTS.map((h) => h.id); this.save(); } },
+  blocked(g) { return !!(window.__toolMode || g.admin || g.coop || g.trialW || g.areaId || g.locked || !g.player); },
+  hidden(g) { return !!(g.overlay || g.cutscene || g.transition || g.cinematic || g.legendIntro || (g.banner && g.banner.t < g.banner.life)); },
   tick(game, input) {
-    if (window.__toolMode || game.admin || game.coop || game.trialW || game.areaId) return;
-    if (!this.active()) return; const s = this.st, S = TUTORIAL_STEPS[s.step]; if (!S) { this.finish(false); return; }
-    this.cur = this.cur || { acc: 0, t: 0 };
-    if (game.overlay || game.cutscene || game.transition) { if (S.id === 'interact' && game.overlay && game.overlay.type === 'armory') this.advance(game); return; }
-    const m = input.mouse, r = this.skipRect();
-    if (input.wasPressed('Mouse0') && m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h) { m.down = false; this.finish(true); SFX.play('ui'); return; }
-    if (S.where !== game.mode && !(S.id === 'portal')) return; // 다른 곳에서 할 단계 (예: 로비 단계인데 던전 중) → 기다림
-    this.cur.t += 1 / 60;
-    if (this.cur.t > 0.6 && S.test(game, input, this.cur)) this.advance(game);
+    if (this.blocked(game) || !this.active()) { this.cur = null; return; }
+    const C = this.ctx, p = game.player;
+    if (C.mode !== game.mode) { C.mode = game.mode; C.here = 0; C.hurtAt = -99; C.clearAt = -99; C.combat = 0; C.hp = p.hp; C.wasActive = false; if (this.cur && this.cur.h.mode !== game.mode) this.cur = null; }
+    if (this.hidden(game)) return; // 창·컷신 중에는 시간도 멈춤
+    C.here += 1 / 60; if (p.hp < C.hp - 0.5 && game.mode === 'dungeon') C.hurtAt = C.here; C.hp = p.hp;
+    C.combat = game.activeRoom ? C.combat + 1 / 60 : 0; if (C.wasActive && !game.activeRoom && game.mode === 'dungeon') C.clearAt = C.here; C.wasActive = !!game.activeRoom;
+    if (this.cur) { const c = this.cur; c.t += 1 / 60;
+      let fin = c.t > c.h.max; try { if (!fin && c.t > 1.2 && c.h.done && c.h.done(game, input, c)) fin = true; } catch (e) { fin = true; }
+      if (fin && !c.out) c.out = 0.35; if (c.out != null) { c.out -= 1 / 60; if (c.out <= 0) { this.cur = null; this.gap = 2.5; this.checkTel(); } }
+      return; }
+    if (this.gap > 0) { this.gap -= 1 / 60; return; }
+    const s = this.st;
+    for (const h of TUTORIAL_HINTS) { if (h.mode !== game.mode || s.seen.includes(h.id)) continue; let ok = false; try { ok = h.when(game, C); } catch (e) { ok = false; }
+      if (ok) { s.seen.push(h.id); this.save(); this.cur = { h, t: 0, acc: 0 }; break; } } // 띄우는 순간 본 것으로 저장 → 새로 고쳐도 다시 안 나옴
   },
-  advance(game) { const s = this.st; s.step++; this.cur = { acc: 0, t: 0, flash: 0.5 }; SFX.play('coin', 0.6); if (s.step >= TUTORIAL_STEPS.length) { this.finish(false); if (game.showBanner) game.showBanner('튜토리얼 완료!', '업적 「기초 훈련」을 확인해 보세요', '#ffd84a'); } else this.save(); },
+  checkTel() { const s = this.st; if (!s.tel && this.isDone() && typeof Telemetry !== 'undefined') { s.tel = true; this.save(); Telemetry.tutorial(s.seen.length, false); } },
   draw(ctx, game) {
-    if (window.__toolMode || game.admin || game.coop || game.trialW || game.areaId || game.overlay || game.cutscene || !this.active()) return;
-    const s = this.st, S = TUTORIAL_STEPS[s.step]; if (!S || (S.where !== game.mode && S.id !== 'portal')) return;
+    const c = this.cur; if (!c || this.blocked(game) || this.hidden(game)) return;
     const B = game.input.binds || {}, k = (id) => (B[id] || []).filter(Boolean).map(keyLabel).join('/') || '—';
-    const text = IS_MOBILE ? S.mobile : S.pc(k), P = this.panel(), w = P.w, x = P.x, y = P.y, h = P.h, t = performance.now() / 1000, fl = this.cur && this.cur.flash ? (this.cur.flash = Math.max(0, this.cur.flash - 1 / 60)) : 0;
-    ctx.fillStyle = 'rgba(16,12,30,0.88)'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = fl ? '#ffffff' : `rgba(255,216,74,${0.55 + 0.25 * Math.sin(t * 4)})`; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-    hudText(ctx, `튜토리얼 ${s.step + 1}/${TUTORIAL_STEPS.length} · ${S.title}`, x + 8, y + 3, '#ffd84a', 'left', 8);
-    hudText(ctx, text, x + 8, y + 16, '#ffffff', 'left', 8, w - 16);
-    const r = this.skipRect(); hudText(ctx, '건너뛰기', r.x + r.w, r.y + 1, '#8878a0', 'right', 7);
-    for (let i = 0; i < TUTORIAL_STEPS.length; i++) { ctx.fillStyle = i < s.step ? '#ffd84a' : i === s.step ? '#ffffff' : 'rgba(255,255,255,0.2)'; ctx.fillRect(x + w - 8 - (TUTORIAL_STEPS.length - i) * 7, y + h - 5, 5, 2); }
+    let text = ''; try { text = c.h.text(k, !!IS_MOBILE, game); if (IS_MOBILE && typeof mobileText === 'function') text = mobileText(text) || text; } catch (e) { return; }
+    const a = Math.max(0, Math.min(1, c.t * 4, c.out != null ? c.out / 0.35 : 1)); if (a <= 0) return;
+    ctx.save(); hudFont(ctx, 8); const tw = Math.min(VIEW_W - 40, Math.ceil(ctx.measureText(text).width) + 26); ctx.restore();
+    const w = tw, h = 15, x = Math.round(VIEW_W / 2 - w / 2), y = VIEW_H - 64 + Math.round((1 - Math.min(1, c.t * 4)) * 4);
+    ctx.globalAlpha = a * 0.9; ctx.fillStyle = 'rgba(14,10,26,0.82)'; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = 'rgba(255,216,74,0.5)'; ctx.fillRect(x, y + h - 1, Math.round(w * Math.max(0, 1 - c.t / c.h.max)), 1); // 남은 시간
+    ctx.fillStyle = '#ffd84a'; ctx.fillRect(x + 6, y + 6, 3, 3); // 작은 표시
+    ctx.globalAlpha = a; hudText(ctx, text, x + 14, y + 3, '#f4eefc', 'left', 8, w - 18); ctx.globalAlpha = 1;
   }
 };
