@@ -430,12 +430,22 @@ class TreasureVault {
 
 const ARMORY_PRICE = BALANCE.armoryPrice;
 class Armory {
-  constructor(x, y) { this.x = x; this.y = y; this.radius = 24; }
+  constructor(x, y, big) { this.x = x; this.y = y; this.radius = big ? 30 : 24; this.big = !!big; } // big: 로비 정면에 놓는 큰 무기고 (간판 + 불빛)
   label() { return '[E] 무기고 (시작 무기 선택)'; }
   get labelColor() { return '#ffd84a'; }
   interact(game) { game.overlay = { type: 'armory', msg: null }; }
-  render(ctx) {
+  render(ctx, game) {
     const x = Math.round(this.x), y = Math.round(this.y);
+    if (this.big) { // 로비용: 은은한 금빛 + 양옆 무기 걸이 + 위쪽 간판
+      const t = game ? game.time : 0, k = 0.5 + 0.5 * Math.sin(t * 2.2);
+      const gr = ctx.createRadialGradient(x, y - 4, 4, x, y - 4, 40); gr.addColorStop(0, `rgba(255,210,110,${0.16 + 0.1 * k})`); gr.addColorStop(1, 'rgba(255,210,110,0)'); ctx.fillStyle = gr; ctx.fillRect(x - 40, y - 44, 80, 80);
+      for (const sx of [-1, 1]) { const bx = x + sx * 22; // 무기 걸이
+        ctx.fillStyle = OUTLINE; ctx.fillRect(bx - 5, y - 13, 10, 21); ctx.fillStyle = '#5a3a1e'; ctx.fillRect(bx - 4, y - 12, 8, 19); ctx.fillStyle = '#8a5a2e'; ctx.fillRect(bx - 4, y - 12, 8, 1); ctx.fillRect(bx - 4, y - 3, 8, 1);
+        drawWeapon(ctx, GAME_DATA.weapons.get(sx < 0 ? 'weapon_spear_001' : 'weapon_hammer_001'), bx, y + 4, -Math.PI / 2, (typeof uLocalTheme === 'function' ? uLocalTheme() : undefined)); }
+      ctx.fillStyle = OUTLINE; ctx.fillRect(x - 19, y - 31, 38, 13); ctx.fillStyle = '#6a3a1a'; ctx.fillRect(x - 18, y - 30, 36, 11); ctx.fillStyle = '#c89a40'; ctx.fillRect(x - 18, y - 30, 36, 1); ctx.fillRect(x - 18, y - 20, 36, 1); // 간판
+      ctx.fillStyle = '#3a2410'; ctx.fillRect(x - 13, y - 18, 1, 2); ctx.fillRect(x + 12, y - 18, 1, 2);
+      ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#2a1408'; ctx.fillText('무기고', x, y - 24); ctx.fillStyle = `rgb(255,${216 + Math.round(30 * k)},120)`; ctx.fillText('무기고', x, y - 25); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    }
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(x - 15, y + 7, 30, 3);
     ctx.fillStyle = OUTLINE; ctx.fillRect(x - 15, y - 16, 30, 24);
     ctx.fillStyle = '#6a4424'; ctx.fillRect(x - 14, y - 15, 28, 22);

@@ -895,6 +895,7 @@ class Game {
     const cb = this.map.tileCenter(5, 12); this.props.push(new CodexBoard(cb.x, cb.y));
     { const ms = this.map.tileCenter(28, 16); this.props.push(new MultiStone(ms.x, ms.y)); } // 멀티 플레이 석판
     { const rb = this.map.tileCenter(5, 16); this.props.push(new RankBoard(rb.x, rb.y)); } // 명예의 전당
+    { const ar = this.map.tileCenter(11, 18); this.props.push(new Armory(ar.x, ar.y, true)); } // [사용자 결정] 무기고를 로비 정면(던전 포탈 왼쪽)에 — 지하 무기고에도 그대로 있음
     { const st = this.map.tileCenter(29, 5); this.props.push(new VaultStairs(st.x + 8, st.y, true)); } // 오른쪽 위: 지하 무기고 계단 (무기고·스킨 뽑기·무기 진열)
     if (this.save.sanctumReached) { const tv = this.map.tileCenter(25, 16); this.props.push(new TreasureVault(tv.x, tv.y)); }
     const dm = this.map.tileCenter(28, 12);
