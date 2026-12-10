@@ -1077,6 +1077,22 @@ const DATA_ENEMIES = [
       { type: 'spiral', duration: 3, arms: 6, interval: 0.06, spin: 2.4, color: '#ffe9a0' },
       { type: 'solar', duration: 3.2, speed: 58, interval: 0.28, bullets: 12, radius: 60, burst: 20, color: '#ff9a3a' }],
     finalPatterns: [{ type: 'galatine', name: '갈라틴', charge: 1.3, waves: 3, fan: 2.0, count: 24, speed: 210, interval: 0.3, radius: 84, bullets: 22, color: '#ffb040' }] },
+  // [사용자 요청] 결정 광맥 보스: 광맥의 거신 — 결정석을 먹고 자란 바위 거인 (대장간 아래 갱도, 5층까지 같은 보스가 층마다 강해짐) · 패턴·수치는 Claude가 정한 [제안] (층 배율은 js/systems/crystal_vein.js)
+  { id: 'boss_vein_colossus', name: '광맥의 거신', title: '결정석을 먹고 자란 바위', sprite: 'boss_veincolossus', color: '#3a4a6a', phaseColors: ['#3a4a6a', '#3a6a8a', '#4a9ac0'],
+    boss: true, aiType: 'boss', health: 6600, damage: 40, moveSpeed: 58, hitboxHalf: 16, knockbackResist: 1, attackCooldown: 0.5, bulletSpeed: 165,
+    rewardGold: 0, ultFrom: 2, ultCd: 20, patterns: [
+      { type: 'slam', radius: 66, chain: 2, color: '#7ad0ff' },
+      { type: 'lances', count: 14, delay: 0.7, speed: 300, color: '#bfeaff' },
+      { type: 'zones', count: 6, radius: 30, delay: 0.9, bullets: 6, spreadAround: 120, stagger: 0.1, color: '#7ad0ff' },
+      { type: 'aimed', volleys: 4, count: 7, spread: 0.14, color: '#e0f6ff' },
+      { type: 'summon', enemyId: 'enemy_crystalbat_001', count: 2 }],
+    phase2Patterns: [{ type: 'meteor', count: 10, delay: 0.65, stagger: 0.2, radius: 30, bullets: 7, color: '#7ad0ff' },
+      { type: 'charge', dashes: 3, speed: 460, color: '#bfeaff' },
+      { type: 'ringOut', rings: 4, count: 28, gap: 4, speed: 135, interval: 0.45, color: '#7ad0ff' },
+      { type: 'grid', spacing: 3, delay: 1.0, radius: 22, bullets: 4, color: '#e0f6ff' },
+      { type: 'spiral', duration: 2.8, arms: 5, interval: 0.07, spin: 2.0, color: '#bfeaff' }],
+    finalPatterns: [{ type: 'ringIn', name: '광맥 붕괴', rings: 3, count: 40, gap: 5, speed: 85, interval: 0.9, color: '#7ad0ff' },
+      { type: 'laser', name: '결정 굴절', beams: 6, spreadAng: Math.PI / 3, sweep: 1.0, duration: 2.4, width: 7, telegraph: 0.9, color: '#bfeaff' }] },
   // [사용자 결정] 카멜롯 2층 보스: 반전의 기사 트리스탄 (궁수) · 보구 페일노트 — 패턴·수치는 Claude가 정한 [제안]
   //  rev: 3페이즈 '반전'부터 트리스탄이 쏜 화살이 rev초 뒤 방향을 뒤집어 되돌아옴 (추적 화살 제외)
   { id: 'boss_tristan', name: '트리스탄', title: '반전의 기사', sprite: 'boss_tristan', color: '#4a3a8a', phaseColors: ['#4a3a8a', '#6a3a8a', '#8a2a5a'],

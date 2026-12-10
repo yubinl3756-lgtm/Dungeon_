@@ -376,6 +376,7 @@ function buildVault() {
   map.carveRoom(room.x0, room.y0, room.w, room.h);
   for (const [x, y] of [[3, 3], [38, 3], [3, H - 4], [38, H - 4]]) map.set(x, y, T_WALL); // 모서리 기둥
   map.carveRoom(42, 2, 11, 8); for (let y = 4; y <= 6; y++) for (const x of [40, 41]) map.set(x, y, T_FLOOR); // 대장간 방 + 무기고 옆으로 이어지는 통로
+  map.carveRoom(45, 11, 5, 3); for (let x = 46; x <= 48; x++) map.set(x, 10, T_FLOOR); // [사용자 요청] 대장간 아래 결정 광맥 갱도
   map.forge = { x0: 42, y0: 2, w: 11, h: 8 };
   map.rooms.push(room); map.startRoom = room;
   map.decorate = (g) => {

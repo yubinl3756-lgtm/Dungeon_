@@ -465,11 +465,12 @@ class Game {
   endRhongoTrial(win) { this.endTrial(win); }
   endTrial(win) {
     const M = this.save.merlin = this.save.merlin || {}, T = this.trialDef; SFX.stopMusic(); /* 검 던전은 멀린을 만나기 전에도 갈 수 있음 */
+    let veinSub = null; if (win && T.vein) veinSub = veinPayout(this, T).sub; /* 결정 광맥: 첫 돌파 / 다시 돌파 보상 */
     if (win) { M.quest = Math.max(M.quest || 0, T.questDone || 0); this.save.bank += T.reward || 0;
       if (T.weapon && !this.save.discovered.includes(T.weapon)) { this.save.discovered.push(T.weapon); const WD = this.data.weapons.get(T.weapon); if (WD) this.showBanner(`고유 무기 ${WD.name} 획득!`, '도감에 등록됨 — 카멜롯 왕좌에서 고를 수 있어요 (아서 왕 특공)', WD.color); } /* [사용자 결정] 베디비어: 잔광의 성검 */
       const TT = T.treasure && DATA_TREASURES.find((t) => t.id === T.treasure); if (TT && !this.save.treasures.includes(TT.id)) { this.save.treasures.push(TT.id); this.treasureToast = { T: TT, start: performance.now() }; } } /* 이미 가진 보구는 다시 넣지도, 획득 알림도 띄우지 않음 */
     this.guildEvent('runs'); writeSave(this.save);
-    this.overlay = { type: 'result', victory: win, stages: 0, bosses: 0, reward: 0, trial: true, trialId: T.id };
+    this.overlay = { type: 'result', victory: win, stages: 0, bosses: 0, reward: 0, trial: true, trialId: T.id, sub: veinSub };
   }
   // ── 관리자 계정: 직업·무기·보구·이야기·직업 레벨 전부 해금, 결정석 넉넉히 (로그인할 때마다 다시 채움)
   applyAdmin() {
@@ -947,7 +948,8 @@ class Game {
       for (const fx of [44, 47.5, 51]) { const c = fc(fx, 2); this.props.push(new ForgeFurnace(c.x, c.y + 10)); }
       { const c = fc(51, 8); this.props.push(new ForgeRack(c.x - 10, c.y)); }
       [[43, 5, 'smith1', 0, '「쇠는 뜨거울 때 두드려야지!」'], [43, 8, 'smith2', 0.4, '「웨일랜드 어르신의 검은 차원이 달라.」'], [51, 5, 'smith3', 0.7, '「명검이 필요하면 어르신께 여쭤 봐.」']].forEach(([x, y, look, ph, line]) => { const c = fc(x, y); this.props.push(new ForgeSmith(c.x, c.y, look, ph, line)); });
-      { const c = fc(47, 6); this.props.push(new WaylandForge(c.x, c.y + 4)); } } }
+      { const c = fc(47, 6); this.props.push(new WaylandForge(c.x, c.y + 4)); }
+      { const c = fc(47, 12); this.props.push(new VeinShaft(c.x, c.y + 4)); } } } // 결정 광맥 갱도 입구
     { const c = tc(35, 6); this.enemies.push(new Enemy(c.x, c.y, this.data.enemies.get('dummy_001'), { hp: 1, dmg: 1 }, this.map.startRoom)); } // 시험용 허수아비
     const sp = tc(20, 6); this.player = this.makePlayer(sp.x + 8, sp.y + 8); this.restoreLobbyWeapons();
     this.snapCamera();
@@ -1437,7 +1439,8 @@ class Game {
     this.time += dt;
     if (this.locked) { input.remap = false; input.endStep(); return; } // 로그인 화면
     if (typeof achievementsTick === 'function') achievementsTick(this, dt); // 업적 달성 확인 (1초마다)
-    if (this.player && this.save) this.applyForgeStats(this.player); // 대장간 기초 공격력·방어력 (내 캐릭터 — 멀티 동료는 setup으로 받은 값)
+    if (this.player && this.save) this.applyForgeStats(this.player);
+    if (this.trialW) veinTick(this); // 결정 광맥: 층 배율 // 대장간 기초 공격력·방어력 (내 캐릭터 — 멀티 동료는 setup으로 받은 값)
     if (this.legendIntro && this.legendIntro.K) { // 전설 스킨 획득 컷신: 1.3초 뒤부터 클릭/Enter/Esc — 연출 중이면 끝 장면으로, 끝 장면이면 다음/닫기
       const L = this.legendIntro, t = (performance.now() - L.start) / 1000;
       if (t > 1.3 && (input.wasPressed('Mouse0') || input.wasPressed('Enter') || input.wasPressed('Escape') || input.wasPressed('Space'))) { const E = HUD.legIntroEnd(L.K); if (t < E) L.start = performance.now() - E * 1000; else this.legendIntroNext(); }
@@ -1799,6 +1802,7 @@ class Game {
       if (input.wasPressed('Escape') || input.wasPressed('KeyI')) { this.overlay = { type: 'pause' }; return; }
       ['Digit1', 'Digit2', 'Digit3'].forEach((k, i) => { if (input.wasPressed(k)) o.tab = i; });
       if (input.wasPressed('Mouse0')) for (let i = 0; i < 3; i++) { const r = HUD.guildTab(i), m = input.mouse; if (m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h) o.tab = i; }
+    } else if (o.type === 'vein') { veinOverlayUpdate(this, o, input); // 결정 광맥 층 고르기
     } else if (o.type === 'trial_confirm') { // 롱고미니아드의 시련: 도전 / 나중에
       const m = input.mouse, hit = (r) => m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h, click = input.wasPressed('Mouse0');
       let rk = input.wasPressed('Enter') ? 2 : -1; /* 1·2·3: 1진·2진·3진으로 도전, Enter는 3진 */

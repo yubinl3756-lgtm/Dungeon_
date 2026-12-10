@@ -281,7 +281,7 @@ class HUD {
   }
   overlay(ctx, game) {
     const o = game.overlay;
-    ctx.fillStyle = o.type === 'story' || o.type === 'treasure_pick' ? '#06050a' : o.type === 'codex' || o.type === 'achievements' || o.type === 'deep_chars' || o.type === 'deep_name' || o.type === 'armory' || o.type === 'treasures' || o.type === 'joblevel' || o.type === 'hero_info' || o.type === 'skins' || o.type === 'travel' || o.type === 'deep_saves' || o.type === 'explorer_talk' || o.type === 'wayland' || o.type === 'forge' || o.type === 'archive' || o.type === 'guild' || o.type === 'hunt' || o.type === 'trade' || o.type === 'gamble' || o.type === 'trial_confirm' || o.type === 'trial_weapons' || o.type === 'admin' || o.type === 'details' || o.type === 'quests' || o.type === 'multi' || o.type === 'rank' ? 'rgba(8,6,14,0.99)' : 'rgba(0,0,0,0.78)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); // 뒤 화면 글씨가 비쳐 겹쳐 보이지 않게
+    ctx.fillStyle = o.type === 'story' || o.type === 'treasure_pick' ? '#06050a' : o.type === 'codex' || o.type === 'achievements' || o.type === 'deep_chars' || o.type === 'deep_name' || o.type === 'armory' || o.type === 'treasures' || o.type === 'joblevel' || o.type === 'hero_info' || o.type === 'skins' || o.type === 'travel' || o.type === 'deep_saves' || o.type === 'explorer_talk' || o.type === 'wayland' || o.type === 'vein' || o.type === 'forge' || o.type === 'archive' || o.type === 'guild' || o.type === 'hunt' || o.type === 'trade' || o.type === 'gamble' || o.type === 'trial_confirm' || o.type === 'trial_weapons' || o.type === 'admin' || o.type === 'details' || o.type === 'quests' || o.type === 'multi' || o.type === 'rank' ? 'rgba(8,6,14,0.99)' : 'rgba(0,0,0,0.78)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); // 뒤 화면 글씨가 비쳐 겹쳐 보이지 않게
     if (o.type === 'pause') { drawPauseMenu(ctx, game); // Esc 메뉴 (js/ui/pause_menu.js)
     } else if (o.type === 'keys') { /* 조작키 설정 */
       hudText(ctx, '조작키 설정', VIEW_W / 2, 20, '#fff', 'center', 14);
@@ -787,6 +787,7 @@ class HUD {
         T('반응 피해는 깊이 내려갈수록 적 체력에 맞춰 커짐 · 같은 적에게는 0.8초에 한 번만 반응', 40, 76 + RX.length * 15 + 4, '#888', 'left', 7);
       }
       T('1~3 / 클릭: 탭   ·   I / Esc: 뒤로', VIEW_W / 2, VIEW_H - 12, '#888', 'center', 8);
+    } else if (o.type === 'vein') { veinOverlayDraw(ctx, game, o);
     } else if (o.type === 'trial_confirm') { // 시련 도전 확인 (롱고미니아드의 시련 · 로드 투 카멜롯)
       const TR = TRIALS[o.id] || RHONGO_TRIAL;
       hudText(ctx, TR.title, VIEW_W / 2, 60, TR.color, 'center', 16);
@@ -866,7 +867,7 @@ class HUD {
     } else if (o.type === 'result' && o.trial) {
       const TR = TRIALS[o.trialId] || RHONGO_TRIAL;
       hudText(ctx, o.victory ? TR.winText : '시련 실패', VIEW_W / 2, 90, o.victory ? TR.color : '#ff7070', 'center', 16);
-      hudText(ctx, o.victory ? TR.winSub : TR.sword ? '잃은 것은 없습니다. 웨일랜드에게서 다시 길을 들을 수 있습니다' : '잃은 것은 없습니다. 멀린에게 말을 걸면 다시 도전할 수 있습니다', VIEW_W / 2, 116, '#ddd', 'center', 9);
+      hudText(ctx, o.victory ? (o.sub || TR.winSub) : TR.vein ? '잃은 것은 없습니다. 대장간 아래 갱도에서 다시 도전할 수 있습니다' : TR.sword ? '잃은 것은 없습니다. 웨일랜드에게서 다시 길을 들을 수 있습니다' : '잃은 것은 없습니다. 멀린에게 말을 걸면 다시 도전할 수 있습니다', VIEW_W / 2, 116, '#ddd', 'center', 9);
       if (!IS_MOBILE) hudText(ctx, 'Enter: 로비로', VIEW_W / 2, 150, '#fff', 'center', 10);
     } else if (o.type === 'result') {
       hudText(ctx, o.victory ? '던전 정복!' : '사망했습니다', VIEW_W / 2, 70, o.victory ? '#ffd84a' : '#ff7070', 'center', 18);

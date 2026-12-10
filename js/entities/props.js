@@ -800,6 +800,38 @@ class ForgeSmith { // 망치질하는 대장간 일꾼 (말을 걸면 한마디)
     if (sw) { ctx.fillStyle = '#ffd84a'; for (let i = 0; i < 2; i++) ctx.fillRect(x + 12 + randInt(-4, 4), y - randInt(1, 5), 1, 1); }
     if (this.bubble && this.bubble.t > 0) { this.bubble.t -= 1 / 60; hudText(ctx, this.bubble.text, x, y - 30, '#ffe9c8', 'center', 7); } }
 }
+const WAYLAND_ROWS = [ // [사용자 요청] 웨일랜드 전용 도트 (20×28): 금빛 머리띠 · 흰 긴 수염 · 굵은 팔에 금 팔찌 · 가죽 앞치마 · 검붉은 바지 (망치는 render에서 따로 휘두름)
+  '.......kkkkk........',
+  '......kSsssSk.......',
+  '.....kyyyyyyyk......',
+  '.....kgsssssSk......',
+  '.....kgssssesk......',
+  '.....kggssssSk......',
+  '.....kgwwssswk......',
+  '.....kwwwwwwwwk.....',
+  '......kwwGwwwwk.....',
+  '...kkkkwwwGwwkkkk...',
+  '..kssrrkwwwwkrrssk..',
+  '..kssrlkwwGwklrssk..',
+  '..kSsrllkwwkllrSsk..',
+  '..kyyrllllllllryyk..',
+  '..kssrllLlllllrssk..',
+  '..kssrlllllLllrssk..',
+  '..kSskllllllllkSsk..',
+  '...kkkYYYYYYYYkkk...',
+  '.....klLlllllLk.....',
+  '.....kllllllllk.....',
+  '.....kLllllllLk.....',
+  '.....kRRRkkRRRk.....',
+  '.....kRRk..kRRk.....',
+  '.....kRRk..kRRk.....',
+  '.....kRRk..kRRk.....',
+  '....kbbbk..kbbbk....',
+  '....kbbbbk.kbbbbk...',
+  '.....kkkk...kkkk....'
+];
+const WAYLAND_PAL = { k: '#141018', s: '#d8a07a', S: '#a8704e', g: '#c8c8d0', G: '#9a9aa8', w: '#f0f0f4', y: '#ffd84a', Y: '#b88a2a', e: '#2a1a14', r: '#6a2420', R: '#40161a', l: '#7a5030', L: '#4e321e', b: '#2a1e18' };
+let _waylandSpr = null; function waylandSprite() { return _waylandSpr || (_waylandSpr = bakeSprite(WAYLAND_ROWS, WAYLAND_PAL)); }
 class WaylandForge { // 대장장이 웨일랜드: 대장간 한가운데 커다란 모루 앞 — 금빛 기운·이름패로 돋보임
   constructor(x, y) { this.x = x; this.y = y; this.radius = 22; }
   label(game) { return game && game.save.sanctumReached ? '[E] 대장장이 웨일랜드' : '[E] 말없는 대장장이'; } // [사용자 결정] 멀린처럼: 무명의 문지기를 쓰러뜨리기 전에는 정체를 밝히지 않음
@@ -812,11 +844,13 @@ class WaylandForge { // 대장장이 웨일랜드: 대장간 한가운데 커다
     ctx.fillStyle = 'rgba(255,216,74,0.35)'; ctx.beginPath(); ctx.ellipse(x, y + 7, 14, 4, 0, 0, TAU); ctx.fill();
     drawAnvil(ctx, x + 16, y + 2, null, true); // 커다란 모루 위의 빛나는 검
     ctx.fillStyle = '#e8f0ff'; ctx.fillRect(x + 8, y, 18, 2); ctx.fillStyle = '#ffd84a'; ctx.fillRect(x + 6, y - 1, 2, 4); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.4 + 0.3 * Math.sin(t * 4); ctx.fillStyle = '#fff4c0'; ctx.fillRect(x + 8, y - 1, 18, 4); ctx.restore();
-    npcDraw(ctx, 'wayland', x, y + 2, 1, game);
-    ctx.fillStyle = '#ffd84a'; ctx.fillRect(x - 4, y - 16, 8, 1); ctx.fillRect(x - 1, y - 18, 2, 2); // 금빛 머리띠
-    ctx.fillStyle = '#5a3a20'; ctx.fillRect(x + 6, y - (sw ? 8 : 15), 2, 10); ctx.fillStyle = '#c8c8d8'; ctx.fillRect(x + 3, y - (sw ? 10 : 17), 8, 4); ctx.fillStyle = '#ffd84a'; ctx.fillRect(x + 3, y - (sw ? 10 : 17), 8, 1); // 금테 두른 망치
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(x, y + 5, 9, 2.5, 0, 0, TAU); ctx.fill();
+    drawSprite(ctx, waylandSprite(), x, y + 6 + Math.round(Math.sin(t * 2) * 0.5)); // 전용 도트
+    if (!sw) { ctx.fillStyle = '#141018'; ctx.fillRect(x + 5, y - 18, 4, 11); ctx.fillStyle = '#6a4424'; ctx.fillRect(x + 6, y - 17, 2, 10); // 들어 올린 망치: 손잡이
+      ctx.fillStyle = '#141018'; ctx.fillRect(x + 3, y - 22, 10, 6); ctx.fillStyle = '#c8c8d8'; ctx.fillRect(x + 4, y - 21, 8, 4); ctx.fillStyle = '#ffd84a'; ctx.fillRect(x + 4, y - 21, 8, 1); ctx.fillStyle = '#8a8a9a'; ctx.fillRect(x + 4, y - 18, 8, 1); } // 망치 머리 (금테)
+    else { ctx.fillStyle = '#141018'; ctx.fillRect(x + 5, y - 9, 11, 4); ctx.fillStyle = '#6a4424'; ctx.fillRect(x + 6, y - 8, 9, 2); // 내려친 망치: 손잡이
+      ctx.fillStyle = '#141018'; ctx.fillRect(x + 14, y - 12, 6, 10); ctx.fillStyle = '#c8c8d8'; ctx.fillRect(x + 15, y - 11, 4, 8); ctx.fillStyle = '#ffd84a'; ctx.fillRect(x + 15, y - 11, 1, 8); }
     if (sw) { ctx.fillStyle = '#fff4c0'; for (let i = 0; i < 4; i++) ctx.fillRect(x + 16 + randInt(-8, 8), y - randInt(2, 8), 1, 1); }
-    const known = game && game.save.sanctumReached; ctx.fillStyle = 'rgba(20,14,10,0.85)'; ctx.fillRect(x - 30, y + 11, 60, 10); ctx.strokeStyle = '#ffd84a'; ctx.strokeRect(x - 29.5, y + 11.5, 59, 9); hudText(ctx, known ? '대장장이 웨일랜드' : '???', x, y + 12, '#ffd84a', 'center', 7); // 이름패 (문지기 전에는 ???)
     if (this.bubble && this.bubble.t > 0) { this.bubble.t -= 1 / 60; hudText(ctx, this.bubble.text, x, y - 30, '#ffe9c8', 'center', 7); } }
 }
 class MerlinTable {
