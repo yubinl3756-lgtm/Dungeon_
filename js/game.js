@@ -1437,6 +1437,7 @@ class Game {
     this.time += dt;
     if (this.locked) { input.remap = false; input.endStep(); return; } // 로그인 화면
     if (typeof achievementsTick === 'function') achievementsTick(this, dt); // 업적 달성 확인 (1초마다)
+    if (this.player && this.save) this.applyForgeStats(this.player); // 대장간 기초 공격력·방어력 (내 캐릭터 — 멀티 동료는 setup으로 받은 값)
     if (this.legendIntro && this.legendIntro.K) { // 전설 스킨 획득 컷신: 1.3초 뒤부터 클릭/Enter/Esc — 연출 중이면 끝 장면으로, 끝 장면이면 다음/닫기
       const L = this.legendIntro, t = (performance.now() - L.start) / 1000;
       if (t > 1.3 && (input.wasPressed('Mouse0') || input.wasPressed('Enter') || input.wasPressed('Escape') || input.wasPressed('Space'))) { const E = HUD.legIntroEnd(L.K); if (t < E) L.start = performance.now() - E * 1000; else this.legendIntroNext(); }
@@ -1678,6 +1679,7 @@ class Game {
       if (input.wasPressed('Mouse0')) { const m = input.mouse; for (let i = 0; i < FORGE_ROWS.length; i++) { const r = HUD.forgeRow(i); if (m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h) ch = i; } this.input.mouse.down = false; }
       if (ch >= 0) { const k = FORGE_ROWS[ch][0], F = BALANCE.forge[k], sv = this.save; sv.forge = sv.forge || {}; const lv = sv.forge[k] || 0;
         if (lv >= F.max) o.msg = { text: '이미 최고 단계입니다', color: '#9fe89f', t: 2 };
+        else if (F.need && this.forgeLv(F.need) < BALANCE.forge[F.need].max) { o.msg = { text: `먼저 ${(FORGE_ROWS.find((R) => R[0] === F.need) || [0, '선행 연구'])[1]}를 끝내세요`, color: '#ff9a9a', t: 2 }; SFX.play('deny'); }
         else if ((sv.bank || 0) < F.cost[lv]) { o.msg = { text: `${CUR.name}이 부족합니다 (${F.cost[lv]} 필요)`, color: '#ff9a9a', t: 2 }; SFX.play('deny'); }
         else { sv.bank -= F.cost[lv]; sv.forge[k] = lv + 1; writeSave(sv); SFX.play('buy'); o.msg = { text: `${FORGE_ROWS[ch][1]} ${lv + 1}단계!`, color: '#ffd84a', t: 2 }; } }
       return;
@@ -2832,8 +2834,9 @@ class Game {
   }
   // 무기 강화: 성공하면 +1 (실패해도 단계 유지, 비용만 듦)
   upgradeCost(w, discount = 1) { const U = BALANCE.upgrade; return Math.round(U.base * (w.lv + 1) * U.rarityMult[w.def.rarity] * (1 + BALANCE.shopInflate * this.stageIndex) * discount * (1 - (this.player.hero.upgradeDiscount || 0)) * (1 - this.forgeLv('discount') * BALANCE.forge.discount.per)); } /* + 대장간 강화 비용 할인 */
-  upgradeChance(w, bonus = 0) { const C = BALANCE.upgrade.chance, base = C[Math.min(w.lv, C.length - 1)] - Math.max(0, w.lv - (C.length - 1)) * 0.01; return Math.min(1, Math.max(0.01, base) + bonus + this.forgeLv('rate') * BALANCE.forge.rate.per); } /* + 대장간 강화 성공률 연구 */
+  upgradeChance(w, bonus = 0) { const C = BALANCE.upgrade.chance, base = C[Math.min(w.lv, C.length - 1)] - Math.max(0, w.lv - (C.length - 1)) * 0.01; return Math.min(1, Math.max(0.01, base) + bonus + this.forgeLv('rate') * BALANCE.forge.rate.per + this.forgeLv('rate2') * BALANCE.forge.rate2.per); } /* + 대장간 강화 성공률 연구 · 정밀 담금질 */
   forgeLv(k) { const F = this.save && this.save.forge; return F ? Math.min(BALANCE.forge[k].max, F[k] || 0) : 0; }
+  applyForgeStats(p, lv) { if (!p) return p; const a = lv ? lv.atk : this.forgeLv('atk'), d = lv ? lv.def : this.forgeLv('def'); p.forgeAtk = forgeSum('atk', a); p.forgeDef = forgeSum('def', d); return p; } // 대장간 기초 공격력·방어력 (저장된 캐릭터 상태에 섞지 않고 따로 — 나중에 연구해도 바로 반영)
   tryUpgrade(discount = 1, bonus = 0, at) {
     const p = this.player, w = p.weapon, U = BALANCE.upgrade;
     if (!w) return;

@@ -187,6 +187,7 @@ Object.assign(Game.prototype, {
     if (saved && saved.p) this.playerFromSnapshot(hero, saved.p, p);
     else if (d.cp && typeof d.cp === 'object') this.playerFromSnapshot(hero, d.cp, p);
     else if (this.runDeep) this.withPlayer(p, () => this.applyDeepKit(p));
+    { const Fg = d.forge || {}, cl = (k, v) => Math.max(0, Math.min(BALANCE.forge[k].max, v | 0)); this.applyForgeStats(p, { atk: cl('atk', Fg.atk), def: cl('def', Fg.def) }); } // 동료의 대장간 기초 공격력·방어력
     this.remotes.set(id, { id, uid, p, vin: new VirtualInput(), aim: { x: p.x + 20, y: p.y }, warp: 0, name });
     this.coopSaveRun(); this.coopSendMap(id);
   },
@@ -212,7 +213,7 @@ Object.assign(Game.prototype, {
     if (t === 'dropped') { C.netLostAt = performance.now(); return; }
     if (t === 'rejoined') { C.netLostAt = 0;
       if (C.host) { Net.relay({ k: 'host' }); C.snapN = 0; this.coopSendMap(); this.showBanner('다시 연결되었습니다', null, '#7affc0'); } // 동료들에게 방장이 돌아왔다고 알리고 맵부터 다시
-      else { C.loading = true; C.lastSnap = performance.now(); Net.relay({ k: 'setup', rejoin: true, hero: this.save.selected, skin: this.skinSprite(this.save.selected), line: this.chosenLine(this.save.selected).id, treasure: this.save.treasureEquipped, loadout: this.save.loadout, jobLv: this.jobLevel(this.save.selected) }, C.hostId); this.showBanner('다시 연결되었습니다', null, '#7affc0'); }
+      else { C.loading = true; C.lastSnap = performance.now(); Net.relay({ k: 'setup', rejoin: true, hero: this.save.selected, skin: this.skinSprite(this.save.selected), line: this.chosenLine(this.save.selected).id, treasure: this.save.treasureEquipped, loadout: this.save.loadout, forge: { atk: this.forgeLv('atk'), def: this.forgeLv('def') }, jobLv: this.jobLevel(this.save.selected) }, C.hostId); this.showBanner('다시 연결되었습니다', null, '#7affc0'); }
       return; }
     if (t === 'lost') {
       if (C.guest) this.coopGuestEnd({ victory: false, disconnected: true });
@@ -414,7 +415,7 @@ Object.assign(Game.prototype, {
     this.player = own && own.p ? this.playerFromSnapshot(hero, own.p) : this.makePlayer(0, 0);
     const tr = DATA_TREASURES.find((t) => t.id === this.save.treasureEquipped); if (!own && tr) { this.player.treasure = tr; if (tr.apply) tr.apply(this.player); }
     const line = this.player.line && this.player.line.id || this.chosenLine(this.player.hero.id).id, skin = this.skinSprite(this.player.hero.id, line);
-    Net.relay({ k: 'setup', hero: this.player.hero.id, skin, line, treasure: this.player.treasure ? this.player.treasure.id : this.save.treasureEquipped, loadout: this.save.loadout, jobLv: this.jobLevel(this.player.hero.id, line), cp: own && own.p || null }, hostId);
+    Net.relay({ k: 'setup', hero: this.player.hero.id, skin, line, treasure: this.player.treasure ? this.player.treasure.id : this.save.treasureEquipped, loadout: this.save.loadout, forge: { atk: this.forgeLv('atk'), def: this.forgeLv('def') }, jobLv: this.jobLevel(this.player.hero.id, line), cp: own && own.p || null }, hostId);
     if (own) return;
     const lines = jobLines(this.player.hero.id);
     if (lines.length > 1 && !branchesAtEvolve(this.player.hero.id)) { const L = this.chosenLine(this.player.hero.id); Net.relay({ k: 'variant', id: L.id }, hostId); this.setJob(this.player, L, 0); }

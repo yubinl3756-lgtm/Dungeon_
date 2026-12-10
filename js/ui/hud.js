@@ -309,12 +309,12 @@ class HUD {
       hudText(ctx, '번호 키 / 클릭: 선택   ·   Esc: 닫기', VIEW_W / 2, VIEW_H - 14, '#888', 'center', 7);
     } else if (o.type === 'forge') { /* 대장간: 결정석 영구 연구 */
       const m = game.input.mouse, sv = game.save, F0 = sv.forge || {};
-      hudText(ctx, '대장간', VIEW_W / 2, 24, '#ff9a4a', 'center', 14); hudText(ctx, `${CUR.name}으로 영구히 연구합니다   ·   보유 ${CUR.name} ${sv.bank || 0}`, VIEW_W / 2, 44, CUR.color, 'center', 8);
+      hudText(ctx, '대장간', VIEW_W / 2, 14, '#ff9a4a', 'center', 14); hudText(ctx, `${CUR.name}으로 영구히 연구합니다   ·   보유 ${CUR.name} ${(sv.bank || 0).toLocaleString()}`, VIEW_W / 2, 34, CUR.color, 'center', 8);
       FORGE_ROWS.forEach(([k, name, eff], i) => { const F = BALANCE.forge[k], lv = Math.min(F.max, F0[k] || 0), r = HUD.forgeRow(i), hov = m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h, maxed = lv >= F.max, can = !maxed && (sv.bank || 0) >= F.cost[lv];
         ctx.fillStyle = maxed ? 'rgba(159,232,159,0.1)' : hov ? 'rgba(255,154,74,0.18)' : 'rgba(255,255,255,0.06)'; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.strokeStyle = maxed ? '#9fe89f' : '#ff9a4a'; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
-        hudText(ctx, `${i + 1}. ${name}`, r.x + 10, r.y + 4, '#ffe9a0', 'left', 10); hudText(ctx, eff(lv), r.x + 10, r.y + 20, '#c8c0d8', 'left', 7, r.w - 120);
-        for (let j = 0; j < F.max; j++) { ctx.fillStyle = j < lv ? '#ffd84a' : 'rgba(255,255,255,0.15)'; ctx.fillRect(r.x + r.w - 100 + j * 12, r.y + 7, 9, 5); } // 단계 칸
-        hudText(ctx, maxed ? '최고 단계' : `${F.cost[lv]} ${CUR.name}`, r.x + r.w - 10, r.y + 20, maxed ? '#9fe89f' : can ? CUR.color : '#888', 'right', 8); });
+        const locked = !maxed && F.need && (F0[F.need] || 0) < BALANCE.forge[F.need].max, big = F.max > 5; hudText(ctx, `${i + 1}. ${name}`, r.x + 8, r.y + 3, locked ? '#8a8098' : '#ffe9a0', 'left', 9); hudText(ctx, eff(lv), r.x + 8, r.y + 16, locked ? '#6a6078' : '#c8c0d8', 'left', 7, r.w - 130);
+        for (let j = 0; j < F.max; j++) { const sw = big ? 6 : 9, gap = big ? 8 : 12; ctx.fillStyle = j < lv ? (big && j >= 6 ? '#ff9a4a' : '#ffd84a') : 'rgba(255,255,255,0.15)'; ctx.fillRect(r.x + r.w - 10 - F.max * gap + j * gap + (gap - sw), r.y + 5, sw, 4); } // 단계 칸 (7단계부터 심층 대비 = 주황)
+        hudText(ctx, maxed ? '최고 단계' : locked ? '성공률 연구 먼저' : `${F.cost[lv].toLocaleString()} ${CUR.name}`, r.x + r.w - 10, r.y + 15, maxed ? '#9fe89f' : locked ? '#8a8098' : can ? CUR.color : '#888', 'right', 8); });
       if (o.msg && o.msg.t > 0) hudText(ctx, o.msg.text, VIEW_W / 2, VIEW_H - 32, o.msg.color, 'center', 9);
       hudText(ctx, '번호 키 / 클릭: 연구하기   ·   Esc: 닫기', VIEW_W / 2, VIEW_H - 14, '#888', 'center', 7);
     } else if (o.type === 'wayland') { /* 대장장이 웨일랜드: 검 보구 6종 */
@@ -946,7 +946,7 @@ class HUD {
   static jobRowRect(i) { return { x: 36, y: 36 + i * 27, w: VIEW_W - 72, h: 24 }; }
   static jobLineRowRect(i) { return { x: 12 + (i % 2) * 246, y: 47 + Math.floor(i / 2) * 25, w: 240, h: 23 }; }
   static jobLinePageRect(i, n) { const w = 58, gap = 8, total = n * w + (n - 1) * gap; return { x: (VIEW_W - total) / 2 + i * (w + gap), y: 250, w, h: 13 }; }
-  static forgeRow(i) { const w = 340, h = 36; return { x: (VIEW_W - w) / 2, y: 60 + i * 42, w, h }; } // 대장간 연구 4줄
+  static forgeRow(i) { const w = 380, h = 27; return { x: (VIEW_W - w) / 2, y: 54 + i * 30, w, h }; } // 대장간 연구 7줄
   static waylandRect(i) { const w = 300, h = 24; return { x: (VIEW_W - w) / 2, y: 58 + i * 27, w, h }; } // 웨일랜드 창 (검 6 + 깃발 1)
   static talkRect(i) { const w = 300, h = 26; return { x: (VIEW_W - w) / 2, y: 64 + i * 30, w, h }; } // 최초의 탐험가에게 묻기 (질문 6개)
   static travelRect(i, n) { const w = 300, h = 30, x = (VIEW_W - w) / 2, y0 = 70; return { x, y: y0 + i * (h + 6), w, h }; }

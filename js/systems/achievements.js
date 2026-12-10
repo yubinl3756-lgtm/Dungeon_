@@ -115,7 +115,7 @@ const ACHIEVEMENTS = [
   ['a_upgp15', '강화', '한계 너머', '무기를 +15까지 강화', ACH_SAVE('bestUpg'), 15, 500],
   ['a_forge5', '강화', '대장간 단골', '대장간 연구를 합쳐서 5단계', ACH_FORGE, 5, 110],
   ['a_keep3', '강화', '대물림', '강화 계승 연구 3단계 (100%)', (s, sv) => (sv.forge && sv.forge.keep) || 0, 3, 450],
-  ['a_forgeall', '강화', '대장간의 주인', '대장간 연구를 모두 최고 단계로', ACH_FORGE, ACH_FORGE_MAX, 700],
+  ['a_forgeall', '강화', '대장간의 주인', '대장간 연구를 모두 최고 단계로', ACH_FORGE, ACH_FORGE_MAX, 2500],
   ['a_buff50', '전투', '축복받은 자', '축복 50개 고르기', ACH_STAT('buffs'), 50, 55],
   ['a_buff300', '전투', '신들의 총애', '축복 300개 고르기', ACH_STAT('buffs'), 300, 310],
   ['a_tuse50', '전투', '보구 해방', '보구 50번 사용', ACH_STAT('treasureUses'), 50, 330],
