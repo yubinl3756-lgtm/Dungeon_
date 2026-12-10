@@ -236,6 +236,7 @@ class HUD {
       ctx.globalAlpha = 1;
     }
     if (typeof Tutorial !== 'undefined') Tutorial.draw(ctx, game); // 튜토리얼 안내판 (창·컷신 중에는 숨김)
+    if (typeof deepNameGuard === 'function') deepNameGuard(game); // 심층 캐릭터 이름 입력칸 정리
     if (game.overlay) this.overlay(ctx, game);
     if (typeof drawAchievementToast === 'function') drawAchievementToast(ctx, game); // 업적 달성 알림 (창 위에도)
   }
@@ -280,7 +281,7 @@ class HUD {
   }
   overlay(ctx, game) {
     const o = game.overlay;
-    ctx.fillStyle = o.type === 'story' || o.type === 'treasure_pick' ? '#06050a' : o.type === 'codex' || o.type === 'achievements' || o.type === 'armory' || o.type === 'treasures' || o.type === 'joblevel' || o.type === 'hero_info' || o.type === 'skins' || o.type === 'travel' || o.type === 'deep_saves' || o.type === 'explorer_talk' || o.type === 'wayland' || o.type === 'forge' || o.type === 'archive' || o.type === 'guild' || o.type === 'hunt' || o.type === 'trade' || o.type === 'gamble' || o.type === 'trial_confirm' || o.type === 'trial_weapons' || o.type === 'admin' || o.type === 'details' || o.type === 'quests' || o.type === 'multi' || o.type === 'rank' ? 'rgba(8,6,14,0.99)' : 'rgba(0,0,0,0.78)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); // 뒤 화면 글씨가 비쳐 겹쳐 보이지 않게
+    ctx.fillStyle = o.type === 'story' || o.type === 'treasure_pick' ? '#06050a' : o.type === 'codex' || o.type === 'achievements' || o.type === 'deep_chars' || o.type === 'deep_name' || o.type === 'armory' || o.type === 'treasures' || o.type === 'joblevel' || o.type === 'hero_info' || o.type === 'skins' || o.type === 'travel' || o.type === 'deep_saves' || o.type === 'explorer_talk' || o.type === 'wayland' || o.type === 'forge' || o.type === 'archive' || o.type === 'guild' || o.type === 'hunt' || o.type === 'trade' || o.type === 'gamble' || o.type === 'trial_confirm' || o.type === 'trial_weapons' || o.type === 'admin' || o.type === 'details' || o.type === 'quests' || o.type === 'multi' || o.type === 'rank' ? 'rgba(8,6,14,0.99)' : 'rgba(0,0,0,0.78)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H); // 뒤 화면 글씨가 비쳐 겹쳐 보이지 않게
     if (o.type === 'pause') { drawPauseMenu(ctx, game); // Esc 메뉴 (js/ui/pause_menu.js)
     } else if (o.type === 'keys') { /* 조작키 설정 */
       hudText(ctx, '조작키 설정', VIEW_W / 2, 20, '#fff', 'center', 14);
@@ -746,6 +747,8 @@ class HUD {
       T(who[0], VIEW_W / 2, VIEW_H - 24, who[1], 'center', 7);
       T('1~4 / 클릭: 분야   ·   E / Esc: 닫기', VIEW_W / 2, VIEW_H - 12, '#888', 'center', 8);
     } else if (o.type === 'achievements') { drawAchievementWindow(ctx, game, o); // 업적 창
+    } else if (o.type === 'deep_chars') { drawDeepCharsWindow(ctx, game, o); // 심층 캐릭터 고르기
+    } else if (o.type === 'deep_name') { drawDeepNameWindow(ctx, game, o); // 10-4 돌파: 이름 짓기
     } else if (o.type === 'quests') { drawQuestWindow(ctx, game, o); // 퀘스트 창 (js/systems/quests.js)
     } else if (o.type === 'details') { // 상세 정보 (수치는 설정값에서 바로 읽음)
       const m = game.input.mouse, T = (s, x, y, c = '#e8e0f0', a = 'left', z = 8) => hudText(ctx, s, x, y, c, a, z), pct = (v) => (Math.round(v * 1000) / 10) + '%';

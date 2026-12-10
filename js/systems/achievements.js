@@ -226,7 +226,8 @@ function achClaim(game, ids) { // 보상 받기 → 결정석 지급 · 저장
 // 알림: 오른쪽 위에 하나씩 3.2초 (컷신 중에는 기다림)
 function drawAchievementToast(ctx, game) {
   const Q = game.achToasts; if (!Q || !Q.length || game.cutscene) return;
-  if (game.overlay && game.overlay.type === 'achievements') { Q.length = 0; return; } // 업적 창을 열면 알림은 치움 (창에서 바로 보임 · 분류 탭을 가리지 않게)
+  if (game.overlay && game.overlay.type === 'achievements') { Q.length = 0; return; }
+  if (game.overlay && (game.overlay.type === 'deep_name' || game.overlay.type === 'deep_chars')) { Q[0].t0 = null; return; } // 심층 캐릭터 창: 끝나고 보여 줌 // 업적 창을 열면 알림은 치움 (창에서 바로 보임 · 분류 탭을 가리지 않게)
   const T = Q[0], now = performance.now(); if (T.t0 == null) T.t0 = now; T.t = (now - T.t0) / 1000; const life = 3.2; if (T.t > life) { Q.shift(); return; } // 실제 시간 기준 (화면 주사율과 상관없이 3.2초)
   const k = Math.min(1, T.t * 5, (life - T.t) * 4), w = 176, h = 30, x = VIEW_W - w - 6 + Math.round((1 - k) * 40), y = 6;
   ctx.globalAlpha = k; ctx.fillStyle = 'rgba(20,14,34,0.94)'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = '#ffd84a'; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);

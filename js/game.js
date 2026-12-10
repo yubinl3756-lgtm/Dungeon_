@@ -995,8 +995,9 @@ class Game {
   recordDeepSave(depth, town = false) {
     if (!DEEP_SAVE_DEPTHS.includes(depth) || this.coopRunKey || this.trialW || this.areaId || !this.player) return;
     const snap = this.snapshotRun(); this.save.deepSaves = this.save.deepSaves || {};
-    this.save.deepSaves[depth] = { hero: snap.hero, p: snap.p, gold: this.gold, t: Date.now() }; writeSave(this.save);
-    if (!town) this.showBanner(`세이브 포인트 — 심층 ${depth}`, '로비의 심층 포탈에서 지금 이 상태로 다음 층부터 시작할 수 있습니다', '#9ad8ff');
+    this.save.deepSaves[depth] = { hero: snap.hero, p: snap.p, gold: this.gold, t: Date.now() };
+    const C = typeof deepCharCheckpoint === 'function' ? deepCharCheckpoint(this, depth, snap) : null; writeSave(this.save); // 지금 캐릭터 갱신
+    if (!town) this.showBanner(`세이브 포인트 — 심층 ${depth}`, C ? `${C.name} 갱신 · 로비의 심층 포탈에서 이 상태로 다음 층부터 시작할 수 있습니다` : '로비의 심층 포탈에서 지금 이 상태로 다음 층부터 시작할 수 있습니다', '#9ad8ff');
   }
   populateTown(map) { // 심층 50 개척자의 마을: 집 · 주민 · 샘 · 모루 · 최초의 탐험가 · 포탈 + 세이브 포인트
     const town = map.roomOf('town'), house = map.roomOf('boss'), start = map.startRoom, T = (tx, ty) => map.tileCenter(tx, ty);
@@ -1061,13 +1062,13 @@ class Game {
     this.showBanner(`글리치 조사 ${Math.min(sv.glitches, N)}/${N}${sv.glitches >= N ? ' — 오염된 포탈을 지날 수 있다' : ''}`, pick(GLITCH_WORDS), '#ff3af0');
   }
   deepPortal() { // 로비 심층 포탈: 세이브 포인트가 있으면 시작 지점 고르기 (멀티 단체 입장은 그대로)
-    if ((Net.inRoom && Net.players.length > 1) || !this.deepSaveList().length) { this.startRun(true); return; }
-    this.overlay = { type: 'deep_saves', msg: null }; this.input.mouse.down = false;
+    if (Net.inRoom && Net.players.length > 1) { this.startRun(true); return; }
+    deepCharsOpen(this); // [사용자 결정] 이름 붙인 심층 캐릭터를 골라 입장 (js/systems/deep_chars.js)
   }
-  startFromDeepSave(depth) {
-    const S = (this.save.deepSaves || {})[depth], hero = S && this.data.heroes.get(S.hero); if (!hero) { this.startRun(true); return; }
+  startFromDeepSave(depth, given) {
+    const S = given || (this.save.deepSaves || {})[depth], hero = S && this.data.heroes.get(S.hero); if (!hero) { this.startRun(true); return; }
     this.coopRunKey = null; this.coopPartyMembersList = null; this.coopPartyIdsList = null; this.coopRunData = null; this.coopReviveUsed = false;
-    this.mode = 'dungeon'; this.trialW = null; this.areaId = null; this.runDeep = true;
+    this.mode = 'dungeon'; this.trialW = null; this.areaId = null; this.runDeep = true; this.deepCharId = null;
     const townSave = !!worldDef(DEEP_START + depth - 1).town; // 마을 세이브: 마을부터 (그 밖: 다음 층부터)
     this.worldIdx = DEEP_START + depth - (townSave ? 1 : 0); this.levelIdx = townSave ? STAGES_PER_WORLD - 1 : 0; this.gold = S.gold || 0; this.kills = 0;
     this.runStart = { stage: this.stageIndex, world: this.worldIdx, gold0: this.gold }; this.save.runReviveUsed = false; // 건너뛴 층의 스테이지·보스·들고 온 골드는 결정석에 들어가지 않음
@@ -1077,7 +1078,7 @@ class Game {
     this.guild(); this.applySupplies(); this.loadStage();
     if (!townSave) this.showBanner(`심층 ${depth} 세이브 포인트에서 시작`, `${hero.name}${this.player.line ? ' · ' + this.player.line.name : ''} · ${this.player.weapons.map((w) => w.def.name).join(' + ')} · 축복 ${this.player.buffs.length}개`, '#9ad8ff');
   }
-  startRun(deep = false) {
+  startRun(deep = false, cpGiven = null) { // cpGiven: 심층 캐릭터의 10-4 상태로 심층 1부터
     if (typeof Telemetry !== 'undefined') Telemetry.runStart(this);
     const partyLaunch = Net.inRoom && Net.isHost && Net.players.length > 1;
     if (partyLaunch) {
@@ -1091,14 +1092,14 @@ class Game {
     } else {
       this.coopRunKey = null; this.coopPartyMembersList = null; this.coopPartyIdsList = null; this.coopRunData = null; this.coopReviveUsed = false;
     }
-    this.mode = 'dungeon'; this.trialW = null; this.areaId = null; this.runDeep = !!deep;
+    this.mode = 'dungeon'; this.trialW = null; this.areaId = null; this.runDeep = !!deep; this.deepCharId = null;
     this.worldIdx = deep ? DEEP_START : 0; this.levelIdx = 0; this.gold = deep ? BALANCE.deepStart.gold : 0; this.kills = 0;
     this.runStart = { stage: this.stageIndex, world: this.worldIdx };
     if (!partyLaunch) this.save.runReviveUsed = false;
-    const switched = deep ? this.deepEntryHero() : null;
+    const switched = deep && !cpGiven ? this.deepEntryHero() : null;
     this.player = this.makePlayer(0, 0);
     const tr = DATA_TREASURES.find((t) => t.id === this.save.treasureEquipped);
-    const cp = deep && this.deepCheckpoint(this.save.selected);
+    const cp = deep && (cpGiven || this.deepCheckpoint(this.save.selected));
     if (cp) { this.player = this.playerFromSnapshot(this.player.hero, cp); this.gold = cp.gold || 0; this.useCheckpoint(this.player, cp, tr); }
     else if (tr) { this.player.treasure = tr; if (tr.apply) tr.apply(this.player); }
     if (!cp && this.forgeLv('start')) for (const w of this.player.weapons) w.lv = Math.max(w.lv || 0, this.forgeLv('start')); /* 대장간 시작 무기 사전 강화 */
@@ -1128,7 +1129,7 @@ class Game {
   // ── 이어하기: 스테이지 시작 시점의 런 상태 (맵은 그 스테이지를 새로 생성)
   snapshotRun() {
     const p = this.player;
-    return { v: 1, t: Date.now(), hero: p.hero.id, zone: this.areaId || null, zf: this.zoneField || 0, zr: this.zoneRights || 0, worldIdx: this.worldIdx, levelIdx: this.levelIdx, bcp: this.babylonCp || null, gold: this.gold, kills: this.kills, start: this.runStart || null,
+    return { v: 1, t: Date.now(), hero: p.hero.id, zone: this.areaId || null, zf: this.zoneField || 0, zr: this.zoneRights || 0, worldIdx: this.worldIdx, levelIdx: this.levelIdx, bcp: this.babylonCp || null, dc: this.deepCharId || null, gold: this.gold, kills: this.kills, start: this.runStart || null,
       p: { maxHp: p.maxHp, hp: p.hp, maxShield: p.maxShield, maxEnergy: p.maxEnergy, energy: p.energy, moveSpeed: p.moveSpeed,
         dashCdMax: p.dashCdMax, skillCdMax: p.skillCdMax, vampire: p.vampire, damageReduction: p.damageReduction, goldBonus: p.goldBonus || 0, goldRemainder: p.goldRemainder || 0, energyCostReduction: p.energyCostReduction || 0, bossDamageBonus: p.bossDamageBonus || 0, feast: p.feast || 0,
         feastPenaltyActive: !!p.feastPenaltyActive, feastPenaltyFactor: p.feastPenaltyFactor || 1, feastPenaltyReleased: !!p.feastPenaltyReleased,
@@ -1160,7 +1161,7 @@ class Game {
     const r = this.save.run, hero = r && this.data.heroes.get(r.hero);
     if (!r || !hero) { this.save.run = null; writeSave(this.save); this.startRun(); return; }
     this.mode = 'dungeon'; this.areaId = r.zone && ZONES[r.zone] ? r.zone : null; this.zoneField = this.areaId ? Math.max(0, Math.min(ZONES[this.areaId].fields.length - 1, r.zf | 0)) : 0; this.babylonCp = this.areaId && r.bcp ? r.bcp : null; /* 이어하기: 세이브 포인트 유지 */ this.zoneRights = this.areaId ? (typeof r.zr === 'number' ? r.zr : this.zoneField) : 0; this.worldIdx = r.worldIdx; this.levelIdx = r.levelIdx; this.gold = r.gold; this.kills = r.kills; this.runStart = r.start && typeof r.start.stage === 'number' ? r.start : { stage: 0, world: 0 };
-    this.player = this.playerFromSnapshot(hero, r.p);
+    this.player = this.playerFromSnapshot(hero, r.p); this.deepCharId = r.dc || null; // 심층 캐릭터로 하던 판이면 이어서 갱신
     this.player.treasure = DATA_TREASURES.find((t) => t.id === this.save.treasureEquipped) || null; /* 보구는 지금 로비에서 장착한 것 (저장된 판의 보구로 되돌아가던 버그 — 판 중에 얻은 보구로 바꿔도 이어하기에 반영 안 됨) */
     this.loadStage();
     this.showBanner(`이어하기 · ${this.stageName()} ${this.W.name}`, '스테이지 시작 지점부터 다시 시작합니다', '#7ad0ff');
@@ -1178,12 +1179,13 @@ class Game {
         c[key] = cp;
         const archive = this.save.deepCheckpointArchive = this.save.deepCheckpointArchive || {};
         archive[key] = JSON.parse(JSON.stringify(cp));
+        const snap = this.snapshotRun(); this.pendingDeepChar = { hero: snap.hero, p: snap.p, gold: this.gold }; // [사용자 결정] 이름 지어 심층 캐릭터로 저장
       }
       writeSave(this.save);
     } else this.updateCoopRecord(false);
     if (this.coop && this.coop.host) for (const R of this.remotes.values()) Net.relay({ k: 'sanctum' }, R.id);
     SFX.stopMusic();
-    this.overlay = { type: 'story', sanctum: true, lines: SANCTUM_LINES, i: 0, t: 0, done: () => { this.overlay = { type: 'treasure_pick', msg: null }; } };
+    this.overlay = { type: 'story', sanctum: true, lines: SANCTUM_LINES, i: 0, t: 0, done: () => { const pick = () => { this.overlay = { type: 'treasure_pick', msg: null }; }; if (this.pendingDeepChar && typeof askDeepCharName === 'function') askDeepCharName(this, pick); else pick(); } };
   }
   treasurePage(o, all, input) { // 보구 창 쪽 넘기기 (휠·←→·A/D·화살표 버튼) → 이번 쪽의 보구 3개 (버튼을 눌렀으면 null)
     const pages = Math.max(1, Math.ceil(all.length / 3)), m = input.mouse, hit = (r) => input.wasPressed('Mouse0') && m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h;
@@ -1788,6 +1790,8 @@ class Game {
       ['Digit1', 'Digit2', 'Digit3', 'Digit4'].forEach((k, i) => { if (input.wasPressed(k)) o.tab = i; });
       if (input.wasPressed('Mouse0')) for (let i = 0; i < 4; i++) { const r = HUD.rankTab(i), m = input.mouse; if (m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h) o.tab = i; }
     } else if (o.type === 'achievements') { updateAchievementWindow(this, input); // 업적 창 (js/systems/achievements.js)
+    } else if (o.type === 'deep_chars') { updateDeepCharsWindow(this, input); // 심층 캐릭터 고르기 (js/systems/deep_chars.js)
+    } else if (o.type === 'deep_name') { updateDeepNameWindow(this, input); // 10-4 돌파: 심층 캐릭터 이름 짓기
     } else if (o.type === 'quests') { updateQuestWindow(this, input); // 퀘스트 창: 메인 · 서브 · 수락한 임무
     } else if (o.type === 'details') { // 상세 정보: 1~3 / 클릭 탭, Esc·I 뒤로
       if (input.wasPressed('Escape') || input.wasPressed('KeyI')) { this.overlay = { type: 'pause' }; return; }
