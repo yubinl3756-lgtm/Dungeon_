@@ -10,6 +10,7 @@
 const ACH_STAT = (k) => (s, sv) => (s[k] || 0) + ((sv.coopStats && sv.coopStats[k]) || 0); // 혼자 + 멀티에서 한 것 모두 (멀티 기록은 save.coopStats에 따로 쌓임)
 const ACH_SAVE = (k) => (s, sv) => sv[k] || 0;
 const ACH_BESTKILLS = (s, sv) => Math.max(sv.bestKills || 0, ...Object.values(sv.coopRecords || {}).map((R) => (R && R.bestKills) || 0)); // 한 판 최다 처치 (멀티 파티 기록 포함)
+const ACH_CLEARS = (s, sv) => Math.max(sv.clears || 0, (s.sanctums || 0) + ((sv.coopStats && sv.coopStats.sanctums) || 0), sv.sanctumReached ? 1 : 0); // [사용자 결정] 10-4 클리어 횟수 (예전 저장: 귀환 승리 수·성역 도달로 보충)
 const ACH_LEN = (k) => (s, sv) => (Array.isArray(sv[k]) ? sv[k].length : 0);
 // [id, 분류, 이름, 설명, 값 구하기, 목표, 보상(결정석), 히든?]
 const ACHIEVEMENTS = [
@@ -22,8 +23,8 @@ const ACHIEVEMENTS = [
   ['a_stage12', '탐험', '깊어지는 길', '3-4 도달', ACH_SAVE('bestStage'), 12, 50],
   ['a_stage24', '탐험', '절반의 너머', '6-4 도달', ACH_SAVE('bestStage'), 24, 180],
   ['a_stage40', '탐험', '끝에 선 자', '10-4 도달', ACH_SAVE('bestStage'), 40, 390],
-  ['a_clear1', '탐험', '귀환자', '탐험을 승리로 끝냄', ACH_SAVE('clears'), 1, 420],
-  ['a_clear10', '탐험', '정복자', '승리 10번', ACH_SAVE('clears'), 10, 600],
+  ['a_clear1', '탐험', '귀환자', '10-4를 깸 (문지기 처치)', ACH_CLEARS, 1, 420],
+  ['a_clear10', '탐험', '정복자', '10-4를 10번 깸', ACH_CLEARS, 10, 600],
   ['a_deep1', '심층', '심층의 문턱', '심층 1층 도달', ACH_SAVE('bestDeep'), 1, 430],
   ['a_deep5', '심층', '빛이 닿지 않는 곳', '심층 5층 도달', ACH_SAVE('bestDeep'), 5, 500],
   ['a_deep10', '심층', '심연의 순례자', '심층 10층 도달', ACH_SAVE('bestDeep'), 10, 550],
@@ -57,11 +58,10 @@ const ACHIEVEMENTS = [
   ['a_hunt10', '길드', '현상금 사냥꾼', '토벌 의뢰 10개 완료', ACH_STAT('hunts'), 10, 70],
   ['a_coop1', '길드', '함께라면', '멀티로 탐험을 한 번 마침', (s, sv) => (sv.coopStats && sv.coopStats.runs) || 0, 1, 30],
   ['a_run500', '탐험', '던전의 주민', '탐험 500번', ACH_STAT('runs'), 500, 950],
-  ['a_clear25', '탐험', '개선 행진', '승리 25번', ACH_SAVE('clears'), 25, 750],
-  ['a_clear50', '탐험', '살아 있는 전설', '승리 50번', ACH_SAVE('clears'), 50, 900],
+  ['a_clear25', '탐험', '개선 행진', '10-4를 25번 깸', ACH_CLEARS, 25, 750],
+  ['a_clear50', '탐험', '살아 있는 전설', '10-4를 50번 깸', ACH_CLEARS, 50, 900],
   ['a_stage8', '탐험', '두 번째 숲 너머', '2-4 도달', ACH_SAVE('bestStage'), 8, 25],
   ['a_stage32', '탐험', '거의 다 왔다', '8-4 도달', ACH_SAVE('bestStage'), 32, 290],
-  ['a_sanctum', '탐험', '성역의 문', '기원의 성역 깊은 곳에 도달', (s, sv) => (sv.sanctumReached ? 1 : 0), 1, 500],
   ['a_babylon', '탐험', '바빌로니아의 첫 발', '바빌로니아에 발을 들임', (s, sv) => (sv.babylon && sv.babylon.visited ? 1 : 0), 1, 600, true],
   ['a_deep30', '심층', '심연의 밑바닥 아래', '심층 30층 도달', ACH_SAVE('bestDeep'), 30, 800],
   ['a_deep40', '심층', '둥지에 닿은 자', '심층 40층 도달', ACH_SAVE('bestDeep'), 40, 900, true],

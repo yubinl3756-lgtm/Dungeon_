@@ -144,7 +144,7 @@ class Game {
     if (this.coop && this.coop.host && this.remotes) { // 멀티: 함께 한 일(처치·보스·스테이지 등)은 참가자 기록에도, 참가자 혼자 한 일(스킬)은 그 사람 기록에만
       const R = [...this.remotes.values()].find((q) => q.p === this.player);
       if (R && (stat === 'skills' || stat === 'startKills')) { (R.gev = R.gev || []).push([stat, amt, target]); return; } /* 그 사람 혼자 한 일 */
-      if (['kills', 'bosses', 'elites', 'stages', 'reactions', 'gold'].includes(stat)) for (const Q of this.remotes.values()) (Q.gev = Q.gev || []).push([stat, amt, target]);
+      if (['kills', 'bosses', 'elites', 'stages', 'reactions', 'gold', 'sanctums'].includes(stat)) for (const Q of this.remotes.values()) (Q.gev = Q.gev || []).push([stat, amt, target]);
     }
     const sv = this.save; if (!sv) return;
     const personalStats = this.coopRunKey || this.coop ? (sv.coopStats = sv.coopStats || {}) : (sv.stats = sv.stats || {});
@@ -2719,6 +2719,7 @@ class Game {
           return;
         }
         if (W.sanctum) { // 문지기를 쓰러뜨림: 거대한 문이 열리고, 그 앞에 성역 깊은 곳으로 가는 포탈
+          if (!this.trialW) this.guildEvent('sanctums'); // [사용자 결정] 10-4를 깨면 업적상 '승리'(귀환자 등) — 귀환하든 심층으로 가든
           const G = this.sanctumGate, gx = G ? G.x : c.x, gy = G ? G.y + 22 : c.y + 24;
           if (G) { G.opening = true; this.effects.rays(G.x, G.y - 30, '#ffe9a0', 20, 120, 1.2); for (let i = 0; i < 6; i++) this.effects.skyBeam(G.x - 30 + i * 12, G.y - 4, '#fff4c0', 0.3 + i * 0.12, 4); SFX.play('solomon', 0.6); }
           this.playCutscene(GATEKEEPER_FALL_LINES, { id: 'gatekeeper_fall', focus: G ? { x: G.x, y: G.y - 10 } : null });
