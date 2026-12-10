@@ -1343,8 +1343,9 @@ class Game {
     if (this.coop && this.coop.guest) { this.coopGuestEnd({ victory: false, quit: true }); return; }
     const coopRun = !!(this.coopRunKey || this.coop);
     if (!coopRun) this.submitRunScore(victory);
+    const quitRun = !!this._telQuit; // 스스로 포기한 판은 '쓰러짐'으로 세지 않음 (Telemetry.runEnd가 이 표시를 지우기 전에)
     if (typeof Telemetry !== 'undefined') Telemetry.runEnd(this, victory); // 익명 플레이 데이터 (한 판 요약)
-    this.guildEvent('runs'); if (!victory) this.guildEvent('deaths');
+    this.guildEvent('runs'); if (!victory && !quitRun) this.guildEvent('deaths');
     if (this.coop && this.coop.host) this.coopHostEnd(victory);
     else if (coopRun) {
       const key = this.coopRunKey; this.updateCoopRecord(!!victory);
