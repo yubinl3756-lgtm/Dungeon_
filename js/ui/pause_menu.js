@@ -11,7 +11,7 @@ function pauseMenuItems(game) {
   const it = [
     { id: 'resume', label: '이어하기', key: 'Esc', act: () => { G.overlay = null; } },
     { id: 'quests', label: '퀘스트', key: 'U', code: 'KeyU', act: go({ type: 'quests', tab: 0, scroll: 0, back: 'pause' }), hide: typeof drawQuestWindow !== 'function' },
-    { id: 'achievements', label: '업적', key: 'Y', code: 'KeyY', act: go({ type: 'achievements', tab: 0, scroll: 0, back: 'pause' }), hide: typeof drawAchievementWindow !== 'function' },
+    { id: 'achievements', label: '업적' + (typeof achUnclaimed === 'function' && achUnclaimed(G).length ? ` · 보상 ${achUnclaimed(G).length}` : ''), key: 'Y', code: 'KeyY', act: go({ type: 'achievements', tab: 0, scroll: 0, back: 'pause' }), hide: typeof drawAchievementWindow !== 'function' },
     { id: 'skins', label: '스킨', key: 'K', code: 'KeyK', act: go({ type: 'skins', back: 'pause', msg: null }) },
     { id: 'gacha', label: '스킨 뽑기', key: 'J', code: 'KeyJ', act: go({ type: 'gacha', tab: 0, banner: 0, results: null, msg: null, back: 'pause' }), hide: !lobby },
     { id: 'travel', label: '빠른 이동', key: '+', code: 'Equal', act: go({ type: 'travel', sub: null, msg: null }), hide: !(lobby && sv.babylon && sv.babylon.visited) },

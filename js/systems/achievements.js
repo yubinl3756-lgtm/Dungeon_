@@ -4,7 +4,8 @@
 //  · 이름·설명은 Claude가 지은 것 — [사용자 결정] 확정 (임시 아님) · 목표치와 보상은 [제안]
 //  · 보상 기준 [제안]: 보통 플레이로 닿기까지 걸리는 탐험 수 T(추정) → 그 무렵 한 판 수입 p(T) × 0.065 × T^0.45 (오래 걸릴수록 크게, 체감)
 //    죽음·운·쌓아 두기 업적은 부추기지 않게 작게 고정 — 전체 합계는 500판 평생 수입의 약 5.6%, 처음 20판 수입의 약 21%
-//  · 저장: save.achievements = [달성한 id] (게스트는 저장되지 않음)
+//  · 저장: save.achievements = [달성한 id] · save.achUnclaimed = [달성했지만 보상을 아직 안 받은 id] (게스트는 저장되지 않음)
+//  · [사용자 결정] 보상은 업적 창에서 직접 받음 (예전에 자동으로 받은 업적은 이미 받은 것으로 침)
 //  · 창: Esc 메뉴 → 업적 (Y)
 // ════════════════════════════════════════════
 const ACH_STAT = (k) => (s, sv) => (s[k] || 0) + ((sv.coopStats && sv.coopStats[k]) || 0); // 혼자 + 멀티에서 한 것 모두 (멀티 기록은 save.coopStats에 따로 쌓임)
@@ -180,23 +181,35 @@ function achBackfill(sv) {
   const coopTop = Object.values(sv.coopRecords || {}).filter((R) => R && num(R.bestStage) >= 40).length; if (coopTop) up(C, 'sanctums', coopTop);
   return true;
 }
-// 1초마다 확인: 새로 달성한 것 → 기록 · 보상 · 알림 (처음 켜서 한꺼번에 많이 달성하면 알림 1개로 묶음)
+// 1초마다 확인: 새로 달성한 것 → 기록 · 받을 보상 목록 · 알림 (처음 켜서 한꺼번에 많이 달성하면 알림 1개로 묶음)
 function achievementsTick(game, dt) {
   game._achT = (game._achT || 0) - dt; if (game._achT > 0) return; game._achT = 1;
   const sv = game.save; if (!sv || game.admin || game.trialW) return;
   if (!Array.isArray(sv.achievements)) sv.achievements = [];
+  if (!Array.isArray(sv.achUnclaimed)) sv.achUnclaimed = [];
   if (achBackfill(sv)) writeSave(sv); // 기존 저장: 늦게 세기 시작한 기록을 흔적으로 소급 (한 번만)
   const got = [];
-  for (const A of ACHIEVEMENTS) if (!sv.achievements.includes(A.id) && achValue(game, A) >= A.n) { sv.achievements.push(A.id); sv.bank = (sv.bank || 0) + A.reward; got.push(A); }
+  for (const A of ACHIEVEMENTS) if (!sv.achievements.includes(A.id) && achValue(game, A) >= A.n) { sv.achievements.push(A.id); if (!sv.achUnclaimed.includes(A.id)) sv.achUnclaimed.push(A.id); got.push(A); }
   if (!got.length) return;
   writeSave(sv); SFX.play('clear');
   const Q = (game.achToasts = game.achToasts || []);
-  if (got.length > 3) Q.push({ name: `업적 ${got.length}개 달성!`, desc: `${CUR.name} +${got.reduce((a, A) => a + A.reward, 0)}`, t: 0 });
-  else for (const A of got) Q.push({ name: A.name, desc: `${A.desc}  ·  ${CUR.name} +${A.reward}`, t: 0 });
+  if (got.length > 3) Q.push({ name: `업적 ${got.length}개 달성!`, desc: `보상 ${CUR.name} ${got.reduce((a, A) => a + A.reward, 0)} · 업적 창(Y)에서 받기`, t: 0 });
+  else for (const A of got) Q.push({ name: A.name, desc: `보상 ${CUR.name} ${A.reward} · 업적 창(Y)에서 받기`, t: 0 });
+}
+// 받을 보상
+function achUnclaimed(game) { const L = game.save && game.save.achUnclaimed; return Array.isArray(L) ? L.filter((id) => ACHIEVEMENTS.some((A) => A.id === id)) : []; }
+function achIsUnclaimed(game, A) { const L = game.save && game.save.achUnclaimed; return !!(L && L.includes(A.id)); }
+function achClaim(game, ids) { // 보상 받기 → 결정석 지급 · 저장
+  const sv = game.save; if (!sv || !Array.isArray(sv.achUnclaimed)) return 0; let sum = 0, n = 0;
+  for (const id of ids) { const i = sv.achUnclaimed.indexOf(id), A = ACHIEVEMENTS.find((x) => x.id === id); if (i < 0) continue; sv.achUnclaimed.splice(i, 1); if (!A) continue; sum += A.reward; n++; }
+  if (!n) return 0; sv.bank = (sv.bank || 0) + sum; writeSave(sv); SFX.play('pickup');
+  if (game.overlay && game.overlay.type === 'achievements') game.overlay.flash = { text: `${CUR.name} +${sum}` + (n > 1 ? `  (업적 ${n}개)` : ''), t0: performance.now() };
+  return sum;
 }
 // 알림: 오른쪽 위에 하나씩 3.2초 (컷신 중에는 기다림)
 function drawAchievementToast(ctx, game) {
   const Q = game.achToasts; if (!Q || !Q.length || game.cutscene) return;
+  if (game.overlay && game.overlay.type === 'achievements') { Q.length = 0; return; } // 업적 창을 열면 알림은 치움 (창에서 바로 보임 · 분류 탭을 가리지 않게)
   const T = Q[0], now = performance.now(); if (T.t0 == null) T.t0 = now; T.t = (now - T.t0) / 1000; const life = 3.2; if (T.t > life) { Q.shift(); return; } // 실제 시간 기준 (화면 주사율과 상관없이 3.2초)
   const k = Math.min(1, T.t * 5, (life - T.t) * 4), w = 176, h = 30, x = VIEW_W - w - 6 + Math.round((1 - k) * 40), y = 6;
   ctx.globalAlpha = k; ctx.fillStyle = 'rgba(20,14,34,0.94)'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = '#ffd84a'; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
@@ -208,32 +221,47 @@ function drawAchievementToast(ctx, game) {
 // 업적 창
 const ACH_ROW_H = 25, ACH_TOP = 46, ACH_ROWS = 8;
 function achTabRect(i) { const w = 52, x0 = VIEW_W / 2 - (ACH_CATS.length * (w + 2)) / 2; return { x: x0 + i * (w + 2), y: 26, w, h: 14 }; }
-function achList(game, o) { const c = ACH_CATS[o.tab || 0]; return ACHIEVEMENTS.filter((A) => (c === '전체' || A.cat === c) && (!A.hidden || achDone(game, A))); }
+function achList(game, o) { const c = ACH_CATS[o.tab || 0]; const L = ACHIEVEMENTS.filter((A) => (c === '전체' || A.cat === c) && (!A.hidden || achDone(game, A))); return L.filter((A) => achIsUnclaimed(game, A)).concat(L.filter((A) => !achIsUnclaimed(game, A))); } // 받을 보상이 있는 것을 맨 위로
+function achClaimRect(i) { const x = 40, w = VIEW_W - 80; return { x: x + w - 56, y: ACH_TOP + i * ACH_ROW_H + 3, w: 50, h: 14 }; } // 줄마다 '받기' 버튼
+function achClaimAllRect() { return { x: VIEW_W / 2 - 60, y: VIEW_H - 33, w: 120, h: 14 }; }
+const achIn = (m, r) => m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h;
 function drawAchievementWindow(ctx, game, o) {
   const list = achList(game, o), m = game.input.mouse, doneN = ACHIEVEMENTS.filter((A) => achDone(game, A)).length;
+  const unc = achUnclaimed(game);
   hudText(ctx, `업적  ${doneN} / ${ACHIEVEMENTS.length}`, VIEW_W / 2, 8, '#ffd84a', 'center', 11);
   ACH_CATS.forEach((c, i) => { const r = achTabRect(i), on = (o.tab || 0) === i; ctx.fillStyle = on ? 'rgba(255,216,74,0.25)' : 'rgba(255,255,255,0.06)'; ctx.fillRect(r.x, r.y, r.w, r.h);
-    hudText(ctx, c, r.x + r.w / 2, r.y + 3, on ? '#ffd84a' : '#aaa', 'center', 8); });
+    hudText(ctx, c, r.x + r.w / 2, r.y + 3, on ? '#ffd84a' : '#aaa', 'center', 8);
+    if (unc.some((id) => { const A = ACHIEVEMENTS.find((x) => x.id === id); return A && (c === '전체' || A.cat === c); })) { ctx.fillStyle = '#ff5a5a'; ctx.fillRect(r.x + r.w - 5, r.y + 1, 4, 4); } }); // 받을 보상이 있는 분류: 빨간 점
   const max = Math.max(0, list.length - ACH_ROWS); o.scroll = Math.max(0, Math.min(max, o.scroll || 0));
   list.slice(o.scroll, o.scroll + ACH_ROWS).forEach((A, i) => {
     const x = 40, y = ACH_TOP + i * ACH_ROW_H, w = VIEW_W - 80, done = achDone(game, A), v = done ? A.n : achValue(game, A), hov = m.x >= x && m.x <= x + w && m.y >= y && m.y < y + ACH_ROW_H - 3;
+    const claim = done && achIsUnclaimed(game, A);
+    if (claim) { const pulse = 0.14 + 0.08 * Math.sin(performance.now() / 180); ctx.fillStyle = `rgba(255,216,74,${pulse.toFixed(3)})`; } else
     ctx.fillStyle = done ? 'rgba(255,216,74,0.10)' : hov ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.04)'; ctx.fillRect(x, y, w, ACH_ROW_H - 3);
     ctx.fillStyle = done ? '#ffd84a' : '#4a4060'; ctx.fillRect(x, y, 2, ACH_ROW_H - 3);
     hudText(ctx, (done ? '✓ ' : '') + A.name, x + 8, y + 3, done ? '#ffd84a' : '#ffffff', 'left', 9, 150);
     hudText(ctx, A.desc, x + 8, y + 13, done ? '#b8a870' : '#a898c0', 'left', 7, 200);
-    hudText(ctx, `${CUR.name} ${A.reward}`, x + w - 6, y + 3, done ? '#8a7a50' : CUR.color || '#9ad8ff', 'right', 7);
+    if (claim) { const r = achClaimRect(i), bh = achIn(m, r); ctx.fillStyle = bh ? '#ffe98a' : '#ffd84a'; ctx.fillRect(r.x, r.y, r.w, r.h); hudText(ctx, '받기', r.x + r.w / 2, r.y + 3, '#3a2a00', 'center', 8);
+      hudText(ctx, `${CUR.name} ${A.reward}`, r.x - 6, y + 3, CUR.color || '#9ad8ff', 'right', 7); return; } // 달성 · 아직 안 받음 → 받기 버튼
+    hudText(ctx, done ? `${CUR.name} ${A.reward} 받음` : `${CUR.name} ${A.reward}`, x + w - 6, y + 3, done ? '#8a7a50' : CUR.color || '#9ad8ff', 'right', 7);
     const bw = 90, bx = x + w - bw - 6, by = y + 14; ctx.fillStyle = '#1a1428'; ctx.fillRect(bx, by, bw, 4); ctx.fillStyle = done ? '#ffd84a' : '#7ab8ff'; ctx.fillRect(bx, by, Math.round(bw * v / A.n), 4);
     hudText(ctx, `${Math.floor(v).toLocaleString()}/${A.n.toLocaleString()}`, bx - 4, y + 12, '#8878a0', 'right', 7);
   });
   const hid = ACHIEVEMENTS.filter((A) => A.hidden && !achDone(game, A) && (ACH_CATS[o.tab || 0] === '전체' || A.cat === ACH_CATS[o.tab || 0])).length;
-  if (hid) hudText(ctx, `??? 숨겨진 업적 ${hid}개`, VIEW_W / 2, ACH_TOP + Math.min(list.length, ACH_ROWS) * ACH_ROW_H + 3, '#666', 'center', 8);
-  if (!game.profile) hudText(ctx, '게스트는 업적이 저장되지 않아요', VIEW_W / 2, VIEW_H - 28, '#ff9a9a', 'center', 7);
+  if (hid) { if (achUnclaimed(game).length) hudText(ctx, `??? 숨겨진 업적 ${hid}개`, VIEW_W - 40, achClaimAllRect().y + 3, '#666', 'right', 8); else hudText(ctx, `??? 숨겨진 업적 ${hid}개`, VIEW_W / 2, ACH_TOP + Math.min(list.length, ACH_ROWS) * ACH_ROW_H + 3, '#666', 'center', 8); } // 모두 받기 버튼과 겹치지 않게
+  if (unc.length) { const r = achClaimAllRect(), bh = achIn(m, r), sum = unc.reduce((a, id) => a + ACHIEVEMENTS.find((x) => x.id === id).reward, 0); ctx.fillStyle = bh ? '#ffe98a' : '#ffd84a'; ctx.fillRect(r.x, r.y, r.w, r.h); hudText(ctx, `모두 받기 (${unc.length}) · ${sum}`, r.x + r.w / 2, r.y + 3, '#3a2a00', 'center', 8, r.w - 6); }
+  const F = o.flash; if (F) { const t = (performance.now() - F.t0) / 1000; if (t > 1.6) o.flash = null; else { ctx.globalAlpha = Math.min(1, (1.6 - t) * 3); hudText(ctx, F.text, VIEW_W - 40, 9 - Math.round(t * 3), CUR.color || '#9ad8ff', 'right', 9); ctx.globalAlpha = 1; } } // 받은 결정석 잠깐 표시
+  if (!game.profile) hudText(ctx, '게스트는 업적이 저장되지 않아요', VIEW_W / 2, VIEW_H - 16, '#ff9a9a', 'center', 7);
   if (max) hudText(ctx, `휠 / ↑↓ 스크롤  (${o.scroll + 1}~${Math.min(list.length, o.scroll + ACH_ROWS)} / ${list.length})`, VIEW_W - 40, VIEW_H - 16, '#777', 'right', 7);
-  hudText(ctx, '클릭: 분류   ·   Y / Esc: 닫기', 40, VIEW_H - 16, '#888', 'left', 7);
+  hudText(ctx, unc.length ? '클릭: 받기·분류  ·  Enter: 모두 받기  ·  Y/Esc: 닫기' : '클릭: 분류   ·   Y / Esc: 닫기', 40, VIEW_H - 16, '#888', 'left', 7);
 }
 function updateAchievementWindow(game, input) {
   const o = game.overlay;
   if (input.wasPressed('Escape') || input.wasPressed('KeyY')) { game.overlay = o.back === 'pause' ? { type: 'pause' } : null; return; }
+  if (input.wasPressed('Mouse0')) { const m = input.mouse, list = achList(game, o).slice(o.scroll || 0, (o.scroll || 0) + ACH_ROWS);
+    list.forEach((A, i) => { if (achIsUnclaimed(game, A) && achIn(m, achClaimRect(i))) achClaim(game, [A.id]); });
+    if (achIn(m, achClaimAllRect())) achClaim(game, achUnclaimed(game)); }
+  if (input.wasPressed('Enter')) achClaim(game, achUnclaimed(game));
   if (input.wasPressed('Mouse0')) for (let i = 0; i < ACH_CATS.length; i++) { const r = achTabRect(i), m = input.mouse; if (m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h) { o.tab = i; o.scroll = 0; } }
   if (input.wasPressed('ArrowRight')) { o.tab = ((o.tab || 0) + 1) % ACH_CATS.length; o.scroll = 0; }
   if (input.wasPressed('ArrowLeft')) { o.tab = ((o.tab || 0) - 1 + ACH_CATS.length) % ACH_CATS.length; o.scroll = 0; }
