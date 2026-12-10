@@ -1672,8 +1672,8 @@ class Game {
       return;
     } else if (o.type === 'forge') { // 대장간: 결정석으로 영구 연구 (시작 무기 강화 · 강화 성공률 · 강화 비용)
       if (o.msg) o.msg.t -= STEP; if (input.wasPressed('Escape') || input.wasPressed('KeyE')) { this.overlay = null; return; }
-      let ch = -1; ['Digit1', 'Digit2', 'Digit3'].forEach((k, i) => { if (input.wasPressed(k)) ch = i; });
-      if (input.wasPressed('Mouse0')) { const m = input.mouse; for (let i = 0; i < 3; i++) { const r = HUD.forgeRow(i); if (m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h) ch = i; } this.input.mouse.down = false; }
+      let ch = -1; FORGE_ROWS.forEach((_, i) => { if (input.wasPressed('Digit' + (i + 1))) ch = i; });
+      if (input.wasPressed('Mouse0')) { const m = input.mouse; for (let i = 0; i < FORGE_ROWS.length; i++) { const r = HUD.forgeRow(i); if (m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h) ch = i; } this.input.mouse.down = false; }
       if (ch >= 0) { const k = FORGE_ROWS[ch][0], F = BALANCE.forge[k], sv = this.save; sv.forge = sv.forge || {}; const lv = sv.forge[k] || 0;
         if (lv >= F.max) o.msg = { text: '이미 최고 단계입니다', color: '#9fe89f', t: 2 };
         else if ((sv.bank || 0) < F.cost[lv]) { o.msg = { text: `${CUR.name}이 부족합니다 (${F.cost[lv]} 필요)`, color: '#ff9a9a', t: 2 }; SFX.play('deny'); }
@@ -2848,6 +2848,8 @@ class Game {
     const p = this.player, inst = new WeaponInstance(def, lv);
     if (p.weapons.length < this.data.base.weaponSlots) { p.weapons.push(inst); p.slot = p.weapons.length - 1; }
     else {
+      const kl = this.forgeLv('keep'), old = p.weapon; // 대장간 '강화 계승': 손에서 놓는 무기 강화의 일부를 새 무기가 이어받음 (놓은 무기는 그대로 — 더 높은 쪽만 적용이라 반복해도 늘지 않음)
+      if (kl && old && old.lv > inst.lv) { const carry = Math.floor(old.lv * BALANCE.forge.keep.keep[kl - 1]); if (carry > inst.lv) { inst.lv = carry; this.effects.text(p.x, p.y - 28, `강화 계승 +${carry}`, '#ffb070', true); } }
       this.pickups.push(new Pickup('weapon', p.x, p.y + 4, { def: p.weapon.def, still: true, lv: p.weapon.lv })); // 강화 단계는 바닥에 내려놔도 유지
       p.weapons[p.slot] = inst;
     }
