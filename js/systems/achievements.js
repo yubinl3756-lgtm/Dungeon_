@@ -16,7 +16,8 @@ const ACH_FORGE_MAX = typeof BALANCE !== 'undefined' ? Object.values(BALANCE.for
 const ACH_HEROES_N = typeof DATA_HEROES !== 'undefined' ? DATA_HEROES.length : 8;
 const ACH_HEROCLEARS = (s, sv) => (typeof DATA_HEROES !== 'undefined' ? DATA_HEROES : []).filter((h) => (s['sanctum_' + h.id] || 0) + ((sv.coopStats && sv.coopStats['sanctum_' + h.id]) || 0) > 0).length; // 10-4를 깬 캐릭터 수
 const ACH_FAST = (min) => (s, sv) => (sv.bestClearSec && sv.bestClearSec <= min * 60 ? 1 : 0); // 처음부터 한 번에 10-4까지 걸린 시간
-const ACH_LEN = (k) => (s, sv) => (Array.isArray(sv[k]) ? sv[k].length : 0);
+const ACH_IDS = { skins: () => (typeof SKINS !== 'undefined' ? SKINS : null), discovered: () => (typeof DATA_WEAPONS !== 'undefined' ? DATA_WEAPONS : null), unlocked: () => (typeof DATA_HEROES !== 'undefined' ? DATA_HEROES : null) };
+const ACH_LEN = (k) => (s, sv) => { if (!Array.isArray(sv[k])) return 0; const L = ACH_IDS[k] && ACH_IDS[k](); if (!L || !L.length) return sv[k].length; const ok = new Set(L.map((d) => d.id)); return new Set(sv[k].filter((id) => ok.has(id))).size; }; // 지금 게임에 있는 것만, 중복 없이 셈 (없어진 무기·스킨 id는 빼고)
 // [id, 분류, 이름, 설명, 값 구하기, 목표, 보상(결정석), 히든?]
 const ACHIEVEMENTS = [
   ['a_tutorial', '시작', '기초 훈련', '기본 조작 안내(이동·공격·대시·스킬)를 모두 익힘', () => (typeof Tutorial !== 'undefined' && Tutorial.isDone() ? 1 : 0), 1, 10],
@@ -135,11 +136,38 @@ const ACH_CATS = ['전체', '시작', '탐험', '심층', '전투', '강화', '�
 
 function achValue(game, A) { const sv = game.save || {}; try { return Math.min(A.n, Math.max(0, Number(A.get(sv.stats || {}, sv)) || 0)); } catch (e) { return 0; } }
 function achDone(game, A) { const L = game.save && game.save.achievements; return !!(L && L.includes(A.id)); }
+// 기존 저장 소급 (한 번만): 업적보다 늦게 세기 시작한 기록을, 저장에 남은 흔적으로 '최소한 이만큼은 했다'만큼 채움
+//  · 강화: 이어하기·심층 세이브·멀티 이어하기에 남은 무기 강화 단계 · 캐릭터별 10-4: 10-4를 깨야 생기는 심층 입장 기록(캐릭터|계열)
+//  · 축복·상자: 보스를 잡을 때마다 축복 선택과 무기 상자가 나옴 → 보스 처치 수 · 스킨 뽑기: 뽑기로만 얻는 스킨·조각 수
+//  · 쓰러짐: 끝낸 탐험 - 승리 · 무기 줍기: 발견한 무기 - 시작 무기 · 멀티 10-4: 파티 기록 최고 도달 40 이상
+//  · 흔적이 없는 것(무피해 보스·아슬아슬·빠른 클리어·보구 사용·상점 구매)은 소급하지 않음
+const ACH_BACKFILL_V = 1;
+function achBackfill(sv) {
+  if ((sv.achBackfill || 0) >= ACH_BACKFILL_V) return false; sv.achBackfill = ACH_BACKFILL_V;
+  const S = (sv.stats = sv.stats && typeof sv.stats === 'object' ? sv.stats : {}), C = (sv.coopStats = sv.coopStats && typeof sv.coopStats === 'object' ? sv.coopStats : {});
+  const up = (o, k, v) => { v = Math.floor(Number(v) || 0); if (v > (Number(o[k]) || 0)) o[k] = v; };
+  const num = (v) => Number(v) || 0, snaps = [];
+  const addSnap = (x) => { if (x && typeof x === 'object') { const p = x.p && typeof x.p === 'object' ? x.p : x; if (Array.isArray(p.weaponLv) || Array.isArray(p.buffs)) snaps.push(p); } };
+  addSnap(sv.run); for (const box of [sv.deepCheckpoints, sv.deepCheckpointArchive, sv.coopRuns]) if (box && typeof box === 'object') Object.values(box).forEach(addSnap);
+  let best = 0, buffMax = 0; for (const p of snaps) { for (const lv of p.weaponLv || []) best = Math.max(best, num(lv)); buffMax = Math.max(buffMax, (p.buffs || []).length); }
+  const preForge = num(sv.forge && sv.forge.start); // 대장간 사전 강화로 받은 단계는 강화 성공에서 뺌
+  up(sv, 'bestUpg', best); up(S, 'upgrades', best - preForge);
+  const heroes = new Set(); for (const box of [sv.deepCheckpoints, sv.deepCheckpointArchive]) if (box && typeof box === 'object') for (const [k, v] of Object.entries(box)) { const h = String(k).split('|')[0]; if (v && typeof v === 'object' && (typeof DATA_HEROES === 'undefined' || DATA_HEROES.some((d) => d.id === h))) heroes.add(h); } // 깨진 칸·없는 캐릭터는 무시
+  for (const h of heroes) if (h) up(S, 'sanctum_' + h, 1);
+  up(S, 'sanctums', Math.max(heroes.size, num(sv.clears)));
+  up(S, 'buffs', Math.max(buffMax, num(S.bosses))); up(S, 'chests', num(S.bosses));
+  if (typeof SKINS !== 'undefined') { const own = new Set(sv.skins || []), fromPull = SKINS.filter((k) => own.has(k.id) && (k.source === 'gacha' || k.source === 'common')).length; up(S, 'pulls', fromPull + Object.values(sv.shards || {}).reduce((a, v) => a + num(v), 0)); }
+  up(S, 'deaths', num(S.runs) - num(sv.clears)); up(S, 'weaponPicks', (sv.discovered || []).length - (typeof DATA_HEROES !== 'undefined' ? DATA_HEROES.length * 2 : 16));
+  if (sv.runReviveUsed) up(S, 'revives', 1);
+  const coopTop = Object.values(sv.coopRecords || {}).filter((R) => R && num(R.bestStage) >= 40).length; if (coopTop) up(C, 'sanctums', coopTop);
+  return true;
+}
 // 1초마다 확인: 새로 달성한 것 → 기록 · 보상 · 알림 (처음 켜서 한꺼번에 많이 달성하면 알림 1개로 묶음)
 function achievementsTick(game, dt) {
   game._achT = (game._achT || 0) - dt; if (game._achT > 0) return; game._achT = 1;
   const sv = game.save; if (!sv || game.admin || game.trialW) return;
   if (!Array.isArray(sv.achievements)) sv.achievements = [];
+  if (achBackfill(sv)) writeSave(sv); // 기존 저장: 늦게 세기 시작한 기록을 흔적으로 소급 (한 번만)
   const got = [];
   for (const A of ACHIEVEMENTS) if (!sv.achievements.includes(A.id) && achValue(game, A) >= A.n) { sv.achievements.push(A.id); sv.bank = (sv.bank || 0) + A.reward; got.push(A); }
   if (!got.length) return;

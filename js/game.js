@@ -2720,6 +2720,7 @@ class Game {
         }
         if (W.sanctum) { // 문지기를 쓰러뜨림: 거대한 문이 열리고, 그 앞에 성역 깊은 곳으로 가는 포탈
           if (!this.trialW) { this.guildEvent('sanctums'); if (this.player && this.player.hero) this.guildEvent('sanctum_' + this.player.hero.id); // 업적: 캐릭터별 10-4
+            if (this.coop && this.coop.host && this.remotes) for (const Q of this.remotes.values()) if (Q.p && Q.p !== this.player && Q.p.hero) (Q.gev = Q.gev || []).push(['sanctum_' + Q.p.hero.id, 1]); // 멀티 참가자: 각자 자기 캐릭터로
             const R = this.telRun; if (R && R.fresh && !this.coopRunKey && this.save) { const sec = Math.round((Date.now() - R.t0) / 1000); this.save.bestClearSec = Math.min(this.save.bestClearSec || Infinity, sec); } } // 업적: 처음부터 한 번에 깬 시간 (이어하기 제외) // [사용자 결정] 10-4를 깨면 업적상 '승리'(귀환자 등) — 귀환하든 심층으로 가든
           const G = this.sanctumGate, gx = G ? G.x : c.x, gy = G ? G.y + 22 : c.y + 24;
           if (G) { G.opening = true; this.effects.rays(G.x, G.y - 30, '#ffe9a0', 20, 120, 1.2); for (let i = 0; i < 6; i++) this.effects.skyBeam(G.x - 30 + i * 12, G.y - 4, '#fff4c0', 0.3 + i * 0.12, 4); SFX.play('solomon', 0.6); }
