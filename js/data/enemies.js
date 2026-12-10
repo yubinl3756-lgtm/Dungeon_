@@ -1077,9 +1077,9 @@ const DATA_ENEMIES = [
       { type: 'spiral', duration: 3, arms: 6, interval: 0.06, spin: 2.4, color: '#ffe9a0' },
       { type: 'solar', duration: 3.2, speed: 58, interval: 0.28, bullets: 12, radius: 60, burst: 20, color: '#ff9a3a' }],
     finalPatterns: [{ type: 'galatine', name: '갈라틴', charge: 1.3, waves: 3, fan: 2.0, count: 24, speed: 210, interval: 0.3, radius: 84, bullets: 22, color: '#ffb040' }] },
-  // [사용자 요청] 결정 광맥 보스: 광맥의 거신 — 결정석을 먹고 자란 바위 거인 (대장간 아래 갱도, 5층까지 같은 보스가 층마다 강해짐) · 패턴·수치는 Claude가 정한 [제안] (층 배율은 js/systems/crystal_vein.js)
+  // [사용자 결정] 결정 광맥 보스: 광맥의 거신 — 결정석을 먹고 자란 바위 거인 (대장간 아래 갱도, 하루 한 번) · 패턴·수치는 Claude가 정한 [제안] (세기는 js/systems/crystal_vein.js)
   { id: 'boss_vein_colossus', name: '광맥의 거신', title: '결정석을 먹고 자란 바위', sprite: 'boss_veincolossus', color: '#3a4a6a', phaseColors: ['#3a4a6a', '#3a6a8a', '#4a9ac0'],
-    boss: true, aiType: 'boss', health: 6600, damage: 40, moveSpeed: 58, hitboxHalf: 16, knockbackResist: 1, attackCooldown: 0.5, bulletSpeed: 165,
+    boss: true, aiType: 'boss', health: 6600, damage: 40, moveSpeed: 58, hitboxHalf: 16, knockbackResist: 1, attackCooldown: 0.85, /* 결정 광맥: 체력·공격력은 그 층 심층 보스 기준으로 덮어씀 · 공격 간격은 심층 보스 정도 (×0.85 → 약 0.72초) */ bulletSpeed: 165,
     rewardGold: 0, ultFrom: 2, ultCd: 20, patterns: [
       { type: 'slam', radius: 66, chain: 2, color: '#7ad0ff' },
       { type: 'lances', count: 14, delay: 0.7, speed: 300, color: '#bfeaff' },

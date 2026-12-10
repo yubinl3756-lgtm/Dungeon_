@@ -12,7 +12,7 @@ const ACH_STAT = (k) => (s, sv) => (s[k] || 0) + ((sv.coopStats && sv.coopStats[
 const ACH_SAVE = (k) => (s, sv) => sv[k] || 0;
 const ACH_BESTKILLS = (s, sv) => Math.max(sv.bestKills || 0, ...Object.values(sv.coopRecords || {}).map((R) => (R && R.bestKills) || 0)); // 한 판 최다 처치 (멀티 파티 기록 포함)
 const ACH_CLEARS = (s, sv) => Math.max(sv.clears || 0, (s.sanctums || 0) + ((sv.coopStats && sv.coopStats.sanctums) || 0), sv.sanctumReached ? 1 : 0); // [사용자 결정] 10-4 클리어 횟수 (예전 저장: 귀환 승리 수·성역 도달로 보충)
-const ACH_VEIN = (s, sv) => (sv.vein && sv.vein.best) || 0; // 결정 광맥 돌파한 가장 깊은 층
+const ACH_VEIN = (s, sv) => (sv.vein && sv.vein.clears) || 0; // 결정 광맥에서 거신을 쓰러뜨린 날 수
 const ACH_FORGE = (s, sv) => Object.values(sv.forge || {}).reduce((a, v) => a + (Number(v) || 0), 0); // 대장간 연구 단계 합
 const ACH_FORGE_MAX = typeof BALANCE !== 'undefined' ? Object.values(BALANCE.forge).reduce((a, F) => a + F.max, 0) : 16;
 const ACH_HEROES_N = typeof DATA_HEROES !== 'undefined' ? DATA_HEROES.length : 8;
@@ -117,8 +117,8 @@ const ACHIEVEMENTS = [
   ['a_forge5', '강화', '대장간 단골', '대장간 연구를 합쳐서 5단계', ACH_FORGE, 5, 110],
   ['a_keep3', '강화', '대물림', '강화 계승 연구 3단계 (100%)', (s, sv) => (sv.forge && sv.forge.keep) || 0, 3, 450],
   ['a_forgeall', '강화', '대장간의 주인', '대장간 연구를 모두 최고 단계로', ACH_FORGE, ACH_FORGE_MAX, 2500],
-  ['a_vein1', '탐험', '첫 곡괭이질', '결정 광맥 1층 돌파', ACH_VEIN, 1, 100], // [임시] 이름 · 보상 [제안]
-  ['a_vein5', '탐험', '광맥의 끝', '결정 광맥 5층 돌파', ACH_VEIN, 5, 1000],
+  ['a_vein1', '탐험', '첫 곡괭이질', '결정 광맥에서 광맥의 거신 쓰러뜨리기', ACH_VEIN, 1, 100], // [임시] 이름 · 보상 [제안]
+  ['a_vein30', '탐험', '광맥의 단골', '결정 광맥을 30일 돌파', ACH_VEIN, 30, 1000],
   ['a_buff50', '전투', '축복받은 자', '축복 50개 고르기', ACH_STAT('buffs'), 50, 55],
   ['a_buff300', '전투', '신들의 총애', '축복 300개 고르기', ACH_STAT('buffs'), 300, 310],
   ['a_tuse50', '전투', '보구 해방', '보구 50번 사용', ACH_STAT('treasureUses'), 50, 330],

@@ -465,7 +465,7 @@ class Game {
   endRhongoTrial(win) { this.endTrial(win); }
   endTrial(win) {
     const M = this.save.merlin = this.save.merlin || {}, T = this.trialDef; SFX.stopMusic(); /* 검 던전은 멀린을 만나기 전에도 갈 수 있음 */
-    let veinSub = null; if (win && T.vein) veinSub = veinPayout(this, T).sub; /* 결정 광맥: 첫 돌파 / 다시 돌파 보상 */
+    let veinSub = null; if (win && T.vein) veinSub = veinPayout(this).sub; /* 결정 광맥: 오늘 처음 쓰러뜨리면 결정석 */
     if (win) { M.quest = Math.max(M.quest || 0, T.questDone || 0); this.save.bank += T.reward || 0;
       if (T.weapon && !this.save.discovered.includes(T.weapon)) { this.save.discovered.push(T.weapon); const WD = this.data.weapons.get(T.weapon); if (WD) this.showBanner(`고유 무기 ${WD.name} 획득!`, '도감에 등록됨 — 카멜롯 왕좌에서 고를 수 있어요 (아서 왕 특공)', WD.color); } /* [사용자 결정] 베디비어: 잔광의 성검 */
       const TT = T.treasure && DATA_TREASURES.find((t) => t.id === T.treasure); if (TT && !this.save.treasures.includes(TT.id)) { this.save.treasures.push(TT.id); this.treasureToast = { T: TT, start: performance.now() }; } } /* 이미 가진 보구는 다시 넣지도, 획득 알림도 띄우지 않음 */
