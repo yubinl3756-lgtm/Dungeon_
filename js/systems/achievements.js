@@ -150,6 +150,23 @@ const ACHIEVEMENTS = [
   ['a_stage100', '탐험', '한 걸음씩', '스테이지 100개 돌파 (누적)', ACH_STAT('stages'), 100, 40],
   ['a_stage1k', '탐험', '천 개의 문', '스테이지 1,000개 돌파 (누적)', ACH_STAT('stages'), 1000, 280],
   ['a_stage5k', '탐험', '끝없는 계단', '스테이지 5,000개 돌파 (누적)', ACH_STAT('stages'), 5000, 750],
+  // ── 추가 (2026-12-10 세 번째)
+  ['a_dash1k', '전투', '구르기 입문', '대시 1,000번', ACH_STAT('dashes'), 1000, 40],
+  ['a_dash10k', '전투', '바람처럼', '대시 10,000번', ACH_STAT('dashes'), 10000, 300],
+  ['a_react5k', '전투', '원소의 대가', '원소 반응 5,000번', ACH_STAT('reactions'), 5000, 650],
+  ['a_flaw50', '전투', '무결', '보스를 피해 없이 50번 처치', ACH_STAT('flawless'), 50, 700],
+  ['a_deep50', '심층', '개척자의 마을', '심층 50층 도달', ACH_SAVE('bestDeep'), 50, 950, true],
+  ['a_deep60', '심층', '오염 너머', '심층 60층 도달', ACH_SAVE('bestDeep'), 60, 1100, true],
+  ['a_job6', '수집', '만능 숙련가', '직업 레벨 5 이상인 계열 6개', (s, sv) => Object.values(sv.jobLv || {}).filter((v) => (Number(v) || 0) >= 5).length, 6, 500],
+  ['a_job10x3', '수집', '세 개의 정점', '직업 레벨 최대(10)인 계열 3개', (s, sv) => Object.values(sv.jobLv || {}).filter((v) => (Number(v) || 0) >= 10).length, 3, 800],
+  ['a_skin50', '수집', '움직이는 옷장', '스킨 50개 얻기', ACH_LEN('skins'), 50, 900],
+  ['a_bank10k', '수집', '결정석 산', '결정석 10,000개를 한꺼번에 보유', ACH_SAVE('bank'), 10000, 100, true],
+  ['a_quest200', '길드', '길드의 심장', '길드 퀘스트 200개 완료', ACH_STAT('quests'), 200, 600],
+  ['a_hunt100', '길드', '전설의 토벌대', '토벌 의뢰 100개 완료', ACH_STAT('hunts'), 100, 550],
+  ['a_trade100', '길드', '거래상의 단골', '거래상에게 보급품 100번 구매', ACH_STAT('trades'), 100, 450],
+  ['a_titleall', '길드', '모든 칭호의 주인', '길드 칭호 전부 얻기', (s, sv) => (typeof GUILD_TITLES !== 'undefined' ? GUILD_TITLES.filter((T) => { try { return T.test(sv.stats || {}, sv); } catch (e) { return false; } }).length : 0), (typeof GUILD_TITLES !== 'undefined' ? GUILD_TITLES.length : 12), 800],
+  ['a_coop100', '길드', '불멸의 파티', '멀티로 탐험 100번', (s, sv) => (sv.coopStats && sv.coopStats.runs) || 0, 100, 800],
+  ['a_gamble50', '길드', '타짜', '결정석 도박에서 50번 이김', ACH_STAT('gambleWins'), 50, 80, true],
 ].map(([id, cat, name, desc, get, n, reward, hidden]) => ({ id, cat, name, desc, get, n, reward, hidden: !!hidden }));
 const ACH_CATS = ['전체', '시작', '탐험', '심층', '전투', '강화', '수집', '길드', '이야기'];
 

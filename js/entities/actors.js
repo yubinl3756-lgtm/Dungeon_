@@ -96,7 +96,7 @@ class Player extends Entity {
     if (this.castLock > 0) { this.moving = false; return; } // 시전 중: 이동·대시 불가
     if (this.state === 'DASH') { this.updateDash(dt, map); return; }
     if (input.wasPressed('Space') && this.dashCooldown <= 0) {
-      this.startDash(); this.updateDash(dt, map); return;
+      this.startDash(); { const G = typeof window !== 'undefined' && window.__game; if (G && G.player === this && G.mode === 'dungeon' && G.guildEvent) G.guildEvent('dashes'); } /* 업적: 대시 횟수 (던전에서만) */ this.updateDash(dt, map); return;
     }
     const spd = this.moveSpeed * (this.rage > 0 ? 1.2 : 1) * (this.hasteT > 0 ? 1.2 : 1) * (this.buffT > 0 ? 1 + (this.buffSpeed || 0) : 1) * (this.lakeT > 0 ? 1 + (this.lakeSpeed || 0) : 1) * (this.solomon > 0 ? 1 + this.treasure.speed : 1) * (this.hadesT > 0 ? 1 + this.treasure.speed : 1) * (this.kingChainT > 0 ? 0.4 : 1) * (this.feast ? 1 + Math.min(BALANCE.feast.speedCap, this.feast / 10 * BALANCE.feast.speedPer10) : 1); /* 소울 이터 포식 중첩: 이동 속도 (상한) */ /* 길가메시 '왕의 사슬': 몸이 무거워짐 */
     moveAndCollide(this, ix * spd * dt, iy * spd * dt, map);
