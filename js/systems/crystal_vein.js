@@ -24,6 +24,7 @@ const VEIN_WIN_LINES = ['거신의 몸이 무너지며, 가슴의 결정 심장�
 function veinToday() { return guildDayKey(); }
 function veinOpen(sv) { return !!(sv && sv.sanctumReached); }
 function veinDoneToday(sv) { return !!(sv && sv.vein && sv.vein.day === veinToday()); }
+function veinReopenText() { const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n, h = Math.floor(m / 3600000), mi = Math.ceil((m % 3600000) / 60000); return h > 0 ? `${h}시간 ${mi}분 뒤` : `${mi}분 뒤`; } // 다음 자정(기기 시간)까지
 function veinReady(game) { return veinOpen(game.save) && !veinDoneToday(game.save) && deepCharList(game).length > 0; } // 오늘 도전할 수 있음 (갱도에 표시)
 TRIALS.vein = {
   id: 'vein', vein: true, title: '결정석 광산', color: '#7ad0ff', intro: '광맥의 거신이 기다리고 있습니다', reward: 0,
@@ -36,6 +37,7 @@ TRIALS.vein = {
 function veinWorld(C) { return DEEP_START + Math.max(0, Math.min(DEEP_SAVE_DEPTHS[DEEP_SAVE_DEPTHS.length - 1], C.depth || 0)); } // 체크포인트 깊이 다음 층 (10-4 기록은 심층 1)
 function veinStart(game, C) { // 고른 심층 캐릭터로 결정 광맥 입장
   const hero = game.data.heroes.get(C.hero); if (!hero || !C.p) return;
+  if (veinDoneToday(game.save) || !veinOpen(game.save) || game.coop) { game.overlay = null; return; } // [사용자 결정] 오늘 이미 깼으면 입장 자체가 안 됨
   game.overlay = null; game.input.mouse.down = false;
   game.transition = { t: 0, swapped: false, action: () => {
     game.coopRunKey = null; game.areaId = null; game.runDeep = false; game.deepCharId = null; game.trialId = 'vein'; game.trialRank = 2;
@@ -71,12 +73,12 @@ function veinPayout(game) {
 // ── 대장간 아래 갱도 입구
 class VeinShaft {
   constructor(x, y) { this.x = x; this.y = y; this.radius = 22; this.bubble = null; }
-  label(game) { return !veinOpen(game.save) ? '[E] 막힌 갱도' : veinDoneToday(game.save) ? '[E] 결정석 광산 (오늘 완료)' : '[E] 결정석 광산 (오늘 1회)'; }
+  label(game) { return !veinOpen(game.save) ? '[E] 막힌 갱도' : veinDoneToday(game.save) ? `결정석 광산 — 닫힘 (${veinReopenText()} 열림)` : '[E] 결정석 광산 (오늘 1회)'; }
   get labelColor() { return '#7ad0ff'; }
   interact(game) { const sv = game.save, say = (text) => { this.bubble = { text, t: 2.8 }; SFX.play('ui'); };
     if (!veinOpen(sv)) return say('판자로 막혀 있다. (10-4를 깨면 열림)');
     if (game.coop) return say('멀티 방을 나간 뒤 혼자 들어갈 수 있다.');
-    if (veinDoneToday(sv)) return say('오늘 캘 결정석은 다 캤다. 내일 다시 자라난다.');
+    if (veinDoneToday(sv)) return say(`오늘은 입구가 닫혔다. 자정에 다시 열린다 (${veinReopenText()}).`);
     if (!deepCharList(game).length) return say('함께 내려갈 심층 캐릭터가 없다. (10-4를 깨면 생김)');
     const open = () => { game.overlay = { type: 'vein', sel: 0, page: 0 }; game.input.mouse.down = false; SFX.play('ui'); };
     if (!(sv.vein && sv.vein.explained)) { veinExplain(game, this, open); return; }
@@ -89,7 +91,7 @@ class VeinShaft {
     ctx.fillStyle = '#5a3a20'; ctx.fillRect(x - 15, y - 20, 4, 25); ctx.fillRect(x + 11, y - 20, 4, 25); ctx.fillRect(x - 16, y - 22, 32, 4); // 나무 틀
     ctx.fillStyle = '#7a5230'; ctx.fillRect(x - 16, y - 22, 32, 1); ctx.fillRect(x - 15, y - 20, 1, 25); ctx.fillRect(x + 11, y - 20, 1, 25);
     ctx.fillStyle = '#6a6a78'; ctx.fillRect(x - 8, y + 5, 2, 8); ctx.fillRect(x + 6, y + 5, 2, 8); for (let i = 0; i < 3; i++) { ctx.fillStyle = '#4a3220'; ctx.fillRect(x - 10, y + 6 + i * 3, 20, 1); } // 레일
-    if (!on) { ctx.fillStyle = '#8a6a40'; ctx.fillRect(x - 12, y - 12, 24, 3); ctx.fillRect(x - 12, y - 4, 24, 3); ctx.fillStyle = '#6a4a28'; ctx.fillRect(x - 12, y - 10, 24, 1); ctx.fillRect(x - 12, y - 2, 24, 1); } // 막아 둔 판자
+    if (!on || veinDoneToday(game.save)) { ctx.fillStyle = '#8a6a40'; /* 막아 둔 판자 (10-4 전 · 오늘 이미 깬 뒤) */ ctx.fillRect(x - 12, y - 12, 24, 3); ctx.fillRect(x - 12, y - 4, 24, 3); ctx.fillStyle = '#6a4a28'; ctx.fillRect(x - 12, y - 10, 24, 1); ctx.fillRect(x - 12, y - 2, 24, 1); } // 막아 둔 판자
     else { ctx.fillStyle = '#6a5a4a'; ctx.fillRect(x + 14, y - 2, 10, 6); ctx.fillStyle = '#7ad0ff'; ctx.fillRect(x + 15, y - 4, 3, 2); ctx.fillRect(x + 19, y - 5, 3, 3); ctx.fillStyle = '#2a2a30'; ctx.fillRect(x + 15, y + 4, 2, 2); ctx.fillRect(x + 21, y + 4, 2, 2); // 결정석 실은 광차
       if (game && Math.random() < 0.05) game.effects.part(x + randInt(-8, 8), y - randInt(0, 10), 0, -12, { color: '#bfeaff', life: 0.9, size: 1, size2: 0, drag: 1, add: true }); } }
   renderTop(ctx, game) { if (game && veinReady(game)) { const by = Math.round(this.y) - 34 + Math.round(Math.sin(game.time * 4) * 1.5); hudText(ctx, '!', Math.round(this.x), by, '#ffd84a', 'center', 12); } // 오늘 도전 가능 표시
@@ -98,6 +100,7 @@ class VeinShaft {
 // ── 캐릭터 고르기 창 (심층 캐릭터 카드 그대로)
 function veinBtn() { return { x: VIEW_W / 2 - 70, y: VIEW_H - 46, w: 140, h: 18 }; }
 function veinOverlayUpdate(game, o, input) {
+  if (veinDoneToday(game.save)) { game.overlay = null; return; } // 창이 떠 있는 사이 날짜·상태가 바뀌어도 입장 불가
   const list = deepCharList(game), m = input.mouse, hit = (r) => m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h;
   if (!list.length || input.wasPressed('Escape') || input.wasPressed('KeyE')) { game.overlay = null; game.input.mouse.down = false; return; }
   const n = list.length, mv = (d) => { o.sel = Math.max(0, Math.min(n - 1, (o.sel || 0) + d)); };
