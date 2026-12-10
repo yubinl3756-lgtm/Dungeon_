@@ -16,6 +16,7 @@ const ACH_FORGE_MAX = typeof BALANCE !== 'undefined' ? Object.values(BALANCE.for
 const ACH_HEROES_N = typeof DATA_HEROES !== 'undefined' ? DATA_HEROES.length : 8;
 const ACH_HEROCLEARS = (s, sv) => (typeof DATA_HEROES !== 'undefined' ? DATA_HEROES : []).filter((h) => (s['sanctum_' + h.id] || 0) + ((sv.coopStats && sv.coopStats['sanctum_' + h.id]) || 0) > 0).length; // 10-4를 깬 캐릭터 수
 const ACH_FAST = (min) => (s, sv) => (sv.bestClearSec && sv.bestClearSec <= min * 60 ? 1 : 0); // 처음부터 한 번에 10-4까지 걸린 시간
+const ACH_STORY = (s, sv) => { if (typeof STORY_ARCHIVE === 'undefined') return 0; let n = 0; for (const E of STORY_ARCHIVE) { try { if (E.unlocked(sv)) n++; } catch (e) { /* 없음 */ } } return n; }; // 이야기 보관함에서 열린 기록 수
 const ACH_IDS = { skins: () => (typeof SKINS !== 'undefined' ? SKINS : null), discovered: () => (typeof DATA_WEAPONS !== 'undefined' ? DATA_WEAPONS : null), unlocked: () => (typeof DATA_HEROES !== 'undefined' ? DATA_HEROES : null) };
 const ACH_LEN = (k) => (s, sv) => { if (!Array.isArray(sv[k])) return 0; const L = ACH_IDS[k] && ACH_IDS[k](); if (!L || !L.length) return sv[k].length; const ok = new Set(L.map((d) => d.id)); return new Set(sv[k].filter((id) => ok.has(id))).size; }; // 지금 게임에 있는 것만, 중복 없이 셈 (없어진 무기·스킨 id는 빼고)
 // [id, 분류, 이름, 설명, 값 구하기, 목표, 보상(결정석), 히든?]
@@ -131,8 +132,25 @@ const ACHIEVEMENTS = [
   ['a_title5', '길드', '칭호 수집가', '길드 칭호 5개 얻기', (s, sv) => (typeof GUILD_TITLES !== 'undefined' ? GUILD_TITLES.filter((T) => { try { return T.test(sv.stats || {}, sv); } catch (e) { return false; } }).length : 0), 5, 180],
   ['a_coopclear', '길드', '함께 넘은 문', '멀티로 10-4를 깸', (s, sv) => (sv.coopStats && sv.coopStats.sanctums) || 0, 1, 200],
   ['a_coopboss', '길드', '협공', '멀티로 보스 50마리 처치', (s, sv) => (sv.coopStats && sv.coopStats.bosses) || 0, 50, 260],
+  // ── 이야기: 이야기 보관함·숨겨진 인물·비밀 (저장에 남은 진행으로 판정 → 예전 저장도 바로 인정)
+  ['a_story5', '이야기', '이야기의 조각', '이야기 보관함 기록 5개 열기', ACH_STORY, 5, 120],
+  ['a_story15', '이야기', '이야기꾼', '이야기 보관함 기록 15개 열기', ACH_STORY, 15, 450],
+  ['a_story40', '이야기', '이야기의 증인', '이야기 보관함 기록 40개 열기', ACH_STORY, 40, 900],
+  ['a_wayland', '이야기', '전설의 대장장이', '대장장이 웨일랜드와 만남', (s, sv) => (sv.wayland && sv.wayland.met ? 1 : 0), 1, 80, true],
+  ['a_merlin', '이야기', '후드 속 얼굴', '후드를 쓴 마법사의 정체를 알아냄', (s, sv) => (sv.merlin && sv.merlin.revealed ? 1 : 0), 1, 250, true],
+  ['a_camelot', '이야기', '카멜롯으로', '카멜롯으로 가는 길이 열림', (s, sv) => (sv.merlin && sv.merlin.quest >= 5 ? 1 : 0), 1, 450, true],
+  ['a_lahire', '이야기', '깃발 아래', '라 이르의 시험을 끝까지 마침', (s, sv) => (sv.lahire && sv.lahire.done ? 1 : 0), 1, 500, true],
+  ['a_urec', '이야기', '끊긴 기록', '고유 기록 세 권을 모두 읽음', (s, sv) => (sv.uniqueQuest ? 1 : 0), 1, 650, true],
+  ['a_glitch20', '이야기', '오염 조사관', '글리치 20개 조사', (s, sv) => sv.glitches || 0, 20, 500, true],
+  ['a_chain', '이야기', '하늘의 사슬', '금빛 사슬 조각을 모두 모아 보구 완성', (s, sv) => (typeof CHAIN_SHARD !== 'undefined' && (sv.treasures || []).includes(CHAIN_SHARD.treasure) ? 1 : 0), 1, 600, true],
+  ['a_explorer', '이야기', '최초의 탐험가', '개척자의 마을에서 최초의 탐험가를 만남', (s, sv) => (sv.explorer && sv.explorer.met ? 1 : 0), 1, 700, true],
+  ['a_unrec', '이야기', '기록되지 않은 자', '미기록자와 마주함', (s, sv) => (sv.unrecordedMet ? 1 : 0), 1, 800, true],
+  ['a_primordial', '이야기', '모든 용의 시작', '태고룡을 쓰러뜨림', (s, sv) => ((sv.scenesSeen || []).includes('primordial_fall') ? 1 : 0), 1, 1000, true],
+  ['a_stage100', '탐험', '한 걸음씩', '스테이지 100개 돌파 (누적)', ACH_STAT('stages'), 100, 40],
+  ['a_stage1k', '탐험', '천 개의 문', '스테이지 1,000개 돌파 (누적)', ACH_STAT('stages'), 1000, 280],
+  ['a_stage5k', '탐험', '끝없는 계단', '스테이지 5,000개 돌파 (누적)', ACH_STAT('stages'), 5000, 750],
 ].map(([id, cat, name, desc, get, n, reward, hidden]) => ({ id, cat, name, desc, get, n, reward, hidden: !!hidden }));
-const ACH_CATS = ['전체', '시작', '탐험', '심층', '전투', '강화', '수집', '길드'];
+const ACH_CATS = ['전체', '시작', '탐험', '심층', '전투', '강화', '수집', '길드', '이야기'];
 
 function achValue(game, A) { const sv = game.save || {}; try { return Math.min(A.n, Math.max(0, Number(A.get(sv.stats || {}, sv)) || 0)); } catch (e) { return 0; } }
 function achDone(game, A) { const L = game.save && game.save.achievements; return !!(L && L.includes(A.id)); }
