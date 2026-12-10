@@ -3,14 +3,22 @@
 //  대장간 아래 갱도에서 심층 캐릭터 하나를 골라 들어가, 한 스테이지(시작 방 + 보스 방)에서 광맥의 거신을 쓰러뜨리면 결정석 1000
 //  캐릭터는 지금 모습(최근 체크포인트) 그대로 들어가고, 시련이 끝나도 캐릭터 기록은 바뀌지 않음 · 지거나 그만두면 그날 다시 도전 가능
 //  거신의 강함은 고른 캐릭터의 체크포인트 깊이에 맞춤 (그 깊이 다음 층의 심층 보스 정도) — 배율은 Claude가 정한 [제안], 대사는 [임시]
-const VEIN = { reward: 1000, bossHp: 1.3, bossDmg: 1.0 }; // [사용자 결정] 보상 1000 · [제안] 거신 = 그 층 실제 심층 보스의 체력 ×1.3 · 공격력 ×1 (보스전 한 판뿐이라 체력만 조금 더)
+const VEIN = { reward: 1000, per10: 100, bossHp: 1.3, bossDmg: 1.0 }; // [사용자 결정] 보상 1000 + 체크포인트 10층마다 100
+function veinReward(depth) { return VEIN.reward + VEIN.per10 * Math.floor(Math.max(0, depth || 0) / 10); }
+//  // [사용자 결정] 보상 1000 · [제안] 거신 = 그 층 실제 심층 보스의 체력 ×1.3 · 공격력 ×1 (보스전 한 판뿐이라 체력만 조금 더)
 const VEIN_PALETTE = { style: 'sanctum', accent: '#7ad0ff', floor: ['#2a3040', '#2c3244'], corridor: ['#20242f', '#222631'], wall: '#3a4258', wallTop: '#4c5670',
   wallFace: '#5a6a8a', faceLine: '#4a5878', deco: 'rgba(122,208,255,0.4)' };
-const VEIN_MEET_LINES = [ // [임시] 처음 갱도에 다가갔을 때
-  '대장간 바닥 아래로, 하늘색 빛이 새어 나오는 갱도가 뚫려 있다.',
-  '일꾼: 「화덕 자리를 넓히려고 바닥을 파다가 이게 나왔어. 벽이 전부 결정석이야!」',
-  '일꾼: 「그런데 안쪽에 바위 거인이 살아. 결정석을 먹고 자란 놈인데, 쓰러뜨려도 하루면 다시 자라나지.」',
-  '일꾼: 「놈을 쓰러뜨리면 그날 캔 결정석은 네 몫이야. 하루에 한 번, 심층을 다니는 네 동료 중 하나를 데리고 내려가 보라고.」'
+const VEIN_ANNOUNCE_LINES = [ // [사용자 결정] 10-4를 깬 뒤 로비에서 한 번: 광산 개방 알림 (문구 [임시])
+  '쿠웅— 발밑 깊은 곳에서 무언가 무너지는 소리가 울린다.',
+  '대장간 일꾼: 「이봐! 화덕 자리를 파다가 결정석 광맥이 터졌어!」',
+  '결정석 광산이 개방되었다 — 지하 무기고(로비 오른쪽 위 계단)의 대장간으로 가 보자.'
+];
+const VEIN_EXPLAIN_LINES = () => [ // [사용자 결정] 지하 무기고에 처음 가면 한 번: 광산 설명 (문구 [임시])
+  '대장간 아래로, 하늘색 빛이 새어 나오는 갱도가 뚫려 있다.',
+  '대장간 일꾼: 「여기가 결정석 광산이야. 안쪽에 결정석을 먹고 자란 바위 거인, 광맥의 거신이 살아.」',
+  `대장간 일꾼: 「하루에 한 번, 심층 캐릭터 하나를 데리고 내려가서 놈을 쓰러뜨리면 결정석 ${VEIN.reward.toLocaleString()}개. 체크포인트가 깊은 캐릭터면 10층마다 ${VEIN.per10}개씩 더 얹어 주지.」`,
+  '대장간 일꾼: 「대신 놈도 그 캐릭터가 갈 다음 층 보스만큼 단단해져. 져도 잃는 건 없고, 캐릭터 기록도 그대로야.」',
+  `결정석 광산 — 하루 한 번 · 심층 캐릭터로 광맥의 거신 처치 · 결정석 ${VEIN.reward.toLocaleString()} (+체크포인트 10층마다 ${VEIN.per10})`
 ];
 const VEIN_WIN_LINES = ['거신의 몸이 무너지며, 가슴의 결정 심장이 산산이 부서진다.', '막혀 있던 광맥이 터지듯 열리고, 결정석이 쏟아져 내린다.', '…갱도 깊은 곳에서, 부서진 결정이 다시 자라나는 소리가 들린다. 내일이면 또 저만큼 커져 있겠지.'];
 function veinToday() { return guildDayKey(); }
@@ -18,10 +26,10 @@ function veinOpen(sv) { return !!(sv && sv.sanctumReached); }
 function veinDoneToday(sv) { return !!(sv && sv.vein && sv.vein.day === veinToday()); }
 function veinReady(game) { return veinOpen(game.save) && !veinDoneToday(game.save) && deepCharList(game).length > 0; } // 오늘 도전할 수 있음 (갱도에 표시)
 TRIALS.vein = {
-  id: 'vein', vein: true, title: '결정 광맥', color: '#7ad0ff', intro: '광맥의 거신이 기다리고 있습니다', reward: 0,
+  id: 'vein', vein: true, title: '결정석 광산', color: '#7ad0ff', intro: '광맥의 거신이 기다리고 있습니다', reward: 0,
   winText: '광맥의 거신을 쓰러뜨렸습니다', winSub: '', winLines: () => VEIN_WIN_LINES,
   world: DEEP_START,
-  W: { name: '결정 광맥', boss: 'boss_vein_colossus', trial: true, rooms: 2, sanctum: false, deep: false, waves: 0, town: false, bossOnly: false, final: false, glitchFloor: false, surface: false, ziggurat: false, /* 심층 층의 특수 표시는 끔 (강함만 빌려 씀) */
+  W: { name: '결정석 광산', boss: 'boss_vein_colossus', trial: true, rooms: 2, sanctum: false, deep: false, waves: 0, town: false, bossOnly: false, final: false, glitchFloor: false, surface: false, ziggurat: false, /* 심층 층의 특수 표시는 끔 (강함만 빌려 씀) */
     enemies: [['enemy_crystalgolem_001', 2], ['enemy_crystalbat_001', 3], ['enemy_resonancecrystal_001', 1]], palette: VEIN_PALETTE },
   kit: { hp: 0, rarity: ['legendary', 'epic'], lv: 0, buffs: 0, picks: 0 }
 };
@@ -36,7 +44,7 @@ function veinStart(game, C) { // 고른 심층 캐릭터로 결정 광맥 입장
     const tr = DATA_TREASURES.find((t) => t.id === game.save.treasureEquipped);
     game.player = game.playerFromSnapshot(hero, deepClone(C.p)); game.useCheckpoint(game.player, C.p, tr);
     game.loadStage();
-    game.showBanner(`결정 광맥 — ${C.name}`, `광맥의 거신 (심층 ${w - DEEP_START + 1} 보스 정도) · 이기면 결정석 ${VEIN.reward.toLocaleString()}`, '#7ad0ff');
+    game.showBanner(`결정석 광산 — ${C.name}`, `광맥의 거신 (심층 ${w - DEEP_START + 1} 보스 정도) · 이기면 결정석 ${veinReward(C.depth).toLocaleString()}`, '#7ad0ff');
   } };
 }
 function veinRef(game, w) { // 그 층에서 실제로 나오는 심층 보스의 체력·공격력 (심층 배율 그대로)
@@ -56,13 +64,14 @@ function veinTick(game) {
 function veinPayout(game) {
   const sv = game.save; sv.vein = sv.vein || {}; const today = veinToday();
   if (sv.vein.day === today) return { n: 0, sub: '오늘 몫은 이미 캤습니다 — 내일 다시 오세요' };
-  sv.vein.day = today; sv.vein.clears = (sv.vein.clears || 0) + 1; sv.vein.earned = (sv.vein.earned || 0) + VEIN.reward; sv.bank += VEIN.reward;
-  return { n: VEIN.reward, sub: `결정석 ${VEIN.reward.toLocaleString()}개를 캤습니다!${game.veinChar ? ' — ' + game.veinChar.name : ''} · 내일 다시 자라납니다` };
+  const n = veinReward(game.veinChar && game.veinChar.depth);
+  sv.vein.day = today; sv.vein.clears = (sv.vein.clears || 0) + 1; sv.vein.earned = (sv.vein.earned || 0) + n; sv.bank += n;
+  return { n, sub: `결정석 ${n.toLocaleString()}개를 캤습니다!${game.veinChar ? ' — ' + game.veinChar.name : ''} · 내일 다시 자라납니다` };
 }
 // ── 대장간 아래 갱도 입구
 class VeinShaft {
   constructor(x, y) { this.x = x; this.y = y; this.radius = 22; this.bubble = null; }
-  label(game) { return !veinOpen(game.save) ? '[E] 막힌 갱도' : veinDoneToday(game.save) ? '[E] 결정 광맥 (오늘 완료)' : '[E] 결정 광맥 (오늘 1회)'; }
+  label(game) { return !veinOpen(game.save) ? '[E] 막힌 갱도' : veinDoneToday(game.save) ? '[E] 결정석 광산 (오늘 완료)' : '[E] 결정석 광산 (오늘 1회)'; }
   get labelColor() { return '#7ad0ff'; }
   interact(game) { const sv = game.save, say = (text) => { this.bubble = { text, t: 2.8 }; SFX.play('ui'); };
     if (!veinOpen(sv)) return say('판자로 막혀 있다. (10-4를 깨면 열림)');
@@ -70,7 +79,7 @@ class VeinShaft {
     if (veinDoneToday(sv)) return say('오늘 캘 결정석은 다 캤다. 내일 다시 자라난다.');
     if (!deepCharList(game).length) return say('함께 내려갈 심층 캐릭터가 없다. (10-4를 깨면 생김)');
     const open = () => { game.overlay = { type: 'vein', sel: 0, page: 0 }; game.input.mouse.down = false; SFX.play('ui'); };
-    if (!(sv.vein && sv.vein.met)) { game.playCutscene(VEIN_MEET_LINES, { always: true, force: true, focus: { x: this.x, y: this.y - 10 }, done: () => { sv.vein = Object.assign({}, sv.vein, { met: true }); writeSave(sv); open(); } }); return; }
+    if (!(sv.vein && sv.vein.explained)) { veinExplain(game, this, open); return; }
     open(); }
   render(ctx, game) { const x = Math.round(this.x), y = Math.round(this.y), t = game ? game.time : 0, on = veinOpen(game.save), ready = on && veinReady(game);
     ctx.fillStyle = '#0a0c12'; ctx.fillRect(x - 13, y - 18, 26, 22); ctx.fillStyle = '#141824'; ctx.fillRect(x - 10, y - 14, 20, 18); // 갱도 구멍
@@ -103,12 +112,23 @@ function veinOverlayUpdate(game, o, input) {
 function veinOverlayDraw(ctx, game, o) {
   const list = deepCharList(game), m = game.input.mouse, hit = (r) => m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h; if (!list.length) return;
   o.sel = Math.max(0, Math.min(list.length - 1, o.sel || 0)); const page = Math.floor(o.sel / 8), pages = Math.ceil(list.length / 8);
-  hudText(ctx, '결정 광맥 — 함께 내려갈 캐릭터', VIEW_W / 2, 8, '#7ad0ff', 'center', 12);
-  hudText(ctx, `하루 한 번 · 광맥의 거신을 쓰러뜨리면 결정석 ${VEIN.reward.toLocaleString()} · 거신은 캐릭터의 체크포인트 깊이만큼 강해짐 · 캐릭터 기록은 바뀌지 않음`, VIEW_W / 2, 22, '#8a94b4', 'center', 7);
+  hudText(ctx, '결정석 광산 — 함께 내려갈 캐릭터', VIEW_W / 2, 8, '#7ad0ff', 'center', 12);
+  hudText(ctx, `하루 한 번 · 광맥의 거신 처치 = 결정석 ${VEIN.reward.toLocaleString()} + 체크포인트 10층마다 ${VEIN.per10} · 거신도 그 깊이만큼 강해짐 · 캐릭터 기록은 그대로`, VIEW_W / 2, 22, '#8a94b4', 'center', 7);
   list.slice(page * 8, page * 8 + 8).forEach((C, j) => { const i = page * 8 + j, r = deepCharCard(i), w = veinWorld(C);
-    drawDeepCard(ctx, game, r.x, r.y, r.w, r.h, C.hero, C.p, { name: C.name, sel: i === o.sel, hov: hit(r), gold: C.gold || 0, right: `거신: 심층 ${w - DEEP_START + 1} 보스급`, rightColor: '#7ad0ff' }); });
+    drawDeepCard(ctx, game, r.x, r.y, r.w, r.h, C.hero, C.p, { name: C.name, sel: i === o.sel, hov: hit(r), gold: C.gold || 0, right: `심층 ${w - DEEP_START + 1} 보스급 · 결정석 ${veinReward(C.depth).toLocaleString()}`, rightColor: '#7ad0ff' }); });
   if (pages > 1) hudText(ctx, `${page + 1} / ${pages} 쪽  (←→)`, VIEW_W - 14, VIEW_H - 62, '#8a80a4', 'right', 7);
   const r = veinBtn(), hv = hit(r); ctx.fillStyle = hv ? '#bfeaff' : '#7ad0ff'; ctx.fillRect(r.x, r.y, r.w, r.h);
   hudText(ctx, `${list[o.sel].name} — 내려가기`, r.x + r.w / 2, r.y + 5, '#10233a', 'center', 8, r.w - 6);
   hudText(ctx, `클릭 / ↑↓←→: 고르기   ·   Enter: 입장   ·   Esc: 닫기${game.save.vein && game.save.vein.earned ? '   ·   지금까지 캔 결정석 ' + game.save.vein.earned.toLocaleString() : ''}`, VIEW_W / 2, VIEW_H - 14, '#6e6688', 'center', 7);
+}
+// ── 한 번만 뜨는 장면: 로비에서 광산 개방 알림 (10-4를 깬 뒤 · 예전에 깬 사람도) → 지하 무기고에 처음 가면 광산 설명
+function veinExplain(game, shaft, then) { const sv = game.save;
+  game.playCutscene(VEIN_EXPLAIN_LINES(), { always: true, force: true, focus: shaft ? { x: shaft.x, y: shaft.y - 10 } : null, done: () => { sv.vein = Object.assign({}, sv.vein, { announced: true, explained: true }); writeSave(sv); if (then) then(); } }); }
+function veinSceneTick(game) {
+  const sv = game.save; if (!sv || !veinOpen(sv) || game.mode !== 'lobby' || game.overlay || game.cutscene || game.transition || game.locked || !game.player || game.coop) return;
+  if (game.legendIntro && game.legendIntro.K) return;
+  const V = sv.vein || {};
+  if (game.lobbyArea === 'vault') { if (!V.explained) { const sh = game.props.find((p) => p instanceof VeinShaft); if (sh) veinExplain(game, sh); } return; }
+  if (!V.announced && !game.lobbyArea) { if (game.addShake) game.addShake(0.35, 3); if (typeof SFX !== 'undefined') SFX.play('hurt', 0.4);
+    game.playCutscene(VEIN_ANNOUNCE_LINES, { always: true, force: true, done: () => { sv.vein = Object.assign({}, sv.vein, { announced: true }); writeSave(sv); game.showBanner('결정석 광산 개방', '지하 무기고(오른쪽 위 계단) → 대장간 아래 갱도', '#7ad0ff'); } }); }
 }

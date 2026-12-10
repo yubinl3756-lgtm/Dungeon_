@@ -938,7 +938,7 @@ class Game {
   }
   enterVault() {
     this.overlay = null; this.keepLobbyWeapons();
-    this.resetWorldLists(buildVault()); this.lobbyArea = 'vault';
+    this.resetWorldLists(buildVault(veinOpen(this.save))); this.lobbyArea = 'vault';
     const L = this.map.vault, tc = (x, y) => this.map.tileCenter(x, y);
     { const c = tc(20, 3); this.props.push(new VaultStairs(c.x + 8, c.y + 4, false)); } // 위로 올라가는 계단
     { const c = tc(12, 6); this.props.push(new GachaShrine(c.x, c.y)); } // 스킨 소환 제단
@@ -949,7 +949,7 @@ class Game {
       { const c = fc(51, 8); this.props.push(new ForgeRack(c.x - 10, c.y)); }
       [[43, 5, 'smith1', 0, '「쇠는 뜨거울 때 두드려야지!」'], [43, 8, 'smith2', 0.4, '「웨일랜드 어르신의 검은 차원이 달라.」'], [51, 5, 'smith3', 0.7, '「명검이 필요하면 어르신께 여쭤 봐.」']].forEach(([x, y, look, ph, line]) => { const c = fc(x, y); this.props.push(new ForgeSmith(c.x, c.y, look, ph, line)); });
       { const c = fc(47, 6); this.props.push(new WaylandForge(c.x, c.y + 4)); }
-      { const c = fc(47, 12); this.props.push(new VeinShaft(c.x, c.y + 4)); } } } // 결정 광맥 갱도 입구
+      if (veinOpen(this.save)) { const c = fc(47, 12); this.props.push(new VeinShaft(c.x, c.y + 4)); } } } // 결정석 광산 갱도 (10-4를 깨기 전에는 없음) // 결정 광맥 갱도 입구
     { const c = tc(35, 6); this.enemies.push(new Enemy(c.x, c.y, this.data.enemies.get('dummy_001'), { hp: 1, dmg: 1 }, this.map.startRoom)); } // 시험용 허수아비
     const sp = tc(20, 6); this.player = this.makePlayer(sp.x + 8, sp.y + 8); this.restoreLobbyWeapons();
     this.snapCamera();
@@ -1440,7 +1440,7 @@ class Game {
     if (this.locked) { input.remap = false; input.endStep(); return; } // 로그인 화면
     if (typeof achievementsTick === 'function') achievementsTick(this, dt); // 업적 달성 확인 (1초마다)
     if (this.player && this.save) this.applyForgeStats(this.player);
-    if (this.trialW) veinTick(this); // 결정 광맥: 층 배율 // 대장간 기초 공격력·방어력 (내 캐릭터 — 멀티 동료는 setup으로 받은 값)
+    if (this.trialW) veinTick(this); else veinSceneTick(this); /* 결정석 광산: 개방 알림·설명 (한 번씩) */ // 결정 광맥: 층 배율 // 대장간 기초 공격력·방어력 (내 캐릭터 — 멀티 동료는 setup으로 받은 값)
     if (this.legendIntro && this.legendIntro.K) { // 전설 스킨 획득 컷신: 1.3초 뒤부터 클릭/Enter/Esc — 연출 중이면 끝 장면으로, 끝 장면이면 다음/닫기
       const L = this.legendIntro, t = (performance.now() - L.start) / 1000;
       if (t > 1.3 && (input.wasPressed('Mouse0') || input.wasPressed('Enter') || input.wasPressed('Escape') || input.wasPressed('Space'))) { const E = HUD.legIntroEnd(L.K); if (t < E) L.start = performance.now() - E * 1000; else this.legendIntroNext(); }
