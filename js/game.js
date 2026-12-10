@@ -2898,6 +2898,7 @@ class Game {
   damageEnemy(enemy, src, kx, ky, opts = {}) {
     if (enemy.negateT > 0) { if (!(enemy.negMsgT > this.time)) { this.effects.text(enemy.x, enemy.y - enemy.radius - 8, enemy.fortress ? '막힘' : '부정', enemy.fortress ? '#e8ecff' : '#d8f0ff'); enemy.negMsgT = this.time + 0.35; } return; } /* 가레스의 부정: 모든 피해 무효 */
     let base = src.damage;
+    if (enemy.veinArmor) { base *= 0.2; if (!(enemy.veinArmorMsg > this.time)) { enemy.veinArmorMsg = this.time + 0.8; this.effects.text(enemy.x, enemy.y - 34, '결정 갑옷', '#bfeaff'); } } else if (enemy.veinBreakT > this.time) base *= 1.5; /* 광맥의 거신: 결정 갑옷 중 피해 20% · 깨진 뒤 잠깐 150% */
     if (enemy.def.colossal) { const own = src.owner instanceof Player ? src.owner : this.player; if (own && COLOSSAL_MELEE.heroes.includes(own.hero.id)) { base *= COLOSSAL_MELEE.dmg; if (!(enemy.weakMsgT > this.time)) { enemy.weakMsgT = this.time + 2.5; this.effects.text(enemy.x, enemy.y - 34, '약점 강타', '#ffd84a'); } } } // 근접 직업: 태고룡에게 주는 피해 증가
     { const wid = src.weaponId || (src.wdef && src.wdef.id) || (src.srcId && String(src.srcId).startsWith('weapon_') ? src.srcId : null); if (wid) enemy.lastWeapon = wid; } /* 마지막으로 때린 무기 (칭호 '근본' 집계) */
     if (src.trap) { if (enemy.preyT > 0 && !src.corpse && !src.pct) base *= 1 + BALANCE.TRAP.prey.bonus; if (enemy.def.boss) base *= src.equip ? BALANCE.TRAP.equipBossMult : BALANCE.TRAP.bossMult; } /* 덫 장비·망자의 파수기: 사냥터 각인 +20% · 보스에게는 배율 (보스전 최강 방지) */

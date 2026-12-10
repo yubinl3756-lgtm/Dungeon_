@@ -1079,20 +1079,22 @@ const DATA_ENEMIES = [
     finalPatterns: [{ type: 'galatine', name: '갈라틴', charge: 1.3, waves: 3, fan: 2.0, count: 24, speed: 210, interval: 0.3, radius: 84, bullets: 22, color: '#ffb040' }] },
   // [사용자 결정] 결정 광맥 보스: 광맥의 거신 — 결정석을 먹고 자란 바위 거인 (대장간 아래 갱도, 하루 한 번) · 패턴·수치는 Claude가 정한 [제안] (세기는 js/systems/crystal_vein.js)
   { id: 'boss_vein_colossus', name: '광맥의 거신', title: '결정석을 먹고 자란 바위', sprite: 'boss_veincolossus', color: '#3a4a6a', phaseColors: ['#3a4a6a', '#3a6a8a', '#4a9ac0'],
-    boss: true, aiType: 'boss', health: 6600, damage: 40, moveSpeed: 40, hitboxHalf: 16, knockbackResist: 1, attackCooldown: 1.0, /* 결정석 광산: 체력·공격력은 그 층 심층 보스 기준으로 덮어씀 · 공격 간격 ×0.85 → 약 0.85초 (봇 비교로 한 단계 완화) */ bulletSpeed: 145,
-    rewardGold: 0, ultFrom: 2, ultCd: 20, patterns: [
-      { type: 'slam', radius: 60, chain: 1, color: '#7ad0ff' },
-      { type: 'lances', count: 12, delay: 0.7, speed: 300, color: '#bfeaff' },
-      { type: 'zones', count: 6, radius: 30, delay: 0.9, bullets: 6, spreadAround: 120, stagger: 0.1, color: '#7ad0ff' },
-      { type: 'aimed', volleys: 3, count: 6, spread: 0.14, color: '#e0f6ff' },
+    boss: true, aiType: 'boss', health: 6600, damage: 40, moveSpeed: 40, hitboxHalf: 16, knockbackResist: 1, attackCooldown: 1.0, /* 결정석 광산: 체력 25,000·공격력 53으로 덮어씀 (검의 시련 보스 절반) · 고유 패턴은 systems/crystal_vein.js */ bulletSpeed: 145,
+    rewardGold: 0, ultFrom: 2, ultCd: 22, patterns: [
+      { type: 'crystalGrow', name: '결정 성장', count: 5, delay: 0.85, life: 1.6, shards: 6, speed: 110, color: '#7ad0ff' },
+      { type: 'veinCrack', name: '광맥 균열', lines: 3, spread: 0.45, len: 230, width: 10, tele: 0.85, color: '#7ad0ff' },
+      { type: 'prism', name: '프리즘 굴절', count: 3, times: 2, tele: 1.0, fan: 3, spread: 0.18, speed: 150, color: '#bfeaff' },
+      { type: 'aimed', volleys: 3, count: 5, spread: 0.16, color: '#e0f6ff' },
       { type: 'summon', enemyId: 'enemy_crystalbat_001', count: 2 }],
-    phase2Patterns: [{ type: 'meteor', count: 8, delay: 0.75, stagger: 0.2, radius: 30, bullets: 7, color: '#7ad0ff' },
-      { type: 'charge', dashes: 2, speed: 400, color: '#bfeaff' },
-      { type: 'ringOut', rings: 3, count: 26, gap: 4, speed: 135, interval: 0.45, color: '#7ad0ff' },
-      { type: 'grid', spacing: 3, delay: 1.0, radius: 22, bullets: 4, color: '#e0f6ff' },
-      { type: 'spiral', duration: 2.4, arms: 4, interval: 0.08, spin: 2.0, color: '#bfeaff' }],
-    finalPatterns: [{ type: 'ringIn', name: '광맥 붕괴', rings: 3, count: 40, gap: 5, speed: 85, interval: 0.9, color: '#7ad0ff' },
-      { type: 'laser', name: '결정 굴절', beams: 6, spreadAng: Math.PI / 3, sweep: 1.0, duration: 2.4, width: 7, telegraph: 0.9, color: '#bfeaff' }] },
+    phase2Patterns: [
+      { type: 'minecart', name: '광차 폭주', waves: 3, lanes: 4, tele: 0.9, gap: 1.1, speed: 260, color: '#ffd84a' },
+      { type: 'caveIn', name: '갱도 붕괴', drops: 9, interval: 0.32, delay: 0.75, radius: 20, color: '#8a94a8' },
+      { type: 'crystalArmor', name: '결정 갑옷', nodes: 3, nodeHp: 0.025, limit: 14, breakT: 5, color: '#bfeaff' },
+      { type: 'crystalGrow', name: '결정 성장', count: 7, delay: 0.8, life: 1.4, shards: 7, speed: 120, color: '#7ad0ff' },
+      { type: 'veinCrack', name: '광맥 균열', lines: 5, spread: 0.4, len: 260, width: 10, tele: 0.8, color: '#7ad0ff' },
+      { type: 'lances', count: 10, delay: 0.75, speed: 280, color: '#bfeaff' }],
+    finalPatterns: [{ type: 'motherlode', name: '광맥 해방', waves: 6, interval: 0.9, gap: 4, speed: 105, color: '#7ad0ff' },
+      { type: 'laser', name: '결정 굴절', beams: 5, spreadAng: Math.PI / 3, sweep: 0.9, duration: 2.2, width: 7, telegraph: 1.0, color: '#bfeaff' }] },
   // [사용자 결정] 카멜롯 2층 보스: 반전의 기사 트리스탄 (궁수) · 보구 페일노트 — 패턴·수치는 Claude가 정한 [제안]
   //  rev: 3페이즈 '반전'부터 트리스탄이 쏜 화살이 rev초 뒤 방향을 뒤집어 되돌아옴 (추적 화살 제외)
   { id: 'boss_tristan', name: '트리스탄', title: '반전의 기사', sprite: 'boss_tristan', color: '#4a3a8a', phaseColors: ['#4a3a8a', '#6a3a8a', '#8a2a5a'],
