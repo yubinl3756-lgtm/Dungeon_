@@ -825,7 +825,7 @@ class Game {
     const sv = this.save, cost = n === 5 ? GACHA.cost5 : GACHA.costSingle;
     if ((sv.bank || 0) < cost) return { error: '결정석이 부족합니다' };
     const K = gachaPool().find((k) => k.id === bannerSkinId); if (!K) return { error: '배너를 찾을 수 없습니다' };
-    sv.bank -= cost; sv.skins = sv.skins || []; sv.mileage = sv.mileage || 0; sv.skinOn = sv.skinOn || {}; sv.shards = sv.shards || {};
+    this.guildEvent('pulls', n); sv.bank -= cost; sv.skins = sv.skins || []; sv.mileage = sv.mileage || 0; sv.skinOn = sv.skinOn || {}; sv.shards = sv.shards || {};
     const results = []; let gotSkin = false;
     for (let i = 0; i < n; i++) {
       const roll = Math.random();
@@ -1156,7 +1156,7 @@ class Game {
     });
   }
   resumeRun() {
-    if (typeof Telemetry !== 'undefined') Telemetry.runStart(this);
+    if (typeof Telemetry !== 'undefined') Telemetry.runStart(this, true);
     const r = this.save.run, hero = r && this.data.heroes.get(r.hero);
     if (!r || !hero) { this.save.run = null; writeSave(this.save); this.startRun(); return; }
     this.mode = 'dungeon'; this.areaId = r.zone && ZONES[r.zone] ? r.zone : null; this.zoneField = this.areaId ? Math.max(0, Math.min(ZONES[this.areaId].fields.length - 1, r.zf | 0)) : 0; this.babylonCp = this.areaId && r.bcp ? r.bcp : null; /* 이어하기: 세이브 포인트 유지 */ this.zoneRights = this.areaId ? (typeof r.zr === 'number' ? r.zr : this.zoneField) : 0; this.worldIdx = r.worldIdx; this.levelIdx = r.levelIdx; this.gold = r.gold; this.kills = r.kills; this.runStart = r.start && typeof r.start.stage === 'number' ? r.start : { stage: 0, world: 0 };
@@ -1617,7 +1617,7 @@ class Game {
       }
       if (choice >= 0) {
         const b = o.options[choice];
-        grantBuff(this.player, b);
+        grantBuff(this.player, b); this.guildEvent('buffs'); // 업적용
         this.overlay = null;
         this.input.mouse.down = false;
         this.showBanner(b.name, b.desc, '#ffd84a');
@@ -1929,7 +1929,7 @@ class Game {
     if (!this.zoneRight('treasure')) { this.effects.text(p.x, p.y - 18, '보구의 권리를 빼앗겼다', '#ffd84a'); return; } /* 귀환길: 보구 봉인 */
     if (p.treasureCd > 0) return; /* 짧은 재입력 잠금 */
     if (!this.treasureReady(p)) { this.effects.text(p.x, p.y - 18, `${T.name} 게이지 ${Math.floor(this.treasureFrac(p) * 100)}%`, '#999'); return; }
-    p.treasureCharge = 0; p.treasureCd = 0.3; p.treasureUsedAt = this.time;
+    p.treasureCharge = 0; p.treasureCd = 0.3; p.treasureUsedAt = this.time; this.guildEvent('treasureUses'); // 업적용
     this.effects.text(p.x, p.y - 24, T.name + '!', T.color, true); SFX.play(T.sfx || 'react', 0.3);
     this.cutin = { kind: 'treasure', name: T.name, sub: `${T.origin}의 보구`, color: T.color, T, start: performance.now() }; // 보구 컷인
     const ownFx = ['reflect', 'scabbard', 'fleece', 'gorgon', 'thread', 'durandal', 'balmung', 'guandao', 'twindragon', 'lake', 'muramasa', 'terracotta', 'brahma', 'moses', 'orion', 'longinus'].includes(T.use); /* 고유 연출이 있는 보구는 공통 빛살을 약하게 (고유 연출이 가려지지 않게) */
@@ -2573,7 +2573,7 @@ class Game {
     }
   }
   activateRoom(r, leader = this.player) {
-    r.state = 'active'; r.visited = true; this.activeRoom = r; /* 전투가 걸리면(몸이 안으로) 확실히 방문 처리 */
+    r.state = 'active'; r.visited = true; this.activeRoom = r; this.bossNoHit = r.type === 'boss' ? r : null; // 업적 '흠집 하나 없이': 보스방에서 맞으면 지워짐 /* 전투가 걸리면(몸이 안으로) 확실히 방문 처리 */
     if (this.coop && this.coop.host) this.coopGather(r, leader); // 멀티: 방 밖에 있는 동료를 모두 이 방으로 모음 (문 밖에 갇히지 않게)
     for (const q of this.allPlayers()) if (q.state !== 'DEAD') this.map.pushOffDoors(q, r); // [버그 수정] 문을 닫기 전에 문턱에 걸친 플레이어를 방 안쪽으로 밀어 애초에 끼지 않게
     this.map.setDoors(r, true);
@@ -2719,7 +2719,8 @@ class Game {
           return;
         }
         if (W.sanctum) { // 문지기를 쓰러뜨림: 거대한 문이 열리고, 그 앞에 성역 깊은 곳으로 가는 포탈
-          if (!this.trialW) this.guildEvent('sanctums'); // [사용자 결정] 10-4를 깨면 업적상 '승리'(귀환자 등) — 귀환하든 심층으로 가든
+          if (!this.trialW) { this.guildEvent('sanctums'); if (this.player && this.player.hero) this.guildEvent('sanctum_' + this.player.hero.id); // 업적: 캐릭터별 10-4
+            const R = this.telRun; if (R && R.fresh && !this.coopRunKey && this.save) { const sec = Math.round((Date.now() - R.t0) / 1000); this.save.bestClearSec = Math.min(this.save.bestClearSec || Infinity, sec); } } // 업적: 처음부터 한 번에 깬 시간 (이어하기 제외) // [사용자 결정] 10-4를 깨면 업적상 '승리'(귀환자 등) — 귀환하든 심층으로 가든
           const G = this.sanctumGate, gx = G ? G.x : c.x, gy = G ? G.y + 22 : c.y + 24;
           if (G) { G.opening = true; this.effects.rays(G.x, G.y - 30, '#ffe9a0', 20, 120, 1.2); for (let i = 0; i < 6; i++) this.effects.skyBeam(G.x - 30 + i * 12, G.y - 4, '#fff4c0', 0.3 + i * 0.12, 4); SFX.play('solomon', 0.6); }
           this.playCutscene(GATEKEEPER_FALL_LINES, { id: 'gatekeeper_fall', focus: G ? { x: G.x, y: G.y - 10 } : null });
@@ -2836,7 +2837,7 @@ class Game {
     this.gold -= cost;
     const fx = at || p;
     if (Math.random() < this.upgradeChance(w, bonus)) {
-      w.lv++;
+      w.lv++; this.guildEvent('upgrades'); if (this.save && !this.coopRunKey) this.save.bestUpg = Math.max(this.save.bestUpg || 0, w.lv); // 업적: 강화 성공 수 · 최고 강화
       if (w.lv === U.awakenLevel && w.base && w.base.awaken) { this.showBanner(`각성! ${w.def.name}`, w.base.awaken.desc, '#ffd84a'); this.effects.rays(p.x, p.y, '#ffd84a', 18, 80, 1); this.screenFlash = 0.2; this.flashColor = '255,216,74'; SFX.play('solomon', 0.5); } /* [사용자 결정] 기본 무기 +10 각성 */
       this.effects.text(p.x, p.y - 24, `강화 성공! ${weaponTitle(w)}`, '#ffd84a', true); this.effects.burst(fx.x, fx.y - 6, '#ffd84a', 16); this.effects.ring(fx.x, fx.y, 18, '#ffd84a');
       SFX.play(w.lv >= 4 ? 'clear' : 'buy'); if (w.lv >= 4) this.addShake(0.12, 2);
@@ -3257,7 +3258,9 @@ class Game {
       this.guildEvent('kills', 1, enemy.def.id);
       if (enemy.elite) this.guildEvent('elites');
       { const p = this.player; if (enemy.lastWeapon && p && (enemy.lastWeapon === p.hero.startWeapon || (p.line && enemy.lastWeapon === p.line.startWeapon))) this.guildEvent('startKills'); } /* 기본 시작 무기로 처치 (칭호 '근본') */
-      if (enemy.def.boss) this.guildEvent('bosses', 1, enemy.def.id);
+      if (enemy.def.boss) { this.guildEvent('bosses', 1, enemy.def.id); const p = this.player; // 업적: 보스방에서 한 번도 안 맞고 처치 · 체력 10% 이하로 처치
+        if (this.activeRoom && this.activeRoom.type === 'boss' && this.bossNoHit === this.activeRoom) this.guildEvent('flawless');
+        if (p && p.state !== 'DEAD' && p.hp > 0 && p.hp <= p.maxHp * 0.1) this.guildEvent('clutch'); }
 
       // 멀린의 1번 시련: 심층 필드의 보스 처치 진행도를 즉시 저장한다.
       const M = this.save.merlin;
@@ -3357,6 +3360,7 @@ class Game {
     { const C = COLOSSAL_MELEE; if (C.heroes.includes(p.hero.id)) { const B = this.enemies.find((e) => e.alive && e.def.colossal); if (B && Math.hypot(B.x - p.x, B.y - p.y) < C.range) amount = Math.round(amount * C.guard); } } // 근접 직업: 태고룡 품에 파고들면 받는 피해 감소
     if (p.feast && p.line && p.line.id === 'feast') { const F = BALANCE.feast; amount = Math.round(amount * (1 - Math.min(F.guardCap, p.feast / 10 * F.guardPer10))); } /* 소울 이터 포식: 받는 피해 감소 (상한) */
     if (p.takeDamage(amount)) {
+      this.bossNoHit = null;
       if (p.endured) { p.endured = false; this.effects.text(p.x, p.y - 26, '황금 양털이 버텨 냈다!', '#ffd870', true); this.effects.ring(p.x, p.y, 30, '#ffd870'); this.effects.heal(p.x, p.y); this.screenFlash = 0.15; this.flashColor = '255,216,112'; SFX.play('solomon', 0.2); return true; }
       this.addShake(0.15, 3);
       this.effects.text(p.x, p.y - 16, '-' + amount, '#ff6b6b', true);

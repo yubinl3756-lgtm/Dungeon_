@@ -22,7 +22,7 @@ const Telemetry = {
     const body = JSON.stringify(Object.assign({ did: this.load().did, mob: !!(typeof IS_MOBILE !== 'undefined' && IS_MOBILE) }, ev));
     try { fetch(b + '/api/telemetry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {}); } catch (e) { /* 무시 */ }
   },
-  runStart(game) { game.telRun = { t0: Date.now(), stage0: game.stageIndex || 0 }; },
+  runStart(game, resumed) { game.telRun = { t0: Date.now(), stage0: game.stageIndex || 0, fresh: !resumed }; },
   runEnd(game, victory) {
     if (game.admin || game.trialW || (game.coop && game.coop.guest)) return;
     const p = game.player, R = game.telRun || {}, W = game.W || {}; if (!p || !p.hero) return;

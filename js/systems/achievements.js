@@ -11,6 +11,11 @@ const ACH_STAT = (k) => (s, sv) => (s[k] || 0) + ((sv.coopStats && sv.coopStats[
 const ACH_SAVE = (k) => (s, sv) => sv[k] || 0;
 const ACH_BESTKILLS = (s, sv) => Math.max(sv.bestKills || 0, ...Object.values(sv.coopRecords || {}).map((R) => (R && R.bestKills) || 0)); // 한 판 최다 처치 (멀티 파티 기록 포함)
 const ACH_CLEARS = (s, sv) => Math.max(sv.clears || 0, (s.sanctums || 0) + ((sv.coopStats && sv.coopStats.sanctums) || 0), sv.sanctumReached ? 1 : 0); // [사용자 결정] 10-4 클리어 횟수 (예전 저장: 귀환 승리 수·성역 도달로 보충)
+const ACH_FORGE = (s, sv) => Object.values(sv.forge || {}).reduce((a, v) => a + (Number(v) || 0), 0); // 대장간 연구 단계 합
+const ACH_FORGE_MAX = typeof BALANCE !== 'undefined' ? Object.values(BALANCE.forge).reduce((a, F) => a + F.max, 0) : 16;
+const ACH_HEROES_N = typeof DATA_HEROES !== 'undefined' ? DATA_HEROES.length : 8;
+const ACH_HEROCLEARS = (s, sv) => (typeof DATA_HEROES !== 'undefined' ? DATA_HEROES : []).filter((h) => (s['sanctum_' + h.id] || 0) + ((sv.coopStats && sv.coopStats['sanctum_' + h.id]) || 0) > 0).length; // 10-4를 깬 캐릭터 수
+const ACH_FAST = (min) => (s, sv) => (sv.bestClearSec && sv.bestClearSec <= min * 60 ? 1 : 0); // 처음부터 한 번에 10-4까지 걸린 시간
 const ACH_LEN = (k) => (s, sv) => (Array.isArray(sv[k]) ? sv[k].length : 0);
 // [id, 분류, 이름, 설명, 값 구하기, 목표, 보상(결정석), 히든?]
 const ACHIEVEMENTS = [
@@ -98,9 +103,35 @@ const ACHIEVEMENTS = [
   ['a_death100', '시작', '불굴', '100번 쓰러지기', ACH_STAT('deaths'), 100, 50, true],
   ['a_roundtable', '탐험', '원탁의 자리', '아서 왕에게 인정받음', (s, sv) => (sv.merlin && sv.merlin.quest >= 22 ? 1 : 0), 1, 750, true],
   ['a_death10', '시작', '넘어져도 다시', '10번 쓰러지기', ACH_STAT('deaths'), 10, 20, true],
-  ['a_luck', '길드', '도박사의 미소', '결정석 도박에서 10번 이김', ACH_STAT('gambleWins'), 10, 30, true]
+  ['a_luck', '길드', '도박사의 미소', '결정석 도박에서 10번 이김', ACH_STAT('gambleWins'), 10, 30, true],
+  ['a_upg1', '강화', '첫 담금질', '던전 강화대에서 강화 성공', ACH_STAT('upgrades'), 1, 15],
+  ['a_upg50', '강화', '대장장이의 손', '강화 성공 50번', ACH_STAT('upgrades'), 50, 90],
+  ['a_upg300', '강화', '그치지 않는 망치 소리', '강화 성공 300번', ACH_STAT('upgrades'), 300, 390],
+  ['a_upgp5', '강화', '날 선 칼', '무기를 +5까지 강화', ACH_SAVE('bestUpg'), 5, 40],
+  ['a_upgp10', '강화', '각성의 불꽃', '무기를 +10까지 강화', ACH_SAVE('bestUpg'), 10, 180],
+  ['a_upgp15', '강화', '한계 너머', '무기를 +15까지 강화', ACH_SAVE('bestUpg'), 15, 500],
+  ['a_forge5', '강화', '대장간 단골', '대장간 연구를 합쳐서 5단계', ACH_FORGE, 5, 110],
+  ['a_keep3', '강화', '대물림', '강화 계승 연구 3단계 (100%)', (s, sv) => (sv.forge && sv.forge.keep) || 0, 3, 450],
+  ['a_forgeall', '강화', '대장간의 주인', '대장간 연구를 모두 최고 단계로', ACH_FORGE, ACH_FORGE_MAX, 700],
+  ['a_buff50', '전투', '축복받은 자', '축복 50개 고르기', ACH_STAT('buffs'), 50, 55],
+  ['a_buff300', '전투', '신들의 총애', '축복 300개 고르기', ACH_STAT('buffs'), 300, 310],
+  ['a_tuse50', '전투', '보구 해방', '보구 50번 사용', ACH_STAT('treasureUses'), 50, 330],
+  ['a_tuse300', '전투', '전설의 재현', '보구 300번 사용', ACH_STAT('treasureUses'), 300, 600],
+  ['a_flaw1', '전투', '흠집 하나 없이', '보스방에서 한 번도 맞지 않고 보스 처치', ACH_STAT('flawless'), 1, 70],
+  ['a_flaw10', '전투', '완벽주의자', '보스를 피해 없이 10번 처치', ACH_STAT('flawless'), 10, 330],
+  ['a_clutch', '전투', '아슬아슬', '체력 10% 이하로 버티며 보스 처치', ACH_STAT('clutch'), 1, 50, true],
+  ['a_hero3c', '탐험', '세 갈래 길', '캐릭터 3명으로 각각 10-4를 깸', ACH_HEROCLEARS, 3, 600],
+  ['a_heroallc', '탐험', '모두의 귀환', '모든 캐릭터로 10-4를 깸', ACH_HEROCLEARS, ACH_HEROES_N, 850],
+  ['a_speed45', '탐험', '질풍', '처음부터 한 번에(이어하기 없이) 10-4를 45분 안에 깸', ACH_FAST(45), 1, 500],
+  ['a_speed30', '탐험', '번개', '처음부터 한 번에 10-4를 30분 안에 깸', ACH_FAST(30), 1, 750],
+  ['a_job3', '수집', '다방면의 숙련', '직업 레벨 5 이상인 계열 3개', (s, sv) => Object.values(sv.jobLv || {}).filter((v) => (Number(v) || 0) >= 5).length, 3, 260],
+  ['a_pull10', '수집', '뽑기 입문', '스킨 뽑기 10번', ACH_STAT('pulls'), 10, 110],
+  ['a_pull100', '수집', '뽑기의 늪', '스킨 뽑기 100번', ACH_STAT('pulls'), 100, 600],
+  ['a_title5', '길드', '칭호 수집가', '길드 칭호 5개 얻기', (s, sv) => (typeof GUILD_TITLES !== 'undefined' ? GUILD_TITLES.filter((T) => { try { return T.test(sv.stats || {}, sv); } catch (e) { return false; } }).length : 0), 5, 180],
+  ['a_coopclear', '길드', '함께 넘은 문', '멀티로 10-4를 깸', (s, sv) => (sv.coopStats && sv.coopStats.sanctums) || 0, 1, 200],
+  ['a_coopboss', '길드', '협공', '멀티로 보스 50마리 처치', (s, sv) => (sv.coopStats && sv.coopStats.bosses) || 0, 50, 260],
 ].map(([id, cat, name, desc, get, n, reward, hidden]) => ({ id, cat, name, desc, get, n, reward, hidden: !!hidden }));
-const ACH_CATS = ['전체', '시작', '탐험', '심층', '전투', '수집', '길드'];
+const ACH_CATS = ['전체', '시작', '탐험', '심층', '전투', '강화', '수집', '길드'];
 
 function achValue(game, A) { const sv = game.save || {}; try { return Math.min(A.n, Math.max(0, Number(A.get(sv.stats || {}, sv)) || 0)); } catch (e) { return 0; } }
 function achDone(game, A) { const L = game.save && game.save.achievements; return !!(L && L.includes(A.id)); }
