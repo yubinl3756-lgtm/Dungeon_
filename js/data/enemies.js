@@ -1079,7 +1079,7 @@ const DATA_ENEMIES = [
     finalPatterns: [{ type: 'galatine', name: '갈라틴', charge: 1.3, waves: 3, fan: 2.0, count: 24, speed: 210, interval: 0.3, radius: 84, bullets: 22, color: '#ffb040' }] },
   // [사용자 결정] 결정 광맥 보스: 광맥의 거신 — 결정석을 먹고 자란 바위 거인 (대장간 아래 갱도, 하루 한 번) · 패턴·수치는 Claude가 정한 [제안] (세기는 js/systems/crystal_vein.js)
   { id: 'boss_vein_colossus', name: '광맥의 거신', title: '결정석을 먹고 자란 바위', sprite: 'boss_veincolossus', color: '#3a4a6a', phaseColors: ['#3a4a6a', '#3a6a8a', '#4a9ac0'],
-    boss: true, aiType: 'boss', health: 6600, damage: 40, moveSpeed: 40, hitboxHalf: 16, knockbackResist: 1, attackCooldown: 1.0, /* 결정석 광산: 체력 25,000·공격력 53으로 덮어씀 (검의 시련 보스 절반) · 고유 패턴은 systems/crystal_vein.js */ bulletSpeed: 145,
+    boss: true, aiType: 'boss', veinFinale: true, health: 6600, damage: 40, moveSpeed: 40, hitboxHalf: 16, knockbackResist: 1, attackCooldown: 1.0, /* 결정석 광산: 체력 25,000·공격력 53으로 덮어씀 (검의 시련 보스 절반) · 고유 패턴은 systems/crystal_vein.js */ bulletSpeed: 145,
     rewardGold: 0, ultFrom: 2, ultCd: 22, patterns: [
       { type: 'crystalGrow', name: '결정 성장', count: 5, delay: 0.85, life: 1.6, shards: 6, speed: 110, color: '#7ad0ff' },
       { type: 'veinCrack', name: '광맥 균열', lines: 3, spread: 0.45, len: 230, width: 10, tele: 0.85, color: '#7ad0ff' },

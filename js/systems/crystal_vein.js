@@ -225,3 +225,42 @@ Object.assign(BOSS_PATTERNS, {
     if (d.w >= P.waves && d.t >= 0.9 / spd) { for (let k = 0; k < 24; k++) world.enemyShoot(e.x, e.y, k / 24 * TAU, 120, Math.round(e.damage * 0.7), '#bfeaff', 3); world.effects.ring(e.x, e.y, 50, '#bfeaff'); return true; }
     return false; } }
 });
+// [사용자 결정] 체력이 다 닳으면 마지막으로 한 번 자폭 — 방에 무작위로 솟는 결정 기둥 뒤에 숨어야 피해를 입지 않음 (수치 [제안])
+const VEIN_BOMB = { pillars: 4, pr: 12, rise: 0.6, fuse: 4.5, after: 0.8, dmgPct: 0.75, shadow: 150 };
+function veinCovered(e, q, pillars) { // 거신 → 플레이어 직선을 기둥이 가리면 안전
+  const dx = q.x - e.x, dy = q.y - e.y, L2 = dx * dx + dy * dy || 1;
+  return pillars.some((c) => { const u = ((c.x - e.x) * dx + (c.y - e.y) * dy) / L2; if (u <= 0 || u >= 1) return false; return Math.hypot(c.x - (e.x + dx * u), c.y - (e.y + dy * u)) < VEIN_BOMB.pr; });
+}
+function veinSelfDestruct(world, e) {
+  if (e.veinBomb || !world.zones) return; const B = VEIN_BOMB; e.veinBomb = true; e.veinArmor = false; e.laser = null; e.stunT = 99;
+  for (const z of world.zones) if (z instanceof VeinFx && z.e === e) z.alive = false; // 하던 패턴은 모두 멈춤
+  for (const b of world.enemyBullets) b.alive = false;
+  const R = veinRoom(world), p = world.player, pillars = [];
+  const ok = (x, y) => x > R.x0 + 14 && x < R.x1 - 14 && y > R.y0 + 14 && y < R.y1 - 14 && !overlapsSolid(x, y, B.pr, world.map) && Math.hypot(x - e.x, y - e.y) > 55 && Math.hypot(x - p.x, y - p.y) > 26 && pillars.every((c) => Math.hypot(c.x - x, c.y - y) > 64);
+  for (let k = 0; k < 400 && pillars.length < B.pillars; k++) { let x, y; // 첫 기둥은 플레이어 가까이 (닿을 수 있게), 나머지는 방 어디든
+    if (!pillars.length && k < 150) { const a = Math.random() * TAU, r = 40 + Math.random() * 60; x = p.x + Math.cos(a) * r; y = p.y + Math.sin(a) * r; } else { x = R.x0 + Math.random() * (R.x1 - R.x0); y = R.y0 + Math.random() * (R.y1 - R.y0); }
+    if (ok(x, y)) pillars.push({ x, y }); }
+  e.veinPillars = pillars;
+  world.showBanner('광맥의 거신이 폭주한다!', '결정 기둥 뒤에 숨어라 — 거신과 나 사이를 기둥으로 가려야 산다', '#ff8a6a'); world.addShake(0.4, 4); SFX.play('boss');
+  veinFx(world, e, { dur: B.fuse + B.after, boomed: false,
+    tick: (dt, w, z) => { e.stunT = 99; e.hurtFlash = Math.sin(z.t * (6 + z.t * 4)) > 0.6 ? 0.08 : 0;
+      for (const b of w.enemyBullets) if (b.alive && pillars.some((c) => Math.hypot(b.x - c.x, b.y - c.y) < B.pr + 2)) b.alive = false; // 기둥은 탄도 막음
+      if (z.t > B.rise * 0.5) w.eachTarget((q) => { for (const c of pillars) { const d = Math.hypot(q.x - c.x, q.y - c.y), m = B.pr + (q.half || 5); if (d < m && d > 0.01) { const nx = c.x + (q.x - c.x) / d * m, ny = c.y + (q.y - c.y) / d * m; if (!overlapsSolid(nx, ny, q.half || 5, w.map)) { q.x = nx; q.y = ny; } } } }); // 기둥은 지나갈 수 없음
+      if (Math.random() < 0.5) w.effects.part(e.x + (Math.random() - 0.5) * 30, e.y - 10 + (Math.random() - 0.5) * 30, 0, -30, { color: Math.random() < 0.5 ? '#ff8a6a' : '#bfeaff', life: 0.5, size: 2, size2: 0, add: true });
+      if (!z.boomed && z.t >= B.fuse) { z.boomed = true; w.screenFlash = 0.5; w.flashColor = '255,240,220'; w.addShake(0.8, 8); SFX.play('heavy'); SFX.play('boss');
+        w.effects.ring(e.x, e.y, 60, '#ffffff'); w.effects.ring(e.x, e.y, 140, '#ffb08a'); w.effects.rays(e.x, e.y, '#ffd8b0', 24, 260, 1.0); w.effects.burst(e.x, e.y, '#bfeaff', 50);
+        w.eachTarget((q) => { if (veinCovered(e, q, pillars)) { w.effects.text(q.x, q.y - 24, '숨었다!', '#9aff9a', true); return; } w.damagePlayer(Math.round(q.maxHp * B.dmgPct)); });
+        for (const c of pillars) { w.effects.burst(c.x, c.y - 10, '#bfeaff', 14); } }
+      if (z.t >= B.fuse + B.after - 0.02 && e.alive) { e.veinBlown = true; e.stunT = 0; if (e.takeHit(e.hp + 1) && !e.alive) w.onEnemyKilled(e); } },
+    draw: (c, z) => { const k = Math.min(1, z.t / B.rise), boomed = z.t >= B.fuse;
+      if (!boomed) { // 안전 지대(기둥 그림자)
+        c.save(); c.beginPath(); c.rect(R.x0, R.y0, R.x1 - R.x0, R.y1 - R.y0); c.clip(); c.globalAlpha = 0.22 * k; c.fillStyle = '#5aff9a';
+        for (const P of pillars) { const d = Math.hypot(P.x - e.x, P.y - e.y), a = Math.atan2(P.y - e.y, P.x - e.x), h = Math.asin(Math.min(0.99, B.pr / d)), L = d + B.shadow, t1 = a - h * 0.85, t2 = a + h * 0.85;
+          c.beginPath(); c.moveTo(P.x + Math.cos(a - Math.PI / 2) * B.pr * 0.85, P.y + Math.sin(a - Math.PI / 2) * B.pr * 0.85); c.lineTo(e.x + Math.cos(t1) * L, e.y + Math.sin(t1) * L); c.lineTo(e.x + Math.cos(t2) * L, e.y + Math.sin(t2) * L); c.lineTo(P.x + Math.cos(a + Math.PI / 2) * B.pr * 0.85, P.y + Math.sin(a + Math.PI / 2) * B.pr * 0.85); c.fill(); }
+        c.restore();
+        const left = B.fuse - z.t, pulse = 0.5 + 0.5 * Math.sin(z.t * (8 + z.t * 3)); c.save(); c.globalAlpha = 0.25 + 0.35 * pulse; c.strokeStyle = '#ff8a6a'; c.lineWidth = 2; c.beginPath(); c.arc(e.x, e.y - 6, 26 + (1 - left / B.fuse) * 30, 0, TAU); c.stroke(); c.restore(); }
+      for (const P of pillars) { if (boomed) { const f = 1 - (z.t - B.fuse) / B.after; if (f <= 0) continue; c.save(); c.globalAlpha = f; veinCrystal(c, P.x, P.y + 4, 30, f); c.restore(); continue; }
+        c.save(); c.globalAlpha = 0.5; c.fillStyle = '#000'; c.beginPath(); c.ellipse(P.x, P.y + 4, B.pr, B.pr * 0.5, 0, 0, TAU); c.fill(); c.restore(); veinCrystal(c, P.x, P.y + 4, 30 * k); } },
+  });
+  const zz = world.zones[world.zones.length - 1]; zz.renderTop = (c) => { if (zz.t >= B.fuse) return; const left = Math.ceil(B.fuse - zz.t); c.save(); c.font = "bold 12px 'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif"; c.textAlign = 'center'; c.fillStyle = '#000'; c.fillText(String(left), e.x + 1, e.y - 33); c.fillStyle = left <= 1 ? '#ff5a4a' : '#ffd8b0'; c.fillText(String(left), e.x, e.y - 34); c.restore(); };
+}
