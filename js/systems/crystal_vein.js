@@ -3,7 +3,7 @@
 //  대장간 아래 갱도에서 심층 캐릭터 하나를 골라 들어가, 한 스테이지(시작 방 + 보스 방)에서 광맥의 거신을 쓰러뜨리면 결정석 1000
 //  캐릭터는 지금 모습(최근 체크포인트) 그대로 들어가고, 시련이 끝나도 캐릭터 기록은 바뀌지 않음 · 지거나 그만두면 그날 다시 도전 가능
 //  거신의 강함은 고른 캐릭터의 체크포인트 깊이에 맞춤 (그 깊이 다음 층의 심층 보스 정도) — 배율은 Claude가 정한 [제안], 대사는 [임시]
-const VEIN = { reward: 1000, per10: 100, bossHp: 25000, bossDmg: 53 }; // [사용자 결정] 보상 1000 + 체크포인트 10층마다 100
+const VEIN = { reward: 1000, per10: 100, bossHp: 25000, bossDmg: 53, noHit: 500, dodge: 200 }; // noHit·dodge: [사용자 결정] 노히트·자폭 회피 보너스 (수치 [제안]) // [사용자 결정] 보상 1000 + 체크포인트 10층마다 100
 function veinReward(depth) { return VEIN.reward + VEIN.per10 * Math.floor(Math.max(0, depth || 0) / 10); }
 //  // [사용자 결정] 보상 1000 · [제안] 거신 = 그 층 실제 심층 보스의 체력 ×1.3 · 공격력 ×1 (보스전 한 판뿐이라 체력만 조금 더)
 const VEIN_PALETTE = { style: 'sanctum', accent: '#7ad0ff', floor: ['#2a3040', '#2c3244'], corridor: ['#20242f', '#222631'], wall: '#3a4258', wallTop: '#4c5670',
@@ -17,6 +17,7 @@ const VEIN_EXPLAIN_LINES = () => [ // [사용자 결정] 지하 무기고에 처
   '대장간 아래로, 하늘색 빛이 새어 나오는 갱도가 뚫려 있다.',
   '대장간 일꾼: 「여기가 결정석 광산이야. 안쪽에 결정석을 먹고 자란 바위 거인, 광맥의 거신이 살아.」',
   `대장간 일꾼: 「하루에 한 번, 심층 캐릭터 하나를 데리고 내려가서 놈을 쓰러뜨리면 결정석 ${VEIN.reward.toLocaleString()}개. 체크포인트가 깊은 캐릭터면 10층마다 ${VEIN.per10}개씩 더 얹어 주지.」`,
+  '대장간 일꾼: 「한 대도 안 맞고 잡으면 결정석 '+VEIN.noHit+'개, 마지막 자폭을 결정 기둥 뒤에서 버티면 '+VEIN.dodge+'개를 더 얹어 주지.」',
   '대장간 일꾼: 「놈은 바닥에서 결정을 솟구치게 하고, 광차를 굴리고, 천장을 무너뜨려. 공명 수정이 남아 있으면 갑옷까지 두르니 수정부터 깨. 져도 잃는 건 없고, 캐릭터 기록도 그대로야.」',
   `결정석 광산 — 하루 한 번 · 심층 캐릭터로 광맥의 거신 처치 · 결정석 ${VEIN.reward.toLocaleString()} (+체크포인트 10층마다 ${VEIN.per10})`
 ];
@@ -42,7 +43,7 @@ function veinStart(game, C) { // 고른 심층 캐릭터로 결정 광맥 입장
   game.transition = { t: 0, swapped: false, action: () => {
     game.coopRunKey = null; game.areaId = null; game.runDeep = false; game.deepCharId = null; game.trialId = 'vein'; game.trialRank = 2;
     const w = veinWorld(C); game.mode = 'dungeon'; game.trialW = Object.assign({}, worldDef(w), TRIALS.vein.W); game.worldIdx = w; game.levelIdx = STAGES_PER_WORLD - 1; game.gold = 0; game.kills = 0;
-    game.veinChar = { id: C.id, name: C.name, depth: C.depth || 0 };
+    game.veinChar = { id: C.id, name: C.name, depth: C.depth || 0 }; game.veinHurt = false; game.veinDodged = false; game.veinHp = null;
     const tr = DATA_TREASURES.find((t) => t.id === game.save.treasureEquipped);
     game.player = game.playerFromSnapshot(hero, deepClone(C.p)); game.useCheckpoint(game.player, C.p, tr);
     game.loadStage();
@@ -52,6 +53,8 @@ function veinStart(game, C) { // 고른 심층 캐릭터로 결정 광맥 입장
 // 거신·몬스터 세기: 시련 중 새로 생긴 적에 한 번씩 — [사용자 결정] 거신은 검의 시련 보스(체력 약 5만·공격력 약 105)의 절반으로 고정, 몬스터(소환물)는 심층 몬스터처럼 공격력만
 function veinTick(game) {
   if (!game.trialW || game.trialId !== 'vein') return;
+  { const B = game.enemies.find((e) => e.def.boss), p = game.player; // 노히트 판정: 거신이 나온 뒤 체력이 한 번이라도 줄면 실패
+    if (B && p) { if (game.veinHp != null && p.hp < game.veinHp - 0.01 && !game.veinHurt) { game.veinHurt = true; if (B.alive) game.effects.text(p.x, p.y - 30, '노히트 실패', '#ff8a8a'); } game.veinHp = p.hp; } }
   for (const e of game.enemies) if (!e.veinK && !e.def.dummy) { e.veinK = 1;
     if (e.def.boss) { e.maxHp = e.hp = VEIN.bossHp; e.damage = VEIN.bossDmg; }
     else if (!e.def.boss) e.damage = Math.round(e.damage * ((BALANCE.mobDeep && BALANCE.mobDeep.dmg) || 1)); }
@@ -61,8 +64,11 @@ function veinPayout(game) {
   const sv = game.save; sv.vein = sv.vein || {}; const today = veinToday();
   if (sv.vein.day === today) return { n: 0, sub: '오늘 몫은 이미 캤습니다 — 내일 다시 오세요' };
   const n = veinReward(game.veinChar && game.veinChar.depth);
-  sv.vein.day = today; sv.vein.clears = (sv.vein.clears || 0) + 1; sv.vein.earned = (sv.vein.earned || 0) + n; sv.bank += n;
-  return { n, sub: `결정석 ${n.toLocaleString()}개를 캤습니다!${game.veinChar ? ' — ' + game.veinChar.name : ''} · 내일 다시 자라납니다` };
+  const nohit = !game.veinHurt, dodge = !!game.veinDodged, bonus = (nohit ? VEIN.noHit : 0) + (dodge ? VEIN.dodge : 0), tot = n + bonus;
+  sv.vein.day = today; sv.vein.clears = (sv.vein.clears || 0) + 1; sv.vein.earned = (sv.vein.earned || 0) + tot; sv.bank += tot;
+  if (nohit) sv.vein.nohit = (sv.vein.nohit || 0) + 1; if (dodge) sv.vein.dodged = (sv.vein.dodged || 0) + 1;
+  const extra = [nohit ? `노히트 +${VEIN.noHit}` : '', dodge ? `자폭 회피 +${VEIN.dodge}` : ''].filter(Boolean).join(' · ');
+  return { n: tot, sub: `결정석 ${tot.toLocaleString()}개를 캤습니다!${extra ? ` (${extra})` : ''}${game.veinChar ? ' — ' + game.veinChar.name : ''}` };
 }
 // ── 대장간 아래 갱도 입구
 class VeinShaft {
@@ -249,7 +255,7 @@ function veinSelfDestruct(world, e) {
       if (Math.random() < 0.5) w.effects.part(e.x + (Math.random() - 0.5) * 30, e.y - 10 + (Math.random() - 0.5) * 30, 0, -30, { color: Math.random() < 0.5 ? '#ff8a6a' : '#bfeaff', life: 0.5, size: 2, size2: 0, add: true });
       if (!z.boomed && z.t >= B.fuse) { z.boomed = true; w.screenFlash = 0.5; w.flashColor = '255,240,220'; w.addShake(0.8, 8); SFX.play('heavy'); SFX.play('boss');
         w.effects.ring(e.x, e.y, 60, '#ffffff'); w.effects.ring(e.x, e.y, 140, '#ffb08a'); w.effects.rays(e.x, e.y, '#ffd8b0', 24, 260, 1.0); w.effects.burst(e.x, e.y, '#bfeaff', 50);
-        w.eachTarget((q) => { if (veinCovered(e, q, pillars)) { w.effects.text(q.x, q.y - 24, '숨었다!', '#9aff9a', true); return; } w.damagePlayer(Math.round(q.maxHp * B.dmgPct)); });
+        w.eachTarget((q) => { if (veinCovered(e, q, pillars)) { w.effects.text(q.x, q.y - 24, '숨었다!', '#9aff9a', true); w.veinDodged = true; return; } w.damagePlayer(Math.round(q.maxHp * B.dmgPct)); });
         for (const c of pillars) { w.effects.burst(c.x, c.y - 10, '#bfeaff', 14); } }
       if (z.t >= B.fuse + B.after - 0.02 && e.alive) { e.veinBlown = true; e.stunT = 0; if (e.takeHit(e.hp + 1) && !e.alive) w.onEnemyKilled(e); } },
     draw: (c, z) => { const k = Math.min(1, z.t / B.rise), boomed = z.t >= B.fuse;
