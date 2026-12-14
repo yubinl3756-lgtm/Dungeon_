@@ -384,7 +384,12 @@ const DEEP_WORLDS = [
   { id: 'deep_breathcave', name: '숨 쉬는 동굴', boss: 'boss_cave_breath', waves: 2, deep: true,
     enemies: [['enemy_breathwisp_001', 3], ['enemy_sporesac_001', 2], ['enemy_heartstonegolem_001', 3], ['enemy_caveserpent_001', 2]],
     palette: { style: 'abyss', accent: '#ffb0c0', floor: ['#34282e', '#382b31'], corridor: ['#221a1e', '#241c20'], wall: '#4a3840', wallTop: '#604a54',
-      wallFace: '#c09aa8', faceLine: '#a07e8c', deco: 'rgba(255,255,255,0.3)' } }
+      wallFace: '#c09aa8', faceLine: '#a07e8c', deco: 'rgba(255,255,255,0.3)' } },
+  // ── 심층 70: 시원의 요람 — 시원체가 맥박 치는 곳 [사용자 요청] 잡몹방 없이 시작 방 + 넓은 보스 방 (태고룡의 둥지와 같은 짜임)
+  { id: 'deep_primalcradle', name: '시원의 요람', boss: 'boss_primal', bossOnly: true, primalFloor: true, arena: [43, 25], waves: 0, deep: true,
+    enemies: [['enemy_vinepilgrim_001', 3], ['enemy_sporewisp_001', 3], ['enemy_heartstonegolem_001', 2], ['enemy_mossstatue_001', 2]],
+    palette: { style: 'fungal', accent: '#f0c8ff', floor: ['#2a2e26', '#2d3129'], corridor: ['#1a1d18', '#1c1f1a'], wall: '#3a3a30', wallTop: '#4e5040',
+      wallFace: '#c8b89a', faceLine: '#a89a7e', deco: 'rgba(240,200,255,0.32)' } }
 
 
 ];

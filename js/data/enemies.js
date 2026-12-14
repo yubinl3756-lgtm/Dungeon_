@@ -2518,6 +2518,30 @@ const DATA_ENEMIES = [
       { type: 'zones', count: 13, radius: 30, delay: 0.68, bullets: 7, spreadAround: 135, stagger: 0.06, color: '#ffd0e0' }],
     finalPatterns: [
       { type: 'radial', name: '들숨', rings: 8, count: 34, color: '#ffb0c0' },
-      { type: 'spiral', name: '날숨', duration: 5.0, arms: 12, interval: 0.046, spin: -3.8, color: '#ffd0e0' }] }
+      { type: 'spiral', name: '날숨', duration: 5.0, arms: 12, interval: 0.046, spin: -3.8, color: '#ffd0e0' }] },
+  // ── 심층 70 보스: 시원체 — 첫 번째 생명의 분신이 찢겨 남은 파편 가운데 처음 모습을 가장 많이 간직한 것 [사용자 요청]
+  //    덩굴·뼈·빛이 엉킨 몸 · 거의 움직이지 않고 뿌리를 뻗음 · 고유 패턴은 systems/primal.js · 수치는 Claude가 정한 [제안]
+  { id: 'boss_primal', name: '시원체', title: '모든 생명의 뿌리', sprite: 'boss_primal', primal: true, color: '#2e4a2a', phaseColors: ['#2e4a2a', '#c8b89a', '#f0c8ff'],
+    boss: true, aiType: 'boss', health: 4500, damage: 54, moveSpeed: 24, hitboxHalf: 20, knockbackResist: 1, attackCooldown: 0.5, bulletSpeed: 170,
+    rewardGold: 3000, ultFrom: 3, ultCd: 16, patterns: [
+      { type: 'primalRoots', name: '뻗어 오는 뿌리', roots: 4, dur: 3.4, speed: 112, turn: 1.7, life: 2.4, width: 9, telegraph: 0.6, color: '#6aa04a' },
+      { type: 'primalDrain', name: '생명 흡수', dur: 4.2, len: 200, tick: 0.45, drain: 0.38, heal: 0.006, pull: 26, telegraph: 0.7, color: '#9aff9a' },
+      { type: 'primalSeeds', name: '씨앗 파종', count: 4, grow: 6.5, seedHp: 0.012, sprout: 'enemy_vinepilgrim_001', telegraph: 0.5, color: '#c8ff8a' },
+      { type: 'aimed', volleys: 6, count: 9, spread: 0.12, color: '#c8ff8a' },
+      { type: 'primalBloom', name: '개화', volleys: 2, buds: 8, petals: 5, bloomT: 0.7, speed: 115, petalSpeed: 92, interval: 0.6, telegraph: 0.5, color: '#f0c8ff' }],
+    phase2Patterns: [
+      { type: 'primalHeart', name: '맥박', beats: 8, count: 40, gap: 5, speed: 120, i0: 0.8, i1: 0.42, telegraph: 0.5, color: '#ff8aa0' },
+      { type: 'aimed', volleys: 7, count: 11, spread: 0.11, color: '#ffd0d8' },
+      { type: 'primalCage', name: '뼈 우리', spikes: 22, gapN: 4, r0: 78, r1: 6, tele: 0.85, close: 2.3, telegraph: 0.3, color: '#e8dcc0' },
+      { type: 'primalBloom', name: '개화', volleys: 4, buds: 10, petals: 6, bloomT: 0.65, speed: 125, petalSpeed: 100, interval: 0.5, telegraph: 0.5, color: '#f0c8ff' },
+      { type: 'primalRoots', name: '뻗어 오는 뿌리', roots: 6, dur: 3.6, speed: 120, turn: 1.9, life: 2.6, width: 9, telegraph: 0.6, color: '#6aa04a' }],
+    finalPatterns: [
+      { type: 'primalGenesis', name: '모든 생명은—', arms: 4, len: 260, spin: 0.85, dur: 6.0, tele: 1.1, ring: 16, ringEvery: 0.9, telegraph: 0.4, color: '#f0c8ff' },
+      { type: 'primalReclaim', name: '되찾는 몸', count: 10, speed: 36, shardHp: 0.009, heal: 0.035, stack: 0.06, maxStack: 5, telegraph: 0.4, color: '#f0c8ff' }] },
+  // 시원체가 뿌리는 씨앗 · 되찾으려는 생명의 파편 (스스로 공격하지 않음 — 움직임은 primal.js에서)
+  { id: 'enemy_primal_seed', name: '시원의 씨앗', sprite: 'primal_seed', color: '#8ac04a', aiType: 'turret', primalSeed: true,
+    health: 300, damage: 0, moveSpeed: 0, hitboxHalf: 7, attackRange: 0, telegraphTime: 1, attackCooldown: 99, recoveryTime: 0, bulletSpeed: 0, bulletCount: 0, knockbackResist: 1, rewardGold: 0 },
+  { id: 'enemy_primal_shard', name: '생명의 파편', sprite: 'primal_shard', color: '#f0c8ff', aiType: 'turret', primalShard: true,
+    health: 300, damage: 0, moveSpeed: 0, hitboxHalf: 6, attackRange: 0, telegraphTime: 1, attackCooldown: 99, recoveryTime: 0, bulletSpeed: 0, bulletCount: 0, knockbackResist: 1, rewardGold: 0 }
 
 ];

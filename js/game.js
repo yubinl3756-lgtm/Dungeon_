@@ -495,6 +495,8 @@ class Game {
       { name: `다음 필드로 (${stageLabel(this.worldIdx + 1, 0)})`, ok: d && !this.trialW, run: () => { this.worldIdx++; this.levelIdx = 0; this.loadStage(); } },
       { name: '태고룡 보스전 바로 시작 (심층 40)', ok: !this.trialW, run: () => { const go = () => { this.worldIdx = DEEP_START + 39; this.levelIdx = STAGES_PER_WORLD - 1; this.loadStage(); };
         this.transition = { t: 0, swapped: false, action: () => { if (this.mode !== 'dungeon') this.startRun(true); this.areaId = null; go(); } }; } },
+      { name: '시원체 보스전 바로 시작 (심층 70)', ok: !this.trialW, run: () => { const go = () => { this.worldIdx = DEEP_START + 69; this.levelIdx = STAGES_PER_WORLD - 1; this.loadStage(); };
+        this.transition = { t: 0, swapped: false, action: () => { if (this.mode !== 'dungeon') this.startRun(true); this.areaId = null; go(); } }; } },
       { name: '결정석 999,999로 채우기', run: () => { this.save.bank = 999999; writeSave(this.save); } },
       { name: '모든 스킨 해금 (미리보기용)', run: () => { this.save.skins = SKINS.map((k) => k.id); writeSave(this.save); } },
       { name: '롱고미니아드의 시련 바로 시작', ok: !this.trialW, run: () => { this.transition = { t: 0, swapped: false, action: () => this.startQuestTrial('rhongo') }; } },
@@ -1222,7 +1224,7 @@ class Game {
       : W.trial && W.arena ? buildBossArena({ palette: W.palette, size: W.arena, mid: W.mid, waves: W.waves, pillars: false }) // [사용자 요청] 검 던전: 넓은 보스 동굴 (시작 → 전투 방 → 아레나)
       : W.trial ? generateDungeon({ roomCount: W.rooms || 2, specials: ['boss'], waves: W.waves || 0, palette: W.palette, bossSize: W.bossRoom }) // 시련: 시작 방 + 보스 방 (카멜롯은 전투 방도)
       : W.town ? buildTown({ palette: W.palette }) // 심층 50: 개척자의 마을
-      : W.bossOnly ? buildBossArena({ palette: W.palette, size: W.arena }) // 심층 40: 시작 방 + 바로 위 거대 아레나
+      : W.bossOnly ? buildBossArena({ palette: W.palette, size: W.arena, pillarSpots: W.primalFloor ? [[-13, 6], [12, 6], [-13, 16], [12, 16]] : undefined }) // 심층 40: 시작 방 + 바로 위 거대 아레나
       : this.isBossStage
       ? generateDungeon({ roomCount: 4, specials: ['boss'], waves: W.waves, palette: W.palette, bossSize: W.bossRoom })
       : generateDungeon({ roomCount: Math.min(15, 9 + this.worldIdx), specials: (this.areaId && !this.zoneRight('trade') ? ['exit', 'treasure'] : ['exit', 'treasure', 'shop']).concat(this.rollSpecialRoom()), waves: W.waves, palette: W.palette }); // 특수방 하나
@@ -1255,7 +1257,8 @@ class Game {
     if (W.deep && !W.trial && W.depth === 41 && this.levelIdx === 0) this.playCutscene(DEEP41_ARRIVAL_LINES, { id: 'deep41_arrival', focus: null }); // 태고룡 너머, 하늘계단에 처음 도착
     if (W.deep && !W.trial && W.depth === 30 && this.levelIdx === 0) this.playCutscene(DEEP30_ARRIVAL_LINES, { id: 'deep30_arrival', focus: null }); // 기록의 근원에 처음 도착
     if (W.town && !W.trial) this.playCutscene(TOWN_ARRIVAL_LINES, { id: 'town_arrival', focus: null }); // 개척자의 마을에 처음 도착
-    if (W.bossOnly && !W.town && !W.trial) this.playCutscene(ELDER_ARRIVAL_LINES, { id: 'elder_arrival', focus: null }); // 태고룡의 둥지에 처음 도착
+    if (W.bossOnly && !W.town && !W.trial && W.boss === 'boss_primordial') this.playCutscene(ELDER_ARRIVAL_LINES, { id: 'elder_arrival', focus: null }); // 태고룡의 둥지에 처음 도착
+    if (W.primalFloor && !W.trial && typeof PRIMAL_ARRIVAL_LINES !== 'undefined') this.playCutscene(PRIMAL_ARRIVAL_LINES, { id: 'primal_arrival', focus: null }); // 심층 70 시원의 요람에 처음 도착
     if (this.coop && this.coop.host) { this.coopOnStage(); this.coopSaveRun(); } // 멀티: 동료 배치·부활 + 파티 진행 저장·새 맵 보내기
     if (W.trial && this.trialDef.setup) this.trialDef.setup(this); /* 검 던전: 보스방 장치 (파프니르: 시구르드의 구덩이) */
     if (W.trial) { this.showBanner(W.name, this.trialDef.intro, this.trialDef.color); return; }
@@ -1505,6 +1508,7 @@ class Game {
     if (this.coop && this.coop.host) { for (const e of this.enemies) this.withPlayer(this.nearestPlayer(e.x, e.y), () => updateEnemy(e, dt, this)); } // 적은 가장 가까운 플레이어를 노림
     else for (const e of this.enemies) updateEnemy(e, dt, this);
     if (typeof glitchTick === 'function') glitchTick(this, dt); // 오염된 적의 순간이동
+    if (typeof primalTick === 'function') primalTick(this, dt); // 시원체: 씨앗이 싹틈 · 파편이 돌아옴
     if (typeof primordialTick === 'function') primordialTick(this, dt); // 태고룡: 유성 착탄 · 페이즈 변신 연출
     separateEnemies(this.enemies, this.map);
     for (const pr of this.projectiles) { if (this.coop && this.coop.host && pr.owner && pr.owner !== this.player) this.withPlayer(pr.owner, () => pr.update(dt, this)); else pr.update(dt, this); } // 멀티: 참가자의 탄은 그 사람 기준으로
@@ -2590,12 +2594,13 @@ class Game {
     this.enemyBullets.length = 0;
     if (r.type === 'boss' && this.W.noBoss) { r.wavesLeft = 0; this.banner = null; this.input.mouse.down = false; SFX.play('door'); return; } // 심층 40: 보스 없음 → 다음 프레임에 clearRoom (보상 없이 장면 + 포탈)
     if (r.type === 'boss') {
-      const id = this.W.boss, c = this.W.bossOnly ? { x: this.map.tileCenter(r.cx, r.y0).x, y: r.y0 * TILE + 24 } : this.map.tileCenter(r.cx, r.cy - 3); // 거대 보스는 아레나 위쪽 가장자리 너머 상공에 (머리만 가장자리에 걸침)
+      const id = this.W.boss, c = this.W.bossOnly && !this.W.primalFloor ? { x: this.map.tileCenter(r.cx, r.y0).x, y: r.y0 * TILE + 24 } : this.map.tileCenter(r.cx, r.cy - 3); // 거대 보스는 아레나 위쪽 가장자리 너머 상공에 (머리만 가장자리에 걸침)
       const boss = this.spawnEnemy(id, c.x, c.y, r);
       boss.setState('INTRO'); boss.jumpH = 160; boss.phase = 1;
       this.cinematic = { t: 0, boss, landed: false, roared: false, grand: !!(this.W.sanctum || this.W.trial) };
       if (this.W.trial && this.W.rooms) for (const q of this.allPlayers()) if (q.state !== 'DEAD') { q.hp = q.maxHp; q.shield = q.maxShield; q.energy = q.maxEnergy; this.effects.heal(q.x, q.y); } /* 카멜롯: 성문 앞에서 체력·에너지 모두 회복 (보스전은 가득 찬 상태로) */
       if (this.W.trial && this.trialDef && this.trialDef.introLines) this.cinematic.lines = this.trialDef.introLines(); /* 검의 시련: 보스가 착지한 뒤 등장 대사 (처음 한 번) — 정의만 되고 쓰이지 않던 것 연결 */
+      if (this.W.primalFloor && !this.W.trial && typeof PRIMAL_INTRO_LINES !== 'undefined') this.cinematic.lines2 = PRIMAL_INTRO_LINES; /* 시원체: 착지한 뒤 첫 대사 (처음 한 번) */
       if (this.W.zone && !this.W.finalField && BABYLON_BOSS_INTROS[id]) this.cinematic.intro = id; /* 귀환길 네임드 보스: 착지한 뒤 보스를 비추며 이야기 (처음 한 번) */
       if (this.W.sanctum && this.sanctumGate) this.playCutscene(GATEKEEPER_INTRO_LINES, { id: 'gatekeeper_intro', focus: { x: this.sanctumGate.x, y: this.sanctumGate.y - 20 } });
       if (this.W.deep && !this.W.trial && this.W.depth === 30 && id === 'boss_nameless_archivist') this.playCutscene(ARCHIVIST_INTRO_LINES, { id: 'archivist_intro', focus: { x: boss.x, y: boss.y } });
@@ -2715,6 +2720,7 @@ class Game {
         if (W.deep && !W.trial && W.boss === 'boss_formless') { const fig = new UnrecordedFigure(c.x, c.y - 30); this.props.push(fig); // 무형의 오류 처치: 무명객 등장
           this.playCutscene(UNRECORDED_MEET_LINES, { id: 'unrecorded_meet', always: true, focus: { x: fig.x, y: fig.y - 10 }, done: () => { fig.leave = 0.01; this.save.unrecordedMet = true; writeSave(this.save);
             const X = this.save.explorer; if (X && X.met && X.quest === 1) this.showBanner('무명객을 찾아라', '개척자의 마을로 돌아가 최초의 탐험가에게 알리기', '#48eaff'); } }); }
+        if (W.deep && !W.trial && W.boss === 'boss_primal' && typeof primalDefeated === 'function') primalDefeated(this, c); // 시원체 처치: 마지막 문장 · 고유 스킨 시원체
         if (W.deep && !W.trial && W.boss === 'boss_primordial') this.playCutscene(PRIMORDIAL_FALL_LINES, { id: 'primordial_fall', focus: { x: c.x, y: c.y } }); // 태고룡 처치: 천율과 네 분신의 진실 (처음 한 번)
         if (W.deep && !W.trial && W.depth === 20 && W.boss === 'boss_nest_mother') this.playCutscene(PRIMORDIAL_HINT_LINES, { id: 'primordial_hint', focus: { x: c.x, y: c.y } }); // 태고룡의 떡밥 (처음 한 번)
         if (W.deep && !W.trial && W.depth === 30) {
@@ -3020,6 +3026,7 @@ class Game {
       this.effects.rays(b.x, b.y, '#ffe9a0', 22, 160, 1); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; this.effects.skyBeam(b.x + Math.cos(a) * 70, b.y + Math.sin(a) * 45, '#ffe9a0', 0.1 + i * 0.05, 4); }
       this.screenFlash = 0.35; this.flashColor = '255,233,160'; }
     if (c.lines && c.t >= 1.0 && !c.introDone) { c.introDone = true; this.playCutscene(c.lines, { id: 'trial_intro_' + this.trialId, focus: { x: b.x, y: b.y - 10 } }); }
+    if (c.lines2 && c.t >= 1.0 && !c.introDone) { c.introDone = true; this.playCutscene(c.lines2, { id: 'primal_intro', focus: { x: b.x, y: b.y - 14 } }); }
     if (c.intro && c.t >= 1.0 && !c.introDone) { c.introDone = true; this.playCutscene(BABYLON_BOSS_INTROS[c.intro].lines, { id: 'bab_boss_' + c.intro, focus: { x: b.x, y: b.y - 10 } }); }
     if (c.t >= 1.3 && !c.roared) { c.roared = true; SFX.play('boss'); this.addShake(0.6, 3); this.effects.ring(b.x, b.y, 100, '#ffffff'); if (c.grand) { this.effects.ring(b.x, b.y, 160, '#ffe9a0'); this.effects.rays(b.x, b.y, '#ffffff', 12, 120, 0.7); SFX.play('solomon', 0.5); } }
     if (c.t >= (c.grand ? 3.4 : 2.8)) { b.setState('CHASE'); this.cinematic = null; SFX.startMusic(c.grand ? 'sanctum' : null); }
@@ -3446,7 +3453,7 @@ class Game {
     this.map.renderAnim(ctx, this.time, { x: cx, y: cy });
     for (const po of this.portals) po.render(ctx, this);
     this.renderGather(ctx); // 멀티 단체 입장 안내
-    for (const h of this.hazards) h.render(ctx); if (typeof drawPrimordialFX === "function") drawPrimordialFX(ctx, this); // 태고룡 유성 낙하
+    for (const h of this.hazards) h.render(ctx); if (typeof drawPrimordialFX === "function") drawPrimordialFX(ctx, this); if (typeof drawPrimalFX === "function") drawPrimalFX(ctx, this); // 태고룡 유성 낙하
     for (const z of this.zones) z.render(ctx);
     for (const o of this.props) o.render(ctx, this);
     for (const pk of this.pickups) pk.render(ctx);

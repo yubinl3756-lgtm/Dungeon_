@@ -152,6 +152,7 @@ const ACHIEVEMENTS = [
   ['a_explorer', '이야기', '최초의 탐험가', '개척자의 마을에서 최초의 탐험가를 만남', (s, sv) => (sv.explorer && sv.explorer.met ? 1 : 0), 1, 700, true],
   ['a_unrec', '이야기', '기록되지 않은 자', '미기록자와 마주함', (s, sv) => (sv.unrecordedMet ? 1 : 0), 1, 800, true],
   ['a_primordial', '이야기', '모든 용의 시작', '태고룡을 쓰러뜨림', (s, sv) => ((sv.scenesSeen || []).includes('primordial_fall') ? 1 : 0), 1, 1000, true],
+  ['a_primal', '이야기', '모든 생명은', '심층 70 시원체를 쓰러뜨림', (s, sv) => ((sv.scenesSeen || []).includes('primal_fall') ? 1 : 0), 1, 1500, true], // [임시] 이름 · 보상 [제안]
   ['a_stage100', '탐험', '한 걸음씩', '스테이지 100개 돌파 (누적)', ACH_STAT('stages'), 100, 40],
   ['a_stage1k', '탐험', '천 개의 문', '스테이지 1,000개 돌파 (누적)', ACH_STAT('stages'), 1000, 280],
   ['a_stage5k', '탐험', '끝없는 계단', '스테이지 5,000개 돌파 (누적)', ACH_STAT('stages'), 5000, 750],

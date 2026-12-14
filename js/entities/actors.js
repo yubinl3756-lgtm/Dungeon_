@@ -441,6 +441,7 @@ class Enemy extends Entity {
     const x = Math.round(this.x), y = Math.round(this.y), def = this.def;
     if (def.colossal && typeof drawPrimordial === 'function') { drawPrimordial(ctx, this); return; } // 거대 보스(태고룡): 부위별 전용 그림
     if (def.formless && typeof drawFormless === 'function') { drawFormless(ctx, this); return; } // 무형의 오류
+    if (def.primal && typeof drawPrimal === 'function') { drawPrimal(ctx, this); return; } // 시원체 (심층 70)
     if (def.fafnir && typeof drawFafnir === 'function') { drawFafnir(ctx, this); return; } // 독룡 파프니르 (검 던전)
     if (def.warlord && typeof drawWarlord === 'function') { drawWarlord(ctx, this); return; }
     if (def.flagship && typeof drawFlagship === 'function') { drawFlagship(ctx, this); return; }

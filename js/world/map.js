@@ -268,7 +268,7 @@ function buildBossArena(opts) {
     for (let d = -1; d <= 1; d++) { A.doors.push({ x: cx + d, y: ys }); B.doors.push({ x: cx + d, y: ye }); } };
   if (mid) { link(boss, mid); link(mid, start); } else link(boss, start);
   const pillar = (x, y) => { for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) map.set(x + i, y + j, T_COVER); };
-  if (opts.pillars !== false) for (const [dx, dy] of [[-21, 4], [20, 4], [-12, 8], [11, 8]]) pillar(cx + dx, by0 + dy); // 부서진 기둥 (몸을 숨길 곳)
+  if (opts.pillars !== false) for (const [dx, dy] of opts.pillarSpots || [[-21, 4], [20, 4], [-12, 8], [11, 8]]) pillar(cx + dx, by0 + dy); // 부서진 기둥 (몸을 숨길 곳)
   map.rooms.push(boss, start); if (mid) map.rooms.push(mid); map.edges.push(mid ? [boss, mid] : [boss, start]); if (mid) map.edges.push([mid, start]);
   map.startRoom = start; map.roomOf = (type) => map.rooms.find((r) => r.type === type) || null;
   return map;

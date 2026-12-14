@@ -36,6 +36,7 @@ function questBook(game) {
     { title: '태고룡의 둥지', desc: '심층 40층 — 모든 용의 시작, 태고룡을 쓰러뜨리기', prog: `${Math.min(deep, 40)}/40 층`, done: seen('primordial_fall') },
     { title: '사람이 사는 곳', desc: '태고룡의 둥지 너머 — 심층 50 개척자의 마을까지', prog: `${Math.min(deep, 50)}/50 층`, done: deep >= 50 },
     { title: '오염된 층', desc: `던전 곳곳의 글리치를 ${typeof GLITCH_GATE !== 'undefined' ? GLITCH_GATE.need : 20}개 이상 조사하고 심층 60의 무형의 오류를 쓰러뜨리기`, prog: `글리치 ${Math.min(sv.glitches || 0, typeof GLITCH_GATE !== 'undefined' ? GLITCH_GATE.need : 20)}/${typeof GLITCH_GATE !== 'undefined' ? GLITCH_GATE.need : 20}`, done: !!sv.unrecordedMet },
+    { title: '생명의 뿌리', desc: '심층 70층 — 시원의 요람에서 시원체를 쓰러뜨리기', prog: `${Math.min(deep, 70)}/70 층`, done: seen('primal_fall') }, // [사용자 요청] 심층 70 시원체
     { title: '기록되지 않는 자', desc: '무명객과 천율 (이야기는 준비 중)', prog: '', done: false }
   ];
   const main = []; let cur = false;
