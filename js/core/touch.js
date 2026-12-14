@@ -173,8 +173,22 @@ function touchUiButtons(game) {
 }
 function touchPrompt(game, input, U) { // 휴대폰 자판으로 코드 입력 (선물 코드 16자 · 방 코드 4자)
   const o = game && game.overlay; if (!o) return; const room = o.type === 'multi';
-  let s = null; try { s = window.prompt(room ? '방 코드 4글자 (영문)' : '선물 코드 (영문·숫자)', o.code || ''); } catch (e) { s = null; }
-  if (s == null) return; o.code = ''; input.pasted += String(s).toUpperCase().replace(room ? /[^A-Z]/g : /[^A-Z0-9]/g, '').slice(0, room ? 4 : 16);
+  const put = (s) => { if (s == null) return; o.code = ''; input.pasted += String(s).toUpperCase().replace(room ? /[^A-Z]/g : /[^A-Z0-9]/g, '').slice(0, room ? 4 : 16); };
+  const title = room ? '방 코드 4글자 (영문)' : '선물 코드 (영문·숫자)', t0 = performance.now();
+  let s = null, blocked = false; try { s = window.prompt(title, o.code || ''); } catch (e) { blocked = true; }
+  if (s == null && (blocked || performance.now() - t0 < 80)) { touchCodeBox(title, o.code || '', room ? 4 : 16, put); return; } // 입력 창이 막힌 곳(아티팩트 화면 등): 화면 위 입력칸으로 [사용자 요청]
+  put(s);
+}
+function touchCodeBox(title, val, max, done) { // 브라우저 입력 창(prompt)을 못 쓸 때 대신 쓰는 입력칸
+  const old = document.getElementById('pd-codebox'); if (old) old.remove();
+  const d = document.createElement('div'); d.id = 'pd-codebox';
+  d.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6)';
+  d.innerHTML = '<div style="background:#1b1a22;border:2px solid #7ad0ff;padding:14px;border-radius:8px;font:14px sans-serif;color:#fff;width:min(300px,86vw)"><div data-t style="margin-bottom:8px"></div><input data-i autocapitalize="characters" autocomplete="off" spellcheck="false" style="width:100%;box-sizing:border-box;font:18px monospace;padding:6px;text-transform:uppercase"><div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end"><button data-x>취소</button><button data-ok>확인</button></div></div>';
+  d.querySelector('[data-t]').textContent = title; const inp = d.querySelector('[data-i]'); inp.maxLength = max + 8; inp.value = val;
+  const close = (v) => { d.remove(); done(v); };
+  d.querySelector('[data-ok]').onclick = () => close(inp.value); d.querySelector('[data-x]').onclick = () => close(null);
+  inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') close(inp.value); else if (e.key === 'Escape') close(null); };
+  document.body.appendChild(d); inp.focus();
 }
 function touchHasTreasure(game) { const p = game && game.player; return !!(p && p.treasure); } // 보구는 얻기 전까지 버튼 숨김
 // 버튼끼리 겹치지 않게: 겹치면 가장 가까운 빈자리로 (보구 버튼이 나중에 생겨도 다른 버튼과 충돌 X)
