@@ -161,7 +161,7 @@ Object.assign(Game.prototype, {
     const E = this.effects, fx = this.coop.fx; this.coop.fxOrig = {};
     const cnt = this.coop.fxCount = {}, CAP = { part: 16, status: 8, dust: 6, afterimage: 6 }; let depth = 0;
     for (const name of COOP.fx) { const orig = E[name]; this.coop.fxOrig[name] = orig; E[name] = function (...a) {
-      if (depth === 0 && fx.length < 120 && (!CAP[name] || (cnt[name] = (cnt[name] || 0) + 1) <= CAP[name])) fx.push([name, ...a.map((v) => (typeof v === 'number' ? r1(v) : v))]);
+      if (depth === 0 && fx.length < 120 && (!CAP[name] || (cnt[name] = (cnt[name] || 0) + 1) <= CAP[name])) fx.push([name, ...a.map((v) => (typeof v === 'number' ? r1(v) : v && typeof v === 'object' && v.getContext ? 0 : v))]); /* 그림(캔버스)은 보낼 수 없음 → 0, 참가자가 다시 그림 */
       depth++; try { return orig.apply(this, a); } finally { depth--; } };
     }
     this.coopSaveRun();
@@ -489,7 +489,12 @@ Object.assign(Game.prototype, {
     });
     if (d.rv) d.rv.split('').forEach((v, i) => { if (this.map.rooms[i]) this.map.rooms[i].visited = v === '1'; });
     for (const [i, v] of d.td || []) { this.map.tiles[i] = v; if (this.map.cache) this.map.redrawTile(i % this.map.width, Math.floor(i / this.map.width)); }
-    for (const [name, ...a] of d.fx || []) if (typeof this.effects[name] === 'function') try { this.effects[name](...a); } catch (e) { /* 연출 하나가 실패해도 계속 */ }
+    for (const [name, ...a] of d.fx || []) if (typeof this.effects[name] === 'function') try {
+      if (name === 'afterimage') { // 대시 잔상: 그림은 못 받음 → 가장 가까운 동료 모습으로 다시 그림 (내 잔상은 내 쪽에서 이미 그림)
+        const cx = a[1] + a[3] / 2, cy = a[2] + a[4] - 7; let best = null, bd = 24;
+        for (const q of [this.player, ...[...C.others.values()].map((o) => o.p)]) { const dd = Math.hypot(q.x - cx, q.y - cy); if (dd < bd) { bd = dd; best = q; } }
+        if (!best || best === this.player) continue; const spr = heroSprite(best.hero, 0); a[0] = best.faceVis < 0 ? spr.f : spr.n; }
+      this.effects[name](...a); } catch (e) { /* 연출 하나가 실패해도 계속 */ }
     C.zones = C.zones || new Map(); const zl = [], al = [], seenZ = new Set(); // 장판·소환물
     for (const z of d.zs || []) { const K = COOP_CLASSES[z.c]; if (!K) continue; let o = C.zones.get(z.n);
       if (!o && !z.f) continue; // 전부 받은 적이 없으면(불러오는 중에 놓침) 다음 전부가 올 때까지 그리지 않음

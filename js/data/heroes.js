@@ -186,7 +186,8 @@ const GIFT_CODES = [
   { hash: 'd6b73fd4', skin: 'skin_flamewitch' },
   { hash: 'ca1080ea', skin: 'skin_redgunner' },
   { hash: '8b67ec', skin: 'skin_silverelf' },
-  { hash: '30fbc0b', skin: 'skin_bandi' } // FireFly
+  { hash: '30fbc0b', skin: 'skin_bandi' }, // FireFly
+  { hash: 'd82938b9', bank: 1000 } // [사용자 요청] 결정석 1000개 코드 (코드 글자는 저장소에 두지 않음)
 ];
 function giftHash(code) { let h = 0x811c9dc5; for (const ch of 'pd_gift:' + String(code).toUpperCase()) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16); }
 function skinsForMenu(save) { const owned = save && Array.isArray(save.skins) ? save.skins : []; return SKINS.filter((k) => (k.source !== 'code' && k.rarity !== 'unique') || owned.includes(k.id)); } // 코드·고유 스킨만 보유해야 목록에 나옴 — 일반·레어·에픽은 미획득(🔒)으로도 보임 ([사용자 결정])

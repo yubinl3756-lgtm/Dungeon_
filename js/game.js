@@ -819,6 +819,8 @@ class Game {
     const G = GIFT_CODES.find((g) => g.hash === giftHash(code)); if (!G) return ['올바르지 않은 코드입니다', '#ff9a9a'];
     const sv = this.save; sv.giftsUsed = sv.giftsUsed || []; sv.skins = sv.skins || []; sv.skinOn = sv.skinOn || {};
     if (sv.giftsUsed.includes(G.hash)) return ['이미 받은 선물입니다', '#ffb07a'];
+    if (G.bank) { sv.giftsUsed.push(G.hash); sv.bank = (sv.bank || 0) + G.bank; writeSave(sv); SFX.play('victory'); // 결정석 선물
+      return [`결정석 ${G.bank.toLocaleString()}개 획득!` + (this.profile == null ? ' (게스트는 저장되지 않아요)' : ''), '#ffd84a']; }
     sv.giftsUsed.push(G.hash); const K = SKINS.find((k) => k.id === G.skin);
     if (K && !sv.skins.includes(K.id)) sv.skins.push(K.id); if (K) this.skinOnMap()[skinKey(K)] = K.id; /* 받자마자 켬 */
     writeSave(sv); SFX.play('victory'); if (K) this.legendIntroCheck([K.id]); if (this.profile == null) return [`스킨 '${K.name}' 획득! (게스트는 저장되지 않아요)`, '#ffd84a'];
