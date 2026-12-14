@@ -226,6 +226,7 @@ Object.assign(Game.prototype, {
     if (C.netLostAt || Net.rejoin) msg = `서버 연결이 끊겼습니다 — 다시 연결하는 중… (${Math.max(0, Math.ceil((Net.REJOIN_MS - (now - (Net.rejoin ? Net.rejoin.since : now))) / 1000))}초)`;
     else if (C.guest && C.hostLostAt) msg = `방장 연결이 끊겼습니다 — 기다리는 중… (${Math.max(0, Math.ceil((25000 - (now - C.hostLostAt)) / 1000))}초)`;
     else if (C.guest && !C.loading && C.lastSnap && now - C.lastSnap > 2500) msg = '방장 화면 응답을 기다리는 중…';
+    else if (C.guest && this.player && this.player.state === 'DEAD' && [...C.others.values()].every((o) => o.p.state === 'DEAD')) msg = '모두 쓰러졌습니다 — 방장이 부활을 고르는 중…'; // [제안] 전멸 시 참가자도 무슨 일인지 알게
     if (!msg) return; ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(VIEW_W / 2 - 150, 40, 300, 18); hudText(ctx, msg, VIEW_W / 2, 44, '#ffd27a', 'center', 8);
   },
   coopGather(r, leader) { // 전투가 시작된 방 밖의 플레이어를 앞장선 사람 곁(방 안)으로 옮김
@@ -493,7 +494,7 @@ Object.assign(Game.prototype, {
       if (name === 'afterimage') { // 대시 잔상: 그림은 못 받음 → 가장 가까운 동료 모습으로 다시 그림 (내 잔상은 내 쪽에서 이미 그림)
         const cx = a[1] + a[3] / 2, cy = a[2] + a[4] - 7; let best = null, bd = 24;
         for (const q of [this.player, ...[...C.others.values()].map((o) => o.p)]) { const dd = Math.hypot(q.x - cx, q.y - cy); if (dd < bd) { bd = dd; best = q; } }
-        if (!best || best === this.player) continue; const spr = heroSprite(best.hero, 0); a[0] = best.faceVis < 0 ? spr.f : spr.n; }
+        if (!best || best === this.player) continue; const spr = (typeof skinPreviewSprite === 'function' && skinPreviewSprite(best.hero, best.skinShown || null, 0)) || heroSprite(best.hero, 0); a[0] = best.faceVis < 0 ? spr.f : spr.n; } // 동료 스킨 그대로
       this.effects[name](...a); } catch (e) { /* 연출 하나가 실패해도 계속 */ }
     C.zones = C.zones || new Map(); const zl = [], al = [], seenZ = new Set(); // 장판·소환물
     for (const z of d.zs || []) { const K = COOP_CLASSES[z.c]; if (!K) continue; let o = C.zones.get(z.n);

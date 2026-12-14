@@ -1347,6 +1347,8 @@ class Game {
     this.effects.burst(p.x, p.y, '#ffffff', 18);
     SFX.play('heal');
     this.showBanner('부활!', `결정석 ${COST}개 사용 · 이번 탐험의 부활 기회 소진`, '#7ad0ff');
+    if (this.coop && this.coop.host) for (const q of this.allPlayers()) { if (q === p || q.state !== 'DEAD') continue; // [제안] 멀티 전멸 부활: 파티 모두 함께 일어남 (전엔 방장만 살아나고 동료는 쓰러진 채였음)
+      q.state = 'NORMAL'; q.deathTimer = 0; q.reviveT = 0; q.hp = Math.max(1, Math.ceil(q.maxHp * 0.5)); q.shield = Math.ceil(q.maxShield * 0.5); q.hurtInvuln = 2.5; q.castLock = 0; q.swing = null; this.effects.ring(q.x, q.y, 34, '#7ad0ff'); }
     if (coopRun && this.coop && this.coop.host) this.coopSaveRun();
     return true;
   }
@@ -1494,7 +1496,7 @@ class Game {
         const lsk = this.skinSprite && this.skinSprite(p.hero.id, this.playerLineId(p)), leg = lsk && typeof LEG_SKINS !== 'undefined' && LEG_SKINS[lsk] !== undefined; // 전설·고유 시트 스킨은 잔상도 그 외형·방향으로
         let spr, img;
         if (leg) { const md = p.moveFaceDir(), side = Math.abs(md.x) >= Math.abs(md.y), dir = side ? 2 : md.y >= 0 ? 0 : 1; spr = heroSprite(p._skinH && p._skinH.sk === lsk ? p._skinH.h : heroWithLook(p.hero, { sprite: lsk }), 3, dir); img = side && md.x > 0 ? spr.f : spr.n; }
-        else { spr = heroSprite(p.hero, 0); img = p.faceVis < 0 ? spr.f : spr.n; }
+        else { spr = (typeof skinPreviewSprite === 'function' && skinPreviewSprite(p.hero, lsk, 0)) || heroSprite(p.hero, 0); img = p.faceVis < 0 ? spr.f : spr.n; } // 일반·레어·에픽 스킨도 잔상에 그 외형
         this.effects.afterimage(img, p.x - spr.w / 2, p.y + 7 - spr.h, spr.w, spr.h); this.fxT = 0.025;
       } else if (p.transformT > 0 && p.moving && this.skinSprite && this.skinSprite(p.hero.id, this.playerLineId(p)) === 'druid_bandi') {
         this.effects.samStreak(p.x, p.y, p.lastMoveDir.x, p.lastMoveDir.y); // [샘 변신 이동] 날개에서 뻗는 민트 속도선 (비행감)

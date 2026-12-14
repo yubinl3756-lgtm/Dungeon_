@@ -184,7 +184,8 @@ class Player extends Entity {
         const custom = druidSprite(key);
         if (custom) spr = { w: custom.w, h: custom.h, n: flip ? custom.f : custom.n };
       }
-      if (!spr) spr = heroSprite(deadHero, 0);
+      if (!spr && sk && sk.indexOf('c_') === 0 && typeof commonSprite === 'function') spr = commonSprite(sk); // [사용자 요청] 일반·레어·에픽 시트 스킨도 쓰러진 모습에 그대로 (전엔 기본 외형으로 벗겨져 보였음)
+      if (!spr) spr = heroSprite(deadHero, sk && typeof LEG_SKINS !== 'undefined' && LEG_SKINS[sk] !== undefined ? 3 : 0, 0); // 전설 방향 시트: 서 있는 프레임
       ctx.save(); ctx.translate(x, y + 3); ctx.rotate(face * Math.PI / 2); ctx.globalAlpha = 0.85;
       ctx.drawImage(spr.n, -spr.w / 2, -spr.h / 2); ctx.restore(); ctx.globalAlpha = 1; return;
     }
