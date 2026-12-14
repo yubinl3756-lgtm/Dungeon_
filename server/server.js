@@ -76,7 +76,7 @@ const titleIpAt = new Map();
 // 운영자가 지운 기록: 이 이름의 이 기록은 다시 올라와도(다른 브라우저의 사본 복구 등) 받지 않음 [사용자 요청]
 const SCORE_REMOVED = [{ name: 'flowreyu', stage: 352, cats: ['stage', 'deep'] }]; // 기기 변경으로 날아간 계정 복구하며 심층 78 기록 삭제
 const scoreRemoved = (cat, row) => SCORE_REMOVED.some((R) => R.name === row.name && R.cats.includes(cat) && Number(row.stage) === R.stage);
-function pruneRemoved() { let n = 0; for (const cat of Object.keys(scores)) { const before = scores[cat].length; scores[cat] = scores[cat].filter((r) => !scoreRemoved(cat, r)); n += before - scores[cat].length; } if (n) { scoresDirty = true; markDirty(); console.log('removed score rows', n); } }
+function pruneRemoved() { let n = 0; for (const cat of ['stage', 'kills', 'deep', 'coop']) { const before = scores[cat].length; scores[cat] = scores[cat].filter((r) => !scoreRemoved(cat, r)); n += before - scores[cat].length; } if (n) { scoresDirty = true; markDirty(); console.log('removed score rows', n); } }
 function addScoreRow(cat, row, quiet) {
   if (scoreRemoved(cat, row)) return false;
   if (cat !== 'coop' && (Number(row.party) || 1) > 1) return false;
@@ -120,7 +120,7 @@ function restoreScores(ip, b) {
 // ── 한 판 요약 (플레이 데이터와 같은 내용) → 서버가 확인한 판만 랭킹에 [사용자 요청]
 //  · 스테이지 번호로 층 이름·심층 깊이를 서버가 직접 계산 (게임의 js/data/worlds.js를 그대로 읽음)
 //  · 걸린 시간·처치 수가 말이 안 되는 판(한 스테이지 6초 미만, 스테이지당 처치 500 초과, 초당 처치 15 초과)은 받지 않음
-//  · 플레이 데이터(익명 집계)에는 이름을 넣지 않음 — 이름은 랭킹 줄에만
+//  · 플레이 데이터에도 닉네임을 함께 기록 [사용자 요청: 익명 아니게] — IP는 저장하지 않음, 온라인 계정은 로그인 확인 여부(acct)도 표시
 const WORLDS = (() => { try { const vm = require('vm'), c = {}; vm.createContext(c); vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', 'data', 'worlds.js'), 'utf8') + ';this.__w = { DS: DEEP_START, SPW: STAGES_PER_WORLD, label: stageLabel };', c); return c.__w; } catch (e) { console.log('worlds.js load failed', e.message); return null; } })();
 const RUN_RULE = { minSecPerStage: 6, maxKillsPerStage: 500, maxKillsPerSec: 15 };
 function stageInfo(n) { if (!WORLDS) return null; const w = Math.floor((n - 1) / WORLDS.SPW), l = (n - 1) % WORLDS.SPW; return { deep: w >= WORLDS.DS ? w - WORLDS.DS + 1 : 0, label: String(WORLDS.label(w, l)) }; }
@@ -140,7 +140,8 @@ async function submitRun(ip, b, req) {
   const r = b.run || {}, now = Date.now(); if (!TEL_ID.test(r.hero || '')) return { ok: false, error: 'bad run' };
   const key = ip + '|run'; if (now - (runIpAt.get(key) || 0) < 4000) return { ok: false, error: '잠시 뒤에 다시 보내 주세요', retry: true }; runIpAt.set(key, now); if (runIpAt.size > 5000) runIpAt.clear();
   const C = checkRun(r);
-  if (C.ok && b.tel !== false) telRecord(ip, Object.assign({}, r, { type: 'run', did: b.did, mob: b.mob, stage: C.stage, deep: C.deep, label: C.label }), true); // 익명 집계 (이름 없음)
+  const who = String(b.who || b.name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12), acct = !!(who && Accounts.owns(who) && Accounts.tokenFor(req, who));
+  if (C.ok && b.tel !== false) telRecord(ip, Object.assign({}, r, { type: 'run', did: b.did, mob: b.mob, stage: C.stage, deep: C.deep, label: C.label, who: who && who !== '게스트' && (acct || !Accounts.owns(who)) ? who : '', acct }), true); // 플레이 데이터 (닉네임 포함)
   if (!C.ok) { console.log('run rejected:', C.why); return { ok: false, error: '기록을 확인하지 못했습니다', why: C.why }; }
   const name = String(b.name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12);
   if (!name || name === '게스트' || b.rank === false) return { ok: true, ranked: false };
@@ -174,9 +175,9 @@ ghLoad().then(() => pruneRemoved());
 //  저장: 누적 집계(agg) + 최근 1,000판 원본 + 익명 기기 번호 목록 → 파일, GH_TOKEN이 있으면 scores 브랜치의 telemetry.json에도
 //  보기: GET /api/telemetry (집계 JSON) · /stats.html (표)
 const TEL_FILE = path.join(__dirname, 'telemetry.json'), TEL_GH = { file: 'telemetry.json', sha: null, dirty: false };
-let tel = { since: Date.now(), agg: { runs: 0, wins: 0, quits: 0, sec: 0, mob: 0, coop: 0, hero: {}, line: {}, weapon: {}, stage: {}, deathStage: {}, boss: {}, tut: { done: 0, skip: {} } }, recent: [], dids: [] }, telDirty = false;
+let tel = { since: Date.now(), agg: { runs: 0, wins: 0, quits: 0, sec: 0, mob: 0, coop: 0, hero: {}, line: {}, weapon: {}, stage: {}, deathStage: {}, boss: {}, tut: { done: 0, skip: {} } }, recent: [], dids: [], player: {} }, telDirty = false;
 try { const j = JSON.parse(fs.readFileSync(TEL_FILE, 'utf8')); if (j && j.agg) tel = j; } catch (e) { /* 처음 */ }
-let telDid = new Set(tel.dids || []);
+let telDid = new Set(tel.dids || []); if (!tel.player) tel.player = {};
 const telIpAt = new Map(), TEL_ID = /^[a-z0-9_]{1,40}$/;
 function telBump(map, key, win, stage, kills, sec) { if (!TEL_ID.test(key)) return; const r = map[key] || (map[key] = { n: 0, w: 0, st: 0, k: 0, s: 0 }); r.n++; if (win) r.w++; r.st += stage; r.k += kills; r.s += sec; }
 function telRecord(ip, b, checked) {
@@ -191,7 +192,10 @@ function telRecord(ip, b, checked) {
   telBump(A.hero, b.hero, win, stage, kills, sec); if (b.line) telBump(A.line, String(b.line), win, stage, kills, sec);
   for (const w of new Set(weapons)) telBump(A.weapon, w, win, stage, kills, sec);
   A.stage[stage] = (A.stage[stage] || 0) + 1; if (!win && !b.quit) { A.deathStage[stage] = (A.deathStage[stage] || 0) + 1; const bs = String(b.boss || ''); if (TEL_ID.test(bs)) A.boss[bs] = (A.boss[bs] || 0) + 1; }
-  tel.recent.push({ at: now, hero: b.hero, line: TEL_ID.test(b.line || '') ? b.line : '', weapons, stage, label: String(b.label || '').slice(0, 12), deep, kills, win, quit: !!b.quit, sec, boss: TEL_ID.test(b.boss || '') ? b.boss : '', bossRoom: !!b.bossRoom, mob: !!b.mob, coop: n(b.coop, 4) || 1 });
+  const who = String(b.who || '').slice(0, 12); if (!tel.player) tel.player = {}; // 예전 형식 데이터 대비
+  if (who && (tel.player[who] || Object.keys(tel.player).length < 20000)) { const P = tel.player[who] || (tel.player[who] = { n: 0, w: 0, k: 0, s: 0, best: 0, bestDeep: 0, last: 0, acct: false, hero: {} }); // 플레이어별 집계 [사용자 요청]
+    P.n++; if (win) P.w++; P.k += kills; P.s += sec; P.best = Math.max(P.best, stage); P.bestDeep = Math.max(P.bestDeep, deep); P.last = now; if (b.acct) P.acct = true; P.hero[b.hero] = (P.hero[b.hero] || 0) + 1; }
+  tel.recent.push({ at: now, who, acct: !!b.acct, hero: b.hero, line: TEL_ID.test(b.line || '') ? b.line : '', weapons, stage, label: String(b.label || '').slice(0, 12), deep, kills, win, quit: !!b.quit, sec, boss: TEL_ID.test(b.boss || '') ? b.boss : '', bossRoom: !!b.bossRoom, mob: !!b.mob, coop: n(b.coop, 4) || 1 });
   if (tel.recent.length > 1000) tel.recent.splice(0, tel.recent.length - 1000);
   telDirty = true; return true;
 }
@@ -199,7 +203,8 @@ function telSnapshot() { tel.dids = [...telDid]; return JSON.stringify(tel); }
 function telSummary() {
   const A = tel.agg, rows = (m) => Object.entries(m).map(([id, r]) => ({ id, runs: r.n, winRate: +(r.w / r.n).toFixed(3), avgStage: +(r.st / r.n).toFixed(1), avgKills: Math.round(r.k / r.n), avgMin: +(r.s / r.n / 60).toFixed(1) })).sort((a, b) => b.runs - a.runs);
   return { since: tel.since, players: telDid.size, runs: A.runs, wins: A.wins, quits: A.quits, avgMin: A.runs ? +(A.sec / A.runs / 60).toFixed(1) : 0, mobileShare: A.runs ? +(A.mob / A.runs).toFixed(3) : 0, coopRuns: A.coop,
-    heroes: rows(A.hero), lines: rows(A.line), weapons: rows(A.weapon), reachedStage: A.stage, deathStage: A.deathStage, bossDeaths: A.boss, tutorial: A.tut, recent: tel.recent.slice(-30).reverse() };
+    heroes: rows(A.hero), lines: rows(A.line), weapons: rows(A.weapon), reachedStage: A.stage, deathStage: A.deathStage, bossDeaths: A.boss, tutorial: A.tut, recent: tel.recent.slice(-30).reverse(),
+    named: Object.keys(tel.player).length, byPlayer: Object.entries(tel.player).map(([name, P]) => ({ name, acct: P.acct, runs: P.n, wins: P.w, best: P.best, bestDeep: P.bestDeep, avgKills: Math.round(P.k / P.n), hours: +(P.s / 3600).toFixed(1), main: Object.entries(P.hero).sort((a, b) => b[1] - a[1])[0][0], last: P.last })).sort((a, b) => b.last - a.last).slice(0, 200) };
 }
 async function telGhSave() {
   if (!GH.token || !GH.repo || !TEL_GH.dirty) return; TEL_GH.dirty = false;
@@ -212,7 +217,7 @@ async function telGhSave() {
 async function telGhLoad() { /* 서버가 다시 시작되면 GitHub에 둔 사본에서 이어 감 (파일이 비어 있을 때만) */
   if (!GH.token || !GH.repo || tel.agg.runs) return;
   try { const r = await fetch('https://api.github.com/repos/' + GH.repo + '/contents/' + TEL_GH.file + '?ref=' + GH.branch, { headers: { Authorization: 'Bearer ' + GH.token, Accept: 'application/vnd.github.raw+json', 'User-Agent': 'project-dungeon-server' } }); // 1MB가 넘어도 받게 raw로
-    if (r.ok) { const j = JSON.parse(await r.text()); if (j && j.agg && !tel.agg.runs) { tel = j; telDid = new Set(tel.dids || []); console.log('telemetry loaded from GitHub'); } } } catch (e) { console.log('telemetry GitHub load failed', e.message); }
+    if (r.ok) { const j = JSON.parse(await r.text()); if (j && j.agg && !tel.agg.runs) { tel = j; if (!tel.player) tel.player = {}; telDid = new Set(tel.dids || []); console.log('telemetry loaded from GitHub'); } } } catch (e) { console.log('telemetry GitHub load failed', e.message); }
 }
 setInterval(() => { if (telDirty) { telDirty = false; TEL_GH.dirty = true; try { fs.writeFileSync(TEL_FILE, telSnapshot()); } catch (e) { /* 무시 */ } } }, 60000);
 setInterval(() => { telGhSave(); }, 10 * 60000);

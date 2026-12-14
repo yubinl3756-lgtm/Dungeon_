@@ -1,9 +1,9 @@
 'use strict';
 // ════════════════════════════════════════════
-// 플레이 데이터 수집 (익명): 탐험이 끝날 때 한 판 요약만 서버(/api/telemetry)로 보냄 → 밸런스 조정용
+// 플레이 데이터 수집: 탐험이 끝날 때 한 판 요약만 서버(/api/run)로 보냄 → 밸런스 조정용
 //  · 보내는 것: 캐릭터·진화 계열·무기 id·도달 스테이지·심층·처치 수·승패·걸린 시간·쓰러진 곳(보스방인지·보스 id)·모바일 여부·
-//    기기마다 무작위로 만든 익명 번호(계정·이름·이메일과 연결되지 않음 — 몇 명이 하는지만 셈)
-//  · 보내지 않는 것: 이름 · 계정 · 이메일 · IP 저장 없음
+//    기기마다 무작위로 만든 번호(몇 명이 하는지 셈) · 닉네임 [사용자 요청: 플레이 데이터 익명 아니게]
+//  · 보내지 않는 것: 이메일 · 비밀번호 · IP 저장 없음
 //  · Esc 메뉴 → '플레이 데이터 보내기'로 끌 수 있음 (기기에 저장)
 // ════════════════════════════════════════════
 const TELEMETRY_KEY = 'pd_telemetry_v1';
@@ -24,8 +24,8 @@ const Telemetry = {
   },
   runStart(game, resumed) { game.telRun = { t0: Date.now(), s0: null, fresh: !resumed }; }, // s0: 이번 판에서 처음 들어간 스테이지 (loadStage에서 채움)
   stageLoaded(game) { const R = game.telRun; if (R && R.s0 == null) R.s0 = (game.stageIndex || 0) + 1; },
-  // 한 판이 끝나면: 요약 하나를 /api/run으로 → 서버가 익명 플레이 데이터로 모으고, 확인된 판이면 랭킹에도 [사용자 요청: 플레이 데이터 기반 랭킹]
-  //  이름은 랭킹용으로만 함께 보냄 (서버는 플레이 데이터에 이름을 저장하지 않음). 플레이 데이터를 꺼 두면 tel:false → 랭킹만
+  // 한 판이 끝나면: 요약 하나를 /api/run으로 → 서버가 플레이 데이터(닉네임 포함)로 모으고, 확인된 판이면 랭킹에도 [사용자 요청: 플레이 데이터 기반 랭킹]
+  //  who: 플레이 데이터에 남길 닉네임. 플레이 데이터를 꺼 두면 tel:false → 랭킹만
   runEnd(game, victory) {
     const R = game.telRun; game.telRun = null; const quit = !!game._telQuit; game._telQuit = false;
     if (!R || game.admin || game.trialW || (game.coop && game.coop.guest) || window.__toolMode || /[?&]guest/.test(location.search) || typeof Net === 'undefined') return;
@@ -37,7 +37,7 @@ const Telemetry = {
     const rank = !!(game.profile && !game.areaId && (coop > 1 ? game.coop && game.coop.host : !game.coopRunKey)); // 랭킹: 계정이 있고 일반 탐험일 때 (특수 구역 제외, 멀티는 방장이 파티 기록으로)
     if (!rank && !this.enabled()) return;
     const row = rank && game.runScoreRow ? game.runScoreRow(victory) : null;
-    this.post({ run, tel: this.enabled(), did: this.load().did, mob: !!(typeof IS_MOBILE !== 'undefined' && IS_MOBILE), name: rank ? game.profile.name : '', rank, title: rank && game.myTitleId ? game.myTitleId() : '', partyNames: row && row.partyNames ? row.partyNames : null });
+    this.post({ run, tel: this.enabled(), did: this.load().did, mob: !!(typeof IS_MOBILE !== 'undefined' && IS_MOBILE), name: rank ? game.profile.name : '', who: game.profile ? game.profile.name : '', rank, title: rank && game.myTitleId ? game.myTitleId() : '', partyNames: row && row.partyNames ? row.partyNames : null });
   },
   post(body, tries = 0) {
     const b = Net.httpBase(); if (!b) return Promise.resolve(false);

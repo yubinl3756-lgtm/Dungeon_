@@ -41,13 +41,14 @@
   <div class="card"><h2>쓰러뜨린 보스 (플레이어를)</h2><div id="bosses"></div></div>
 </div>
 <div class="card"><h2>튜토리얼</h2><div id="tut"></div></div>
+<div class="card"><h2>플레이어별 (최근 플레이 순)</h2><div id="byplayer"></div></div>
 <div class="card"><h2>최근 30판</h2><div id="recent"></div></div>
 <script src="js/data/heroes.js"></script>
 <script src="js/data/weapons.js"></script>
 <script src="js/data/enemies.js"></script>
 <script>
 'use strict';
-// 익명 집계만 보여 줌 (이름·계정 없음). 이름표는 게임 데이터가 읽히면 붙이고, 아니면 id 그대로
+// 집계 + 플레이어별 기록 (닉네임 포함, IP 없음) [사용자 요청: 익명 아니게]. 이름표는 게임 데이터가 읽히면 붙이고, 아니면 id 그대로
 const nm = (list, id) => { try { const d = list().find((x) => x.id === id); return d ? d.name : id; } catch (e) { return id; } };
 const hero = (id) => nm(() => DATA_HEROES, id), weap = (id) => nm(() => DATA_WEAPONS, id), enemy = (id) => nm(() => DATA_ENEMIES, id);
 const pct = (v) => (v * 100).toFixed(1) + '%';
@@ -69,7 +70,7 @@ function hist(obj, red, label) {
 }
 const stageName = (n) => { n = +n; if (!n) return '-'; return `${Math.floor((n - 1) / 4) + 1}-${((n - 1) % 4) + 1}`; };
 fetch('/api/telemetry', { cache: 'no-cache' }).then((r) => r.json()).then((d) => {
-  document.getElementById('sub').textContent = `${new Date(d.since).toLocaleDateString('ko-KR')}부터 모음 · 기기 ${d.players}대 (익명) · 이름·계정은 모으지 않습니다`;
+  document.getElementById('sub').textContent = `${new Date(d.since).toLocaleDateString('ko-KR')}부터 모음 · 기기 ${d.players}대 · 닉네임 ${d.named || 0}명 · IP는 모으지 않습니다`;
   const T = [['판 수', d.runs], ['승리', d.wins + ` (${d.runs ? pct(d.wins / d.runs) : '-'})`], ['포기', d.quits], ['평균 시간', d.avgMin + '분'], ['모바일 비율', pct(d.mobileShare)], ['멀티 판', d.coopRuns]];
   document.getElementById('tiles').innerHTML = T.map(([a, b]) => `<div class="tile"><b>${esc(b)}</b><span>${a}</span></div>`).join('');
   document.getElementById('heroes').appendChild(table(d.heroes, statCols(hero)));
@@ -79,8 +80,12 @@ fetch('/api/telemetry', { cache: 'no-cache' }).then((r) => r.json()).then((d) =>
   document.getElementById('bosses').innerHTML = hist(d.bossDeaths, true, enemy);
   const skip = Object.values(d.tutorial.skip || {}).reduce((a, b) => a + b, 0);
   document.getElementById('tut').innerHTML = `<p>기초 안내 모두 봄 <b>${d.tutorial.done}</b> · 중간에 끔 <b>${skip}</b></p>` + hist(d.tutorial.skip || {}, false, (k) => `안내 ${k}개 본 뒤 끔`);
+  const who = (v, r) => (v ? esc(v) + (r.acct ? ' ✓' : '') : '<span class="sub">-</span>');
+  document.getElementById('byplayer').appendChild(table((d.byPlayer || []).map((r) => Object.assign({}, r, { when: new Date(r.last).toLocaleString('ko-KR') })), [
+    { k: 'name', t: '닉네임 (✓ 온라인 계정)', f: who }, { k: 'runs', t: '판 수', num: true }, { k: 'wins', t: '승리', num: true }, { k: 'best', t: '최고 스테이지', num: true, f: stageName }, { k: 'bestDeep', t: '최고 심층', num: true },
+    { k: 'avgKills', t: '평균 처치', num: true }, { k: 'hours', t: '시간', num: true }, { k: 'main', t: '주 캐릭터', f: (v) => esc(hero(v)) }, { k: 'when', t: '마지막' }]));
   document.getElementById('recent').appendChild(table(d.recent.map((r) => Object.assign({}, r, { when: new Date(r.at).toLocaleString('ko-KR') })), [
-    { k: 'when', t: '언제' }, { k: 'hero', t: '캐릭터', f: (v) => esc(hero(v)) }, { k: 'label', t: '도달' }, { k: 'deep', t: '심층', num: true }, { k: 'kills', t: '처치', num: true },
+    { k: 'when', t: '언제' }, { k: 'who', t: '닉네임', f: who }, { k: 'hero', t: '캐릭터', f: (v) => esc(hero(v)) }, { k: 'label', t: '도달' }, { k: 'deep', t: '심층', num: true }, { k: 'kills', t: '처치', num: true },
     { k: 'win', t: '결과', f: (v, r) => (v ? '승리' : r.quit ? '포기' : '쓰러짐') }, { k: 'boss', t: '보스', f: (v) => (v ? esc(enemy(v)) : '') }, { k: 'sec', t: '분', num: true, f: (v) => (v / 60).toFixed(1) },
     { k: 'weapons', t: '무기', f: (v) => esc((v || []).map(weap).join(', ')) }]));
 }).catch((e) => { document.getElementById('sub').innerHTML = '<span class="err">불러오지 못했습니다: ' + esc(e.message) + '</span>'; });

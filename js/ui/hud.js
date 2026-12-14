@@ -840,7 +840,7 @@ class HUD {
         hudText(ctx, t.name, r.x + r.w / 2, r.y + 44, '#ffe9a0', 'center', 11);
         if (t.origin) hudText(ctx, t.origin, r.x + r.w / 2, r.y + 59, '#a898c0', 'center', 8);
         if (pick) hudText(ctx, '?', r.x + r.w / 2, r.y + 86, '#a898c0', 'center', 16); // [사용자 결정] 성역의 보구 선택에서는 효과를 보여 주지 않음 (보관대에서 확인)
-        else { if (t.desc) hudWrap(ctx, t.desc, r.x + r.w / 2, r.y + 73, r.w - 12, '#ddd', 8, 11);
+        else { if (t.desc) hudWrapText(ctx, t.desc, r.x + r.w / 2, r.y + 72, r.w - 12, '#ddd', 8, 10, t.cooldown ? 5 : 7, 'center'); // 글이 길면 '…'로 잘라 게이지 줄과 겹치지 않게
           if (t.cooldown) hudText(ctx, `R키 · 게이지 ${t.cooldown}`, r.x + r.w / 2, r.y + r.h - 28, '#c8b890', 'center', 8); }
         if (eq) hudText(ctx, '장착됨', r.x + r.w / 2, r.y + r.h - 14, '#ffd84a', 'center', 8);
       });
