@@ -1009,6 +1009,7 @@ class Game {
     const sc = T(start.cx, start.y0 + 1); this.props.push(new TownSign(sc.x + 30, sc.y + 6, '개척자의 마을'));
     const pc = T(town.cx, town.cy); this.props.push(new Fountain(pc.x, pc.y)); this.props[this.props.length - 1].town = true;
     for (const [dx, dy, key, name, lines] of TOWN_FOLK) { const c = T(town.cx + dx, town.y0 + dy); this.props.push(new TownResident(c.x, c.y, key, name, lines, dx < 0 ? 1 : -1)); }
+    if (this.save.primalMet && typeof TownPrimal === 'function') { const qc = T(town.cx - 19, town.y0 + 19); this.props.push(new TownPrimal(qc.x, qc.y)); } // 심층 70 시원체를 꺼낸 뒤: 마을에 머무는 시원체 [사용자 요청]
     if (this.save.unrecordedMet) { const uc = T(town.cx + 21, town.y0 + 12); this.props.push(new TownUnrecorded(uc.x, uc.y)); } // 심층 60에서 만난 뒤: 마을에 머무는 미기록자
     const ac = T(town.cx - 11, town.y0 + 12); this.props.push(new UpgradeAnvil(ac.x, ac.y, BALANCE.upgrade.forgeRoomDiscount, BALANCE.upgrade.forgeRoomBonus, true));
     const ec = T(house.cx, house.y0 + 3); this.props.push(new FirstExplorer(ec.x, ec.y));
@@ -1031,7 +1032,7 @@ class Game {
     if (X.quest === 1) { npc.bubble = { text: pick(['그 녀석의 소식은 아직인가.', '던전 어딘가를 걷고 있을 거다. 아무도 모르게.', '찾거든 꼭 알려 줘.']), t: 3.5 }; return; }
     this.overlay = { type: 'explorer_talk', npc, msg: null }; this.input.mouse.down = false; // 스킨을 받은 뒤: 질문 고르기
   }
-  explorerTalkList() { const sv = this.save; return EXPLORER_TALK.filter((T) => !T.need || (T.need === 'merlin' ? !!(sv.merlin && sv.merlin.revealed) : T.need === 'babylon' ? !!(sv.babylon && sv.babylon.visited) : true)); }
+  explorerTalkList() { const sv = this.save; return EXPLORER_TALK.filter((T) => !T.need || (T.need === 'primal' ? !!sv.primalMet : T.need === 'merlin' ? !!(sv.merlin && sv.merlin.revealed) : T.need === 'babylon' ? !!(sv.babylon && sv.babylon.visited) : true)); }
   placeGlitch(map) { // 글리치: 심층 1층부터 가끔 (솔로) · 심층 60은 방 몇 개가 오염되고 글리치가 늘 하나
     const W = this.W; if (!W.deep || W.trial || W.town || this.areaId) return;
     if (W.glitchFloor) { const rooms = map.rooms.filter((r) => r.type === 'combat'); rooms.forEach((r, i) => { if (i % 2 === 0 || Math.random() < 0.3) r.glitch = true; }); const br = map.roomOf('boss'); if (br) br.glitch = true; }
@@ -2720,7 +2721,11 @@ class Game {
         if (W.deep && !W.trial && W.boss === 'boss_formless') { const fig = new UnrecordedFigure(c.x, c.y - 30); this.props.push(fig); // 무형의 오류 처치: 무명객 등장
           this.playCutscene(UNRECORDED_MEET_LINES, { id: 'unrecorded_meet', always: true, focus: { x: fig.x, y: fig.y - 10 }, done: () => { fig.leave = 0.01; this.save.unrecordedMet = true; writeSave(this.save);
             const X = this.save.explorer; if (X && X.met && X.quest === 1) this.showBanner('무명객을 찾아라', '개척자의 마을로 돌아가 최초의 탐험가에게 알리기', '#48eaff'); } }); }
-        if (W.deep && !W.trial && W.boss === 'boss_primal' && typeof primalDefeated === 'function') primalDefeated(this, c); // 시원체 처치: 마지막 문장 · 고유 스킨 시원체
+        if (W.deep && !W.trial && W.boss === 'boss_primal' && typeof primalDefeated === 'function') { // 시원체 처치: 봉오리가 갈라지며 시원체가 나옴 · 고유 스킨 · 마을로 합류 → 끝나면 상자·포탈 [사용자 요청]
+          primalDefeated(this, c, () => { this.props.push(new Chest(c.x, c.y - 24, 'weapon'));
+            if (next.glitchFloor && (this.save.glitches || 0) < GLITCH_GATE.need && !this.coopRunKey) this.props.push(new CorruptPortal(c.x, c.y + 24, `${stageLabel(this.worldIdx + 1, 0)} ${next.name}`));
+            else this.portals.push(new Portal(c.x, c.y + 24, () => this.advanceStage(), `${stageLabel(this.worldIdx + 1, 0)} ${next.name}`, next.deep ? [120, 200, 255] : undefined, true)); });
+          return; }
         if (W.deep && !W.trial && W.boss === 'boss_primordial') this.playCutscene(PRIMORDIAL_FALL_LINES, { id: 'primordial_fall', focus: { x: c.x, y: c.y } }); // 태고룡 처치: 천율과 네 분신의 진실 (처음 한 번)
         if (W.deep && !W.trial && W.depth === 20 && W.boss === 'boss_nest_mother') this.playCutscene(PRIMORDIAL_HINT_LINES, { id: 'primordial_hint', focus: { x: c.x, y: c.y } }); // 태고룡의 떡밥 (처음 한 번)
         if (W.deep && !W.trial && W.depth === 30) {

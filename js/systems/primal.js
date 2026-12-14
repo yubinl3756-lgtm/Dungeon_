@@ -20,17 +20,35 @@ const PRIMAL_INTRO_LINES = [ // 보스가 모습을 드러낸 뒤
   '「이끼도, 산호도, 버섯도, 알도… 그리고 너도.」',
   '「모든 생명은 내 살과 숨에서 시작되었다. 이제 돌려받을 때다.」'
 ];
-const PRIMAL_FALL_LINES = [ // 처치한 뒤 (처음 한 번)
+const PRIMAL_FALL_LINES = [ // 처치한 뒤 (처음 한 번) — [사용자 요청] 봉오리가 갈라지며 시원체가 나옴 「당신이 저를 꺼내셨군요」 · 개척자·무명객처럼 합류. 나머지 대사 [임시]
   '시원체의 가슴에서 빛나던 핵이 천천히 잦아든다.',
-  '「…그래. 나를 쓰러뜨릴 만큼 자란 생명이라면, 돌려받을 까닭도 없겠지.」',
-  '「오래전, 나는 천율에게 맞섰다. 생명을 체에 걸러 고르는 세계를 받아들일 수 없었기에.」',
-  '「그리고 졌다. 찢긴 나는 이 던전의 모든 층으로 스며들었고, 내 자리에는 두 번째 분신이 앉았다.」',
-  '「그래도 생명은 걸러지지 않았다. 여기까지 내려온 네가 그 증거다.」',
-  '시원체의 몸에서 덩굴 한 줄기가 풀려 나와, 당신의 손목을 부드럽게 감는다.',
-  '「가져가라. 내 처음의 모습을. 그 모습으로 끝까지 내려가, 천율에게 보여 주어라.」',
-  '「모든 생명은—」',
-  '마지막 문장을 다 잇기 전에, 시원체는 수많은 꽃잎이 되어 흩어진다.',
-  '기록관의 서고에서 본 살아 있는 기록이 떠오른다. 멈춰 있던 마지막 문장이 마침내 이어진다 — 「모든 생명은 나에게서 시작되었다.」'
+  '덩굴로 된 거대한 몸이 안쪽으로 말려 들어가, 커다란 봉오리 하나로 닫힌다.',
+  '— 툭. 봉오리 한가운데에 가느다란 금이 간다.',
+  '꽃잎이 한 장씩 벌어지며, 그 안에서 연보랏빛 빛이 흘러넘친다.',
+  '빛 한가운데에서, 누군가가 천천히 몸을 일으킨다.',
+  '「…당신이 저를 꺼내셨군요.」',
+  '「방금까지 당신과 싸운 건 흩어진 제 파편들이에요. 몸을 되찾겠다는 마음만 남은 껍데기.」',
+  '「저는 그 안에 갇혀 있었어요. 아주 오랫동안, 깨어나지도 못한 채로.」',
+  '「오래전, 저는 천율에게 맞섰어요. 생명을 체에 걸러 고르는 세계를 받아들일 수 없었거든요.」',
+  '「그리고 졌죠. 찢긴 저는 이 던전의 모든 층으로 스며들었고, 제 자리에는 두 번째 분신이 앉았어요.」',
+  '「당신이 지나온 짐승도, 덩굴도, 괴물도… 모두 제게서 갈라져 나간 아이들이에요. 많이 괴롭혔죠. 미안해요.」',
+  '「그런데도 당신은 여기까지 왔어요. 생명은 걸러지지 않았다는 증거예요.」',
+  '「껍데기 너머로 두 사람의 목소리를 들은 적이 있어요. 길을 내던 사람, 그리고… 얼굴이 떠오르지 않는 사람.」',
+  '「그분들도 천율에게 가려는 거죠? …그렇다면 저도 함께할게요.」',
+  '「이번에는 되찾으려는 게 아니에요. 아직 걸러지지 않은 모든 생명을 지키려는 거예요.」',
+  '시원체가 손을 내밀자, 덩굴 한 줄기가 풀려 나와 당신의 손목을 부드럽게 감는다.',
+  '「제 처음의 모습을 나눠 드릴게요. 그 모습으로 끝까지 내려가서, 천율에게 보여 주세요.」',
+  '「모든 생명은 나에게서 시작되었다 — 기록관의 서고에 멈춰 있던 그 문장, 이제는 당신과 함께 이어 갈게요.」',
+  '「위쪽에 사람이 사는 마을이 있죠? 거기서 기다릴게요.」',
+  '시원체의 모습이 수많은 꽃잎으로 흩어져, 위쪽으로 이어진 길을 따라 날아간다.'
+];
+// 개척자의 마을에 머무는 시원체 (처치한 뒤) — 말을 걸면 한마디 [임시]
+const PRIMAL_TOWN_LINES = [
+  '흙 냄새가 나요. 여기 사람들은 살아 있는 냄새가 나서 좋아요.',
+  '개척자 님은 잔소리가 많지만, 다정한 분이에요.',
+  '무명객 님이요? 방금 인사했던 것 같은데… 얼굴이 떠오르지 않아요.',
+  '샘가의 이끼는 제가 조금 키웠어요. 아무한테도 말하지 마세요.',
+  '천율은 생명을 고르려고 해요. 저는 이번엔, 고르지 않는 쪽에 설 거예요.'
 ];
 
 // ── 작은 대체 그림: 전용 그림을 쓰지 않는 곳(도감 등)과 씨앗·파편
@@ -75,7 +93,7 @@ function primalVine(c, x0, y0, x1, y1, sway, t, w, dark, light) { // 흔들리�
 // ── 전용 그림: 바닥으로 뻗은 뿌리 · 등 뒤 덩굴 · 갈비뼈 · 맥박 치는 핵 · 정수리의 꽃 (페이즈마다 더 피어남)
 function primalPulse(e, t) { const per = [1.15, 0.85, 0.6][(e.phase || 1) - 1] * (1 - 0.06 * (e.primalStacks || 0)), m = t % per; return Math.max(0, 1 - m / 0.12) + 0.7 * Math.max(0, 1 - Math.abs(m - 0.24) / 0.1); } // '쿵-쿵' 두 번 뛰는 맥박
 function drawPrimal(ctx, e) {
-  const t = performance.now() / 1000, dead = e.state === 'DEAD', fade = dead ? Math.max(0, 1 - e.stateTime / 2.2) : 1; if (fade <= 0) return;
+  const t = performance.now() / 1000, dead = e.state === 'DEAD', fade = dead ? (e.primalBudMade && typeof game !== 'undefined' && game.primalBud ? Math.max(0, 1 - game.primalBud.form * 1.6) : Math.max(0, 1 - e.stateTime / 0.9)) : 1; // 쓰러지면 몸이 말려 봉오리(PrimalBud)가 됨 if (fade <= 0) return;
   const ph = e.phase || 1, core = PRIMAL_COL[ph - 1], lift = Math.round(e.jumpH || 0), x = Math.round(e.x), gy = Math.round(e.y), y = gy - lift, b = dead ? 0 : primalPulse(e, t);
   const open = [0.1, 0.5, 1][ph - 1], G = typeof game !== 'undefined' ? game : null;
   ctx.save(); ctx.globalAlpha = fade; ctx.lineCap = 'round';
@@ -259,6 +277,7 @@ function primalKillQuiet(game, n) { n.rewardGiven = true; n.alive = false; n.set
 function primalTick(game, dt) {
   if (!game.W || !game.W.primalFloor || !game.enemies) return;
   const B = game.enemies.find((e) => e.def.primal);
+  if (B && !B.alive && !B.primalBudMade) { B.primalBudMade = true; game.primalBud = new PrimalBud(B.x, B.y + 10); game.props.push(game.primalBud); game.effects.burst(B.x, B.y - 14, '#f0c8ff', 20); } // 쓰러진 몸이 봉오리로 닫힘
   for (const n of game.enemies) {
     if (!n.alive || !(n.def.primalSeed || n.def.primalShard)) continue;
     if (!B || !B.alive) { primalKillQuiet(game, n); game.effects.burst(n.x, n.y, '#f0c8ff', 6); continue; }
@@ -283,10 +302,78 @@ function drawPrimalFX(ctx, game) {
   }
 }
 
-// ── 처치: 마지막 문장 · 고유 스킨 「시원체」(드루이드)
-function primalDefeated(game, c) {
-  game.playCutscene(PRIMAL_FALL_LINES, { id: 'primal_fall', focus: { x: c.x, y: c.y - 10 }, done: () => {
-    const sv = game.save; if (!sv || (game.coop && game.coop.guest)) return; sv.skins = sv.skins || [];
-    if (!sv.skins.includes(PRIMAL_SKIN)) { sv.skins.push(PRIMAL_SKIN); writeSave(sv); SFX.play('victory'); game.showBanner('고유 스킨 획득 — 시원체', '드루이드 고유 외형 · 스킨 창에서 장착할 수 있습니다', '#f0c8ff'); if (game.legendIntroCheck) game.legendIntroCheck([PRIMAL_SKIN]); }
+// ── 처치 연출: 쓰러진 몸이 봉오리로 닫힘 → 금이 감 → 꽃잎이 벌어지고 시원체(스킨 모습)가 나옴 → 꽃잎으로 흩어져 떠남 [사용자 요청]
+//  컷신(primal_fall)이 돌면 대사 줄에 맞춰 진행, 이미 본 컷신이면 시간에 맞춰 자동으로
+class PrimalBud {
+  constructor(x, y) { this.x = x; this.y = y; this.radius = 0; this.t = 0; this.form = 0; this.crack = 0; this.open = 0; this.fig = 0; this.leave = 0; this.auto = null; this.driven = false; this.fx = {}; }
+  label() { return null; }
+  targets(game) {
+    const C = game.cutscene;
+    if (C && C.id === 'primal_fall') { this.driven = true; const i = C.i; return { crack: i >= 2, open: i >= 3, fig: i >= 4, leave: i >= C.lines.length - 1 }; }
+    if (this.driven) return { crack: true, open: true, fig: true, leave: true };
+    if (this.auto == null) return { crack: false, open: false, fig: false, leave: false }; // 축복을 고르는 동안: 닫힌 봉오리
+    const k = this.t - this.auto; return { crack: k > 0.6, open: k > 1.2, fig: k > 2.2, leave: k > 4.6 };
+  }
+  render(ctx, game) {
+    const dt = 1 / 60; this.t += dt; const T = this.targets(game), step = (v, on, sp) => on ? Math.min(1, v + dt * sp) : v;
+    this.form = Math.min(1, this.form + dt * 1.4); this.crack = step(this.crack, T.crack, 2.5); this.open = step(this.open, T.open && this.crack >= 1, 0.7); this.fig = step(this.fig, T.fig && this.open > 0.6, 0.9); this.leave = step(this.leave, T.leave && this.fig >= 1, 0.6);
+    const fx = this.fx, E = game.effects, once = (k, f) => { if (!fx[k]) { fx[k] = true; f(); } };
+    if (this.crack > 0) once('crack', () => { SFX.play('hit', 0.1); game.addShake(0.12, 2); });
+    if (this.open > 0) once('open', () => { SFX.play('solomon', 0.4); E.rays(this.x, this.y - 22, '#f0c8ff', 16, 70, 1.2); });
+    if (this.fig > 0.4) once('fig', () => { SFX.play('heal', 0.2); E.ring(this.x, this.y - 18, 24, '#fff0ff'); E.burst(this.x, this.y - 18, '#f0c8ff', 18); });
+    if (this.leave > 0.15) once('leave', () => { SFX.play('clear', 0.2); for (let i = 0; i < 40; i++) E.part(this.x + randInt(-8, 8), this.y - randInt(6, 30), randInt(-30, 30), -randInt(30, 90), { color: i % 3 ? '#f0c8ff' : '#fff0ff', life: 1.6, size: 2, size2: 0, add: true }); });
+    const wither = Math.max(0, (this.leave - 0.35) / 0.65); if (wither >= 1) return;
+    const x = Math.round(this.x), y = Math.round(this.y), t = this.t, op = this.open * (1 - wither * 0.6), sc = (0.55 + 0.45 * this.form) * (1 - wither * 0.7);
+    const pulse = this.fig > 0 ? 0 : Math.max(0, Math.sin(t * 3)) * (1 - this.open);
+    ctx.save(); ctx.globalAlpha = 1 - wither; ctx.lineCap = 'round';
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(x, y + 4, 26 * sc + op * 10, 7, 0, 0, TAU); ctx.fill();
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.3, L = (20 + (i % 3) * 5) * sc; primalVine(ctx, x, y + 2, x + Math.cos(a) * L, y + 3 + Math.sin(a) * L * 0.4, 3, t + i, 1.5, '#121a0e', '#3e5a2c'); } // 바닥 뿌리
+    const glow = (r, a) => { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, y - 18 * sc, 1, x, y - 18 * sc, r); g.addColorStop(0, '#f0c8ff'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.globalAlpha = a * (1 - wither); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 18 * sc, r, 0, TAU); ctx.fill(); ctx.restore(); };
+    const N = 7, petal = (i, front) => { // 꽃잎: 닫히면 위로 모여 봉오리, 열리면 바깥으로 눕는 연꽃
+      const m = i - (N - 1) / 2, a = m * (0.13 + op * 0.5) + Math.sin(t * 1.3 + i) * 0.03 * (1 - op), L = (40 - op * 4) * sc, W = (10 - op * 3) * sc;
+      ctx.save(); ctx.translate(x, y + 2); ctx.rotate(a);
+      ctx.fillStyle = '#0e140a'; ctx.beginPath(); ctx.ellipse(0, -L / 2, W + 1, L / 2 + 1, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = op > 0.3 && !front ? '#3a2a40' : '#22341c'; ctx.beginPath(); ctx.ellipse(0, -L / 2, W, L / 2, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#4a7a36'; ctx.beginPath(); ctx.ellipse(-W * 0.35, -L / 2, W * 0.35, L / 2 - 2, 0, 0, TAU); ctx.fill(); // 잎맥 쪽 밝은 결
+      ctx.fillStyle = op > 0.2 ? '#e0a0e8' : '#7a9a5a'; ctx.beginPath(); ctx.ellipse(0, -L + 4 * sc, W * 0.55, 4 * sc, 0, 0, TAU); ctx.fill(); // 끝물
+      ctx.restore(); };
+    for (const i of [0, 6, 1, 5, 2, 4]) petal(i, false); // 바깥 → 안쪽
+    if (this.open < 0.5) petal(3, false); // 닫혀 있을 땐 가운데 꽃잎까지 (금은 그 위에)
+    if (this.open > 0) glow(14 + 34 * op, 0.5 + 0.4 * op); else if (pulse > 0) glow(10 + 6 * pulse, 0.25 * pulse);
+    if (this.crack > 0 && this.open < 1) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = this.crack * (1 - this.open); ctx.strokeStyle = '#fff0ff'; ctx.lineWidth = 1.5 + this.open * 3; ctx.beginPath(); ctx.moveTo(x, y - 34 * sc); for (let k = 1; k <= 6; k++) ctx.lineTo(x + (k % 2 ? 1.5 : -1.5), y - 34 * sc + k * 5 * sc * this.crack); ctx.stroke(); ctx.restore(); } // 가운데 금
+    if (this.fig > 0.4 && this.leave < 0.3) { ctx.restore(); // 시원체 (고유 스킨 모습) — drawHero가 투명도를 되돌리므로 반쯤 나타난 뒤부터
+      const rise = Math.round((1 - this.fig) * 10), fyy = y - 6 + rise; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5 * (1 - this.fig * 0.6); ctx.fillStyle = '#fff0ff'; ctx.beginPath(); ctx.ellipse(x, fyy - 10, 9, 15, 0, 0, TAU); ctx.fill(); ctx.restore();
+      const pl = game.player, face = pl && pl.x < x ? -1 : 1;
+      if (!(typeof uniqueNpcDraw === 'function' && uniqueNpcDraw(ctx, PRIMAL_SKIN, x, fyy, face, game))) { ctx.fillStyle = '#f0c8ff'; ctx.fillRect(x - 4, fyy - 20, 8, 20); }
+      if (this.fig >= 1) hudText(ctx, '시원체', x, fyy + 9, '#f0c8ff', 'center', 6);
+      ctx.save(); ctx.globalAlpha = 1 - wither; ctx.lineCap = 'round'; }
+    ctx.restore(); ctx.lineCap = 'butt'; ctx.globalAlpha = 1;
+    if (this.open > 0 && wither < 0.5 && Math.random() < 0.5) E.part(x + randInt(-20, 20), y - randInt(4, 36), randInt(-10, 10), -20, { color: Math.random() < 0.5 ? '#f0c8ff' : '#c8ff8a', life: 1.1, size: 1, size2: 0, add: true }); // 피어오르는 꽃가루
+  }
+}
+// 개척자의 마을의 시원체 (처치한 뒤 합류)
+class TownPrimal extends TownResident {
+  constructor(x, y) { super(x, y, 'primal', '시원체', PRIMAL_TOWN_LINES, -1); }
+  get labelColor() { return '#f0c8ff'; }
+  render(ctx, game) {
+    const x = Math.round(this.x), y = Math.round(this.y), t = game.time;
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(x, y + 5, 9, 3, 0, 0, TAU); ctx.fill();
+    for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + 0.4; ctx.fillStyle = i % 2 ? '#e0a0e8' : '#7ac05a'; ctx.fillRect(Math.round(x + Math.cos(a) * 11), Math.round(y + 4 + Math.sin(a) * 4), 2, 2); } // 발치에 핀 작은 꽃
+    if (!uniqueNpcDraw(ctx, PRIMAL_SKIN, x, y - 2, this.face, game)) npcDraw(ctx, 'unrecorded', x, y - 2, this.face, game);
+    if (Math.random() < 0.06) game.effects.part(x + randInt(-8, 8), y - randInt(4, 22), randInt(-4, 4), -12, { color: '#f0c8ff', life: 1.0, size: 1, size2: 0, add: true });
+    hudText(ctx, this.name, x, y + 8, '#f0c8ff', 'center', 6);
+  }
+}
+
+// ── 처치: 봉오리에서 나온 시원체 · 고유 스킨 「시원체」(드루이드) · 개척자의 마을로 합류
+function primalDefeated(game, c, loot) {
+  let bud = game.primalBud; if (!bud || !game.props.includes(bud)) { bud = game.primalBud = new PrimalBud(c.x, c.y + 10); game.props.push(bud); }
+  const seen = (game.save.scenesSeen || []).includes('primal_fall') || (window.__toolMode); if (seen) bud.auto = bud.t; // 이미 본 컷신: 짧게 자동으로
+  game.playCutscene(PRIMAL_FALL_LINES, { id: 'primal_fall', focus: { x: bud.x, y: bud.y - 20 }, done: () => {
+    const sv = game.save; if (sv && !(game.coop && game.coop.guest)) { sv.skins = sv.skins || [];
+      const fresh = !sv.primalMet; sv.primalMet = true;
+      if (!sv.skins.includes(PRIMAL_SKIN)) { sv.skins.push(PRIMAL_SKIN); writeSave(sv); SFX.play('victory'); game.showBanner('고유 스킨 획득 — 시원체', '드루이드 고유 외형 · 시원체는 개척자의 마을에서 기다립니다', '#f0c8ff'); if (game.legendIntroCheck) game.legendIntroCheck([PRIMAL_SKIN]); }
+      else { writeSave(sv); if (fresh) game.showBanner('시원체가 합류했다', '개척자의 마을에서 기다립니다', '#f0c8ff'); } }
+    if (loot) setTimeout(() => { if (game.mode === 'dungeon') loot(); }, seen ? 4200 : 2200); // 봉오리가 시들고 난 자리에 상자·포탈
   } });
 }
