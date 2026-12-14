@@ -284,7 +284,8 @@ const server = http.createServer((req, res) => {
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) { res.writeHead(404); res.end('not found'); return; }
     const send200 = (c) => {
-      const headers = { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache', ETag: c.etag, Vary: 'Accept-Encoding' };
+      const ver = /[?&]v=[0-9a-f]{6,}/.test(req.url || ''); // 배포본 스크립트는 ?v=내용해시 → 내용이 바뀌면 주소도 바뀌므로 1년 동안 다시 묻지 않음 [최적화]
+      const headers = { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': ver ? 'public, max-age=31536000, immutable' : 'no-cache', ETag: c.etag, Vary: 'Accept-Encoding' };
       if ((req.headers['if-none-match'] || '') === c.etag) { res.writeHead(304, headers); res.end(); return; } // 바뀌지 않았으면 내용 없이 응답 (데이터 절약)
       const gz = c.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
       if (gz) headers['Content-Encoding'] = 'gzip';

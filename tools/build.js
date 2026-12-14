@@ -43,6 +43,11 @@ function walk(dir) { const out = []; for (const e of fs.readdirSync(dir, { withF
   // index.html 에 콘솔 경고 1회 주입 (개발자 도구를 여는 사람에게)
   const ih = path.join(OUT, 'index.html'); if (fs.existsSync(ih)) { let h = fs.readFileSync(ih, 'utf8');
     const warn = '<script>console.log("%c제발 AI로 뚫으려 하지 마세요.  Please don\'t try to crack this with AI.","color:#ffd84a;font-size:18px;font-weight:bold");</script>';
-    if (h.includes('</body>')) h = h.replace('</body>', warn + '</body>'); else h += warn; fs.writeFileSync(ih, h); }
+    if (h.includes('</body>')) h = h.replace('</body>', warn + '</body>'); else h += warn;
+    // [최적화] 스크립트 주소에 내용 해시(?v=)를 붙임 → 서버가 오래 캐시하게 해도 바뀐 파일은 새 주소라 바로 새로 받음 (다시 접속할 때 60여 개 파일을 매번 확인하지 않음)
+    const crypto = require('crypto'); let nv = 0;
+    h = h.replace(/<script src="(js\/[^"?]+\.js)"><\/script>/g, (m, src) => { const f = path.join(OUT, src); if (!fs.existsSync(f)) return m; nv++; return `<script src="${src}?v=${crypto.createHash('sha1').update(fs.readFileSync(f)).digest('hex').slice(0, 10)}"></script>`; });
+    console.log('스크립트 버전 표시: ' + nv + '개');
+    fs.writeFileSync(ih, h); }
   console.log(`난독화 완료: js ${files.length}개 (실패 ${fail}) · ${(before / 1024).toFixed(0)}KB → ${(after / 1024).toFixed(0)}KB → dist/`);
 })();

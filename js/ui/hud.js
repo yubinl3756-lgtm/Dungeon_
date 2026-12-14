@@ -96,6 +96,8 @@ function drawGachaFlipFx(ctx, r, t, i, o) { // 뒤집힌 직후 반짝 (에픽 �
   if (rank >= 3) for (let j = 0; j < (rank >= 4 ? 16 : 8); j++) { const a = j * TAU / (rank >= 4 ? 16 : 8); ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * 30, cy + Math.sin(a) * 40); ctx.lineTo(cx + Math.cos(a) * (40 + k * 50), cy + Math.sin(a) * (50 + k * 60)); ctx.stroke(); }
   ctx.restore(); ctx.lineWidth = 1;
 }
+const HUD_TW = new Map(); // 글자 너비 기억 (글씨 크기|문자열 → 너비): 같은 글을 매 프레임 다시 재지 않게 [최적화]
+function hudTW(ctx, str, size) { const k = size + '|' + str; let w = HUD_TW.get(k); if (w === undefined) { if (HUD_TW.size > 4000) HUD_TW.clear(); w = ctx.measureText(str).width; HUD_TW.set(k, w); } return w; }
 function hudFont(ctx, size) { ctx.font = HUD_FONTS[size] || (HUD_FONTS[size] = `bold ${size}px 'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif`); }
 // maxW: 이 너비를 넘으면 글씨를 줄이고(최소 70%), 그래도 넘으면 '…'로 자름. maxW가 없어도 화면 좌표의 글씨는 화면 밖으로 나가지 않게 맞춤 [UI 개선]
 function hudText(ctx, str, x, y, color = '#fff', align = 'left', size = 10, maxW = 0) {
@@ -103,7 +105,7 @@ function hudText(ctx, str, x, y, color = '#fff', align = 'left', size = 10, maxW
   hudFont(ctx, size); ctx.textAlign = align; ctx.textBaseline = 'top';
   let lim = maxW;
   if (!lim) { const T = ctx.getTransform(); if (T.e === 0 && T.f === 0 && T.b === 0 && T.c === 0) lim = align === 'center' ? Math.min(x, VIEW_W - x) * 2 - 6 : align === 'right' ? x - 3 : VIEW_W - x - 3; } // 화면 좌표(카메라 이동 없음)일 때만
-  if (lim > 0 && ctx.measureText(str).width > lim) {
+  if (lim > 0 && hudTW(ctx, str, size) > lim) {
     const min = Math.max(5, size * 0.7); let s2 = size; while (s2 > min && ctx.measureText(str).width > lim) { s2 = Math.max(min, s2 - 0.5); hudFont(ctx, s2); }
     if (ctx.measureText(str).width > lim) { while (str.length > 1 && ctx.measureText(str + '…').width > lim) str = str.slice(0, -1); str += '…'; }
   }

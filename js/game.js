@@ -3403,12 +3403,19 @@ class Game {
   }
 
   // 화면 효과: 피격/저체력 비네트, 화면 밖 적 방향 표시
+  // 화면 가장자리 그라데이션(조명·저체력·보스 궁극기)은 색·반경이 같으면 한 번만 그려 두고 투명도만 바꿔 붙임 [최적화]
+  //  → 매 프레임 화면 전체에 원형 그라데이션을 새로 계산하던 비용 제거 (가장 무거운 그리기였음)
+  vignette(ctx, rgb, inner, outer, alpha) {
+    if (alpha <= 0.003) return; const R = this.R || 1, W = Math.round(VIEW_W * R), H = Math.round(VIEW_H * R), key = rgb + '|' + inner + '|' + outer + '|' + W + 'x' + H;
+    const C = this._vig || (this._vig = new Map()); let c = C.get(key);
+    if (!c) { if (C.size > 12) C.clear(); c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+      const grd = g.createRadialGradient(W / 2, H / 2, H * inner, W / 2, H / 2, W * outer); grd.addColorStop(0, `rgba(${rgb},0)`); grd.addColorStop(1, `rgba(${rgb},1)`); g.fillStyle = grd; g.fillRect(0, 0, W, H); C.set(key, c); }
+    const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * Math.min(1, alpha); ctx.drawImage(c, 0, 0, VIEW_W, VIEW_H); ctx.globalAlpha = a0;
+  }
   renderScreenFx(ctx, cx, cy) {
     const p = this.player;
     const ultBoss = this.enemies.find((e) => e.ult && e.alive);
-    if (ultBoss) { const a = 0.22 + 0.12 * Math.sin(this.time * 9); // 보스 궁극기 중: 가장자리가 붉게 맥동
-      const g = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.3, VIEW_W / 2, VIEW_H / 2, VIEW_W * 0.65); g.addColorStop(0, 'rgba(255,0,0,0)'); g.addColorStop(1, `rgba(200,0,20,${a})`);
-      ctx.fillStyle = g; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
+    if (ultBoss) this.vignette(ctx, '200,0,20', 0.3, 0.65, 0.22 + 0.12 * Math.sin(this.time * 9)); // 보스 궁극기 중: 가장자리가 붉게 맥동
     if (this.mode === 'dungeon' && this.W && this.W.sanctum) { // 기원의 성역: 비스듬히 내려오는 빛줄기 + 떠다니는 금빛 알갱이 (화면 기준)
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 4; i++) { const x = ((i * 157 + this.time * 6 - cx * 0.3) % (VIEW_W + 200)) - 100, a = 0.05 + 0.03 * Math.sin(this.time * 0.7 + i * 2);
@@ -3432,16 +3439,11 @@ class Game {
       }
     }
     const amb = (THEME[this.map.palette.style] || THEME.stone).ambient; // 월드별 조명 분위기
-    if (amb) { const v = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.3, VIEW_W / 2, VIEW_H / 2, VIEW_W * 0.65);
-      v.addColorStop(0, `rgba(${amb[0]},${amb[1]},${amb[2]},0)`); v.addColorStop(1, `rgba(${amb[0]},${amb[1]},${amb[2]},${amb[3]})`); ctx.fillStyle = v; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
+    if (amb) this.vignette(ctx, `${amb[0]},${amb[1]},${amb[2]}`, 0.3, 0.65, amb[3]);
     if (this.screenFlash > 0) { ctx.fillStyle = `rgba(${this.flashColor || '255,255,255'},${Math.min(0.8, this.screenFlash * 1.2)})`; ctx.fillRect(0, 0, VIEW_W, VIEW_H); } else this.flashColor = null;
     const low = p.state !== 'DEAD' && p.hp < p.maxHp * 0.3 ? 0.18 + 0.12 * Math.sin(this.time * 7) : 0;
     const a = Math.max(low, this.hurtFlash * 1.4);
-    if (a > 0.01) {
-      const grd = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.35, VIEW_W / 2, VIEW_H / 2, VIEW_W * 0.62);
-      grd.addColorStop(0, 'rgba(200,0,0,0)'); grd.addColorStop(1, `rgba(200,0,0,${Math.min(0.55, a)})`);
-      ctx.fillStyle = grd; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-    }
+    if (a > 0.01) this.vignette(ctx, '200,0,0', 0.35, 0.62, Math.min(0.55, a));
   }
 
   // ── 렌더
