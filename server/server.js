@@ -71,7 +71,12 @@ function setTitle(name, title) { /* 그 이름의 기록(파티 제외)에 지�
   if (changed) { scoresDirty = true; markDirty(); } return changed;
 }
 const titleIpAt = new Map();
+// 운영자가 지운 기록: 이 이름의 이 기록은 다시 올라와도(다른 브라우저의 사본 복구 등) 받지 않음 [사용자 요청]
+const SCORE_REMOVED = [{ name: 'flowreyu', stage: 352, cats: ['stage', 'deep'] }]; // 기기 변경으로 날아간 계정 복구하며 심층 78 기록 삭제
+const scoreRemoved = (cat, row) => SCORE_REMOVED.some((R) => R.name === row.name && R.cats.includes(cat) && Number(row.stage) === R.stage);
+function pruneRemoved() { let n = 0; for (const cat of Object.keys(scores)) { const before = scores[cat].length; scores[cat] = scores[cat].filter((r) => !scoreRemoved(cat, r)); n += before - scores[cat].length; } if (n) { scoresDirty = true; markDirty(); console.log('removed score rows', n); } }
 function addScoreRow(cat, row, quiet) {
+  if (scoreRemoved(cat, row)) return false;
   if (cat !== 'coop' && (Number(row.party) || 1) > 1) return false;
   const list = scores[cat], key = cat === 'coop' ? row.party : row.name, i = list.findIndex((x) => (cat === 'coop' ? x.party : x.name) === key);
   if (i >= 0) { if (SCORE_SORT[cat](row, list[i]) >= 0) return false; list.splice(i, 1); } // 같은 이름(파티)은 최고 기록만
@@ -125,7 +130,7 @@ function scoresResponse() {
   const raw = Buffer.from(JSON.stringify(v)); scoresView = { raw, gz: zlib.gzipSync(raw), etag: '"s' + crypto.createHash('sha1').update(raw).digest('base64').slice(0, 12) + '"' };
   return scoresView;
 }
-ghLoad();
+ghLoad().then(() => pruneRemoved());
 
 // ── 플레이 데이터 (익명): 한 판 요약을 모아 밸런스 조정에 씀 — 이름·계정·IP는 저장하지 않음
 //  저장: 누적 집계(agg) + 최근 1,000판 원본 + 익명 기기 번호 목록 → 파일, GH_TOKEN이 있으면 scores 브랜치의 telemetry.json에도
