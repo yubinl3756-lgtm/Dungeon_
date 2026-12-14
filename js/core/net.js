@@ -122,7 +122,8 @@ const Net = {
   scoreKey(cat, r) { return cat === 'coop' ? r.party : r.name; },
   async syncScores() {
     const b = this.httpBase(); if (!b) throw new Error('랭킹판은 서버 주소(Render)에서 열었을 때만 볼 수 있어요');
-    const d = await this.fetchScores(); let cache = {}; try { cache = JSON.parse(localStorage.getItem('pd_scores_cache') || '{}'); } catch (e) { cache = {}; }
+    const d = await this.fetchScores(); try { localStorage.removeItem('pd_scores_cache'); localStorage.removeItem('pd_score_queue'); } catch (e) { /* 무시 */ } return d; // [사용자 요청] 랭킹은 서버가 확인한 판으로만 — 브라우저 사본으로 다시 채우지 않음
+    let cache = {}; try { cache = JSON.parse(localStorage.getItem('pd_scores_cache') || '{}'); } catch (e) { cache = {}; }
     for (const cat of ['stage', 'kills', 'deep']) cache[cat] = (cache[cat] || []).filter((r) => (Number(r.party) || 1) <= 1);
     const missing = {}; let need = false;
     for (const cat of ['stage', 'kills', 'deep', 'coop']) { const have = new Map((d[cat] || []).map((r) => [this.scoreKey(cat, r), r]));
@@ -134,12 +135,14 @@ const Net = {
     return d;
   },
   // 기록 보내기: 실패하면(서버가 깨어나는 중·연결 막힘·너무 자주 보냄) 이 기기에 보관했다가 다음 접속·랭킹 열기 때 다시 보냄
-  submitScore(row) { const b = this.httpBase(); if (!b) return; this.scoreMem = null;
+  submitScore(row) { return Promise.resolve(false); // 예전 방식 (검증 없는 기록) — 쓰지 않음. 랭킹은 Telemetry.runEnd → /api/run
+    const b = this.httpBase(); if (!b) return; this.scoreMem = null;
     const keep = () => { try { const q = JSON.parse(localStorage.getItem('pd_score_queue') || '[]'); q.push(row); localStorage.setItem('pd_score_queue', JSON.stringify(q.slice(-10))); } catch (e) { /* 저장 공간 없음 */ } };
     return fetch(b + '/api/scores', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(row) }).then((r) => { if (!r.ok) keep(); return r.ok; }).catch(() => { keep(); return false; }); },
   postTitle(name, title) { const b = this.httpBase(); if (!b || !name) return Promise.resolve(false); this.scoreMem = null; /* 랭킹 칭호만 갱신 */
-    return fetch(b + '/api/title', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, title: title || '' }) }).then((r) => r.ok).catch(() => false); },
-  async flushScores() { // 보내지 못한 기록 다시 보내기 (같은 이름은 서버가 15초에 한 번만 받으므로 이름마다 가장 좋은 기록 하나씩)
+    const s = typeof Cloud !== 'undefined' && Cloud.sess(), auth = s && s.id.toLowerCase() === String(name).toLowerCase() ? { Authorization: 'Bearer ' + s.token } : {};
+    return fetch(b + '/api/title', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, auth), body: JSON.stringify({ name, title: title || '' }) }).then((r) => r.ok).catch(() => false); },
+  async flushScores() { try { localStorage.removeItem('pd_score_queue'); } catch (e) { /* 무시 */ } return; // 예전 대기열은 버림 // 보내지 못한 기록 다시 보내기 (같은 이름은 서버가 15초에 한 번만 받으므로 이름마다 가장 좋은 기록 하나씩)
     let q = []; try { q = JSON.parse(localStorage.getItem('pd_score_queue') || '[]'); localStorage.removeItem('pd_score_queue'); } catch (e) { return; }
     const scoreKey = (r) => (Number(r.partySize) || 1) > 1 ? 'coop|' + (Array.isArray(r.partyNames) ? r.partyNames.slice().sort().join(' · ') : String(r.partySize) + '|' + (r.name || '')) : 'solo|' + r.name;
     const best = new Map(); for (const r of q) { const key = scoreKey(r), o = best.get(key); if (!o) best.set(key, r); else best.set(key, Object.assign({}, r, { stage: Math.max(o.stage, r.stage), kills: Math.max(o.kills, r.kills), deep: Math.max(o.deep || 0, r.deep || 0), label: r.stage >= o.stage ? r.label : o.label, victory: o.victory || r.victory })); }

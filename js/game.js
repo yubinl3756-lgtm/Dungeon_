@@ -260,6 +260,7 @@ class Game {
   settleRun() { /* 귀환과 같은 정산 (결과 창만 나중에) */
     const coopRun = !!this.coopRunKey, key = this.coopRunKey;
     if (!coopRun) this.submitRunScore(true);
+    if (typeof Telemetry !== 'undefined') Telemetry.runEnd(this, true); // 한 판 요약 (랭킹·플레이 데이터) — 이후 endRun에서 다시 보내지 않음
     this.guildEvent('runs'); SFX.stopMusic();
     if (coopRun) {
       this.updateCoopRecord(true);
@@ -628,8 +629,8 @@ class Game {
     return { name: this.profile ? this.profile.name : '', hero: this.player && this.player.hero ? this.player.hero.id : this.save.selected, stage, label: o.label || stageLabel(this.worldIdx, this.levelIdx), deep: o.deep ?? (W && W.deep ? W.depth : 0), kills: o.kills ?? this.kills, victory: !!victory,
       partySize: o.partySize || (this.coopRunKey ? (party && party.length || this.partyCount()) : 1), partyNames: o.partyNames || (this.coopRunKey ? (party || null) : null), title: this.myTitleId() };
   }
-  submitRunScore(victory, o) { if (this.coopRunKey || this.coop || !this.profile || this.admin || this.trialW || (this.areaId && !o)) return; if (!o) { this.save.bestKills = Math.max(this.save.bestKills || 0, this.kills); writeSave(this.save); } Net.submitScore(this.runScoreRow(victory, o)); }
-  backfillScore() { // 지금까지의 최고 도달·심층·한 판 처치 (계정마다 한 번)
+  submitRunScore(victory, o) { if (this.coopRunKey || this.coop || !this.profile || this.admin || this.trialW || (this.areaId && !o)) return; if (!o) { this.save.bestKills = Math.max(this.save.bestKills || 0, this.kills); writeSave(this.save); } } // 랭킹 기록은 Telemetry.runEnd가 한 판 요약으로 보냄 (서버가 확인)
+  backfillScore() { return; // [사용자 요청] 저장에 적힌 최고 기록은 확인할 수 없어 더는 올리지 않음 (랭킹은 실제로 끝난 판만)
     const s = this.save; if (!this.profile || this.admin || s.scoreBackfill || !Net.httpBase() || !(s.bestStage > 0)) return;
     const n = s.bestStage; s.scoreBackfill = 1; writeSave(s);
     Net.submitScore({ name: this.profile.name, hero: s.selected, stage: n, label: stageLabel(Math.floor((n - 1) / STAGES_PER_WORLD), (n - 1) % STAGES_PER_WORLD), deep: s.bestDeep || 0, kills: s.bestKills || 0, victory: (s.clears || 0) > 0, partySize: 1, title: this.myTitleId() });
@@ -637,7 +638,7 @@ class Game {
   openRanking() {
     const o = this.overlay = { type: 'rank', tab: 0, data: null, err: null, loading: true }; this.input.mouse.down = false;
     const tp = this.profile && !this.admin ? Net.postTitle(this.profile.name, this.myTitleId()) : Promise.resolve(); /* 이미 얻은 칭호도 랭킹에 반영 */
-    tp.then(() => Net.flushScores()).catch(() => {}).then(() => Net.syncScores()).then((d) => { o.data = d; o.loading = false; }).catch((e) => { o.err = Net.scoreErr(e); o.loading = false; }); // 서버가 초기화됐으면 이 브라우저의 사본으로 복구
+    tp.catch(() => {}).then(() => Net.syncScores()).then((d) => { o.data = d; o.loading = false; }).catch((e) => { o.err = Net.scoreErr(e); o.loading = false; }); // 서버가 초기화됐으면 이 브라우저의 사본으로 복구
   }
   applyDeepKit(p) { // 로비에서 바로 심층에 들어갈 때의 시작 장비 (BALANCE.deepStart)
     const K = BALANCE.deepStart;
@@ -1079,6 +1080,7 @@ class Game {
     this.runStart = { stage: this.stageIndex, world: this.worldIdx, gold0: this.gold }; this.save.runReviveUsed = false; // 건너뛴 층의 스테이지·보스·들고 온 골드는 결정석에 들어가지 않음
     this.save.selected = hero.id; if (S.p.line) { this.save.lineChoice = this.save.lineChoice || {}; this.save.lineChoice[hero.id] = S.p.line; } writeSave(this.save);
     const tr = DATA_TREASURES.find((t) => t.id === this.save.treasureEquipped);
+    if (typeof Telemetry !== 'undefined') Telemetry.runStart(this); // 세이브 포인트에서 시작한 판도 한 판으로
     this.player = this.playerFromSnapshot(hero, S.p); this.useCheckpoint(this.player, S.p, tr);
     this.guild(); this.applySupplies(); this.loadStage();
     if (!townSave) this.showBanner(`심층 ${depth} 세이브 포인트에서 시작`, `${hero.name}${this.player.line ? ' · ' + this.player.line.name : ''} · ${this.player.weapons.map((w) => w.def.name).join(' + ')} · 축복 ${this.player.buffs.length}개`, '#9ad8ff');
@@ -1221,6 +1223,7 @@ class Game {
   loadStage() {
     const W = this.W;
     if (W.deep && !W.trial && !this.coopRunKey) this.save.bestDeep = Math.max(this.save.bestDeep || 0, W.depth); // 솔로 심층 기록만 갱신
+    if (typeof Telemetry !== 'undefined') Telemetry.stageLoaded(this); // 이번 판의 첫 스테이지 (랭킹 확인용)
     const map = W.frontline ? buildFrontline({ palette: W.palette }) /* 특수 시련 「깃발을 든 자」: 세 개의 전선 */
       : W.trial && W.arena ? buildBossArena({ palette: W.palette, size: W.arena, mid: W.mid, waves: W.waves, pillars: false }) // [사용자 요청] 검 던전: 넓은 보스 동굴 (시작 → 전투 방 → 아레나)
       : W.trial ? generateDungeon({ roomCount: W.rooms || 2, specials: ['boss'], waves: W.waves || 0, palette: W.palette, bossSize: W.bossRoom }) // 시련: 시작 방 + 보스 방 (카멜롯은 전투 방도)
@@ -1397,7 +1400,7 @@ class Game {
     if (typeof Tutorial !== 'undefined') Tutorial.init(this); // 처음 하는 사람: 튜토리얼 (기록이 있는 저장은 건너뜀)
     if (this.save.run) this.overlay = { type: 'resume' };
     this.backfillScore(); // 랭킹판이 생기기 전의 내 최고 기록도 한 번 올림
-    if (Net.httpBase()) Net.flushScores().catch(() => {}); // 지난번에 보내지 못한 기록
+    if (Net.httpBase() && typeof Telemetry !== 'undefined') Telemetry.flush().catch(() => {}); // 지난번에 보내지 못한 판
     const accountSub = this.admin ? '관리자 계정 — 모든 것이 해금됨 · ` 키: 관리자 메뉴' : profile ? '진행도가 이 계정에 저장됩니다' : '게스트 진행도는 저장되지 않습니다';
     const checkpointSub = this.deepRecovered ? `심층 10-4 캐릭터 기록 ${this.deepRecovered}개를 복구했습니다 — 당시 무기·강화·축복 정보도 함께 저장했습니다` : this.deepRecordMissing ? '10-4 클리어 흔적은 있지만 원본 무기·강화·축복 스냅샷은 남아 있지 않습니다. 없는 장비 기록을 임의로 만들지 않았습니다' : accountSub;
     this.showBanner(profile ? `환영합니다, ${profile.name}!` : '게스트로 시작', checkpointSub, this.deepRecordMissing ? '#ffb06a' : '#ffd84a');

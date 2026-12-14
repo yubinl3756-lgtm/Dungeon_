@@ -40,14 +40,16 @@ const fileCache = new Map(); // 경로 → { mtime, etag, raw, gz } : 같은 파
 const SCORE_FILE = path.join(__dirname, 'scores.json');
 const SCORE_KEEP = 30;
 const GH = { token: process.env.GH_TOKEN || '', repo: process.env.GH_REPO || '', branch: process.env.GH_BRANCH || 'scores', file: 'scores.json', sha: null };
-let scores = { stage: [], kills: [], deep: [], coop: [] }, scoresDirty = false;
-try { scores = Object.assign(scores, JSON.parse(fs.readFileSync(SCORE_FILE, 'utf8'))); } catch (e) { /* 처음 */ }
+// [사용자 요청] 랭킹판 초기화 + 플레이 데이터(한 판 요약) 기반 기록: 시대(epoch)가 바뀌면 예전 기록은 읽지 않음 (= 초기화)
+const SCORE_EPOCH = 2;
+let scores = { epoch: SCORE_EPOCH, stage: [], kills: [], deep: [], coop: [] }, scoresDirty = false;
+try { const j = JSON.parse(fs.readFileSync(SCORE_FILE, 'utf8')); if (j && j.epoch === SCORE_EPOCH) scores = Object.assign(scores, j); } catch (e) { /* 처음 */ }
 for (const cat of ['stage', 'kills', 'deep']) { const before = scores[cat] || []; scores[cat] = before.filter((r) => (Number(r.party) || 1) <= 1); if (scores[cat].length !== before.length) scoresDirty = true; }
 const ghApi = async (p, opt = {}) => { const r = await fetch('https://api.github.com/repos/' + GH.repo + p, Object.assign({}, opt, { headers: { Authorization: 'Bearer ' + GH.token, Accept: 'application/vnd.github+json', 'User-Agent': 'project-dungeon-server' } })); return r; };
 async function ghLoad() {
   if (!GH.token || !GH.repo) return;
   try { const r = await ghApi('/contents/' + GH.file + '?ref=' + GH.branch);
-    if (r.ok) { const j = await r.json(); GH.sha = j.sha; const remote = JSON.parse(Buffer.from(j.content, 'base64').toString('utf8')); for (const k of Object.keys(scores)) for (const row of remote[k] || []) addScoreRow(k, row, true); console.log('scores loaded from GitHub'); }
+    if (r.ok) { const j = await r.json(); GH.sha = j.sha; const remote = JSON.parse(Buffer.from(j.content, 'base64').toString('utf8')); if (remote.epoch !== SCORE_EPOCH) { scoresDirty = true; console.log('scores: new epoch → reset'); return; } for (const k of ['stage', 'kills', 'deep', 'coop']) for (const row of remote[k] || []) addScoreRow(k, row, true); console.log('scores loaded from GitHub'); }
     else if (r.status === 404) { scoresDirty = true; console.log('no scores file yet → will create'); } // 처음: 빈 랭킹 파일을 만들어 저장이 되는지 바로 확인
     else console.log('GitHub load failed', r.status);
   } catch (e) { console.log('GitHub load failed', e.message); }
@@ -103,6 +105,7 @@ function submitScore(ip, b) {
 // 복구: 서버가 다시 시작돼 기록이 비었을 때, 랭킹을 본 적 있는 브라우저가 가진 사본으로 다시 채움
 const restoreIpAt = new Map();
 function restoreScores(ip, b) {
+  return 0; // [사용자 요청] 랭킹은 서버가 확인한 판으로만 — 브라우저 사본으로 다시 채우지 않음 (초기화가 되살아나지 않게)
   const now = Date.now(); if (now - (restoreIpAt.get(ip) || 0) < 60000) return 0; restoreIpAt.set(ip, now); if (restoreIpAt.size > 5000) restoreIpAt.clear();
   const clean = (s, n) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n), num = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
   let added = 0;
@@ -114,6 +117,41 @@ function restoreScores(ip, b) {
   }
   return added;
 }
+// ── 한 판 요약 (플레이 데이터와 같은 내용) → 서버가 확인한 판만 랭킹에 [사용자 요청]
+//  · 스테이지 번호로 층 이름·심층 깊이를 서버가 직접 계산 (게임의 js/data/worlds.js를 그대로 읽음)
+//  · 걸린 시간·처치 수가 말이 안 되는 판(한 스테이지 6초 미만, 스테이지당 처치 500 초과, 초당 처치 15 초과)은 받지 않음
+//  · 플레이 데이터(익명 집계)에는 이름을 넣지 않음 — 이름은 랭킹 줄에만
+const WORLDS = (() => { try { const vm = require('vm'), c = {}; vm.createContext(c); vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', 'data', 'worlds.js'), 'utf8') + ';this.__w = { DS: DEEP_START, SPW: STAGES_PER_WORLD, label: stageLabel };', c); return c.__w; } catch (e) { console.log('worlds.js load failed', e.message); return null; } })();
+const RUN_RULE = { minSecPerStage: 6, maxKillsPerStage: 500, maxKillsPerSec: 15 };
+function stageInfo(n) { if (!WORLDS) return null; const w = Math.floor((n - 1) / WORLDS.SPW), l = (n - 1) % WORLDS.SPW; return { deep: w >= WORLDS.DS ? w - WORLDS.DS + 1 : 0, label: String(WORLDS.label(w, l)) }; }
+function checkRun(r) { // → { ok, why, stage, deep, label, kills, sec }
+  const n = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
+  const stage = n(r.stage, 400), s0 = Math.max(1, Math.min(stage, n(r.stage0, 400) || 1)), kills = n(r.kills, 50000), sec = n(r.sec, 12 * 3600);
+  if (stage < 1) return { ok: false, why: 'stage' };
+  const info = stageInfo(stage); if (!info) return { ok: false, why: 'server' };
+  const played = stage - s0 + 1;
+  if (sec < played * RUN_RULE.minSecPerStage) return { ok: false, why: 'too fast' };
+  if (kills > played * RUN_RULE.maxKillsPerStage || (sec > 0 && kills / sec > RUN_RULE.maxKillsPerSec)) return { ok: false, why: 'kills' };
+  if (n(r.deep, 300) !== info.deep) return { ok: false, why: 'deep mismatch' };
+  return { ok: true, stage, deep: info.deep, label: info.label, kills, sec };
+}
+const runIpAt = new Map();
+async function submitRun(ip, b, req) {
+  const r = b.run || {}, now = Date.now(); if (!TEL_ID.test(r.hero || '')) return { ok: false, error: 'bad run' };
+  const key = ip + '|run'; if (now - (runIpAt.get(key) || 0) < 4000) return { ok: false, error: '잠시 뒤에 다시 보내 주세요', retry: true }; runIpAt.set(key, now); if (runIpAt.size > 5000) runIpAt.clear();
+  const C = checkRun(r);
+  if (C.ok && b.tel !== false) telRecord(ip, Object.assign({}, r, { type: 'run', did: b.did, mob: b.mob, stage: C.stage, deep: C.deep, label: C.label }), true); // 익명 집계 (이름 없음)
+  if (!C.ok) { console.log('run rejected:', C.why); return { ok: false, error: '기록을 확인하지 못했습니다', why: C.why }; }
+  const name = String(b.name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12);
+  if (!name || name === '게스트' || b.rank === false) return { ok: true, ranked: false };
+  if (Accounts.owns(name) && !Accounts.tokenFor(req, name)) return { ok: true, ranked: false, error: '온라인 계정 이름은 로그인해야 랭킹에 오릅니다' }; // 남의 온라인 계정 이름 사칭 막기
+  const party = n4(r.coop), title = cleanTitle(b.title);
+  const row = { name, hero: String(r.hero).slice(0, 32), stage: C.stage, label: C.label, deep: C.deep, kills: C.kills, party: party || 1, victory: !!r.victory, at: now, title };
+  if (row.party <= 1) { if (row.stage > 0) addScoreRow('stage', row); if (row.kills > 0) addScoreRow('kills', row); if (row.deep > 0) addScoreRow('deep', row); setTitle(name, title); }
+  else if (Array.isArray(b.partyNames)) { const names = b.partyNames.map((x) => String(x).replace(/[\u0000-\u001f<>]/g, '').slice(0, 12)).filter(Boolean).slice(0, 4); if (names.length > 1) addScoreRow('coop', Object.assign({}, row, { party: names.join(' · '), title: '' })); }
+  return { ok: true, ranked: true };
+}
+const n4 = (v) => Math.max(0, Math.min(4, Math.floor(Number(v) || 0)));
 // 저장은 모아서 (파일 1분, GitHub 5분마다 바뀐 게 있을 때만) + 서버가 꺼질 때(잠들기·재배포) 바로 저장
 let fileDirty = false;
 const markDirty = () => { fileDirty = true; scoresView = null; };
@@ -126,7 +164,7 @@ const SCORE_VIEW = 15;
 let scoresView = null;
 function scoresResponse() {
   if (scoresView) return scoresView;
-  const v = { persist: !!(GH.token && GH.repo) }; for (const k of Object.keys(scores)) v[k] = scores[k].slice(0, SCORE_VIEW).map((r) => ({ name: r.name, hero: r.hero, stage: r.stage, label: r.label, deep: r.deep, kills: r.kills, victory: r.victory, party: r.party, ...(r.title ? { title: r.title } : {}) }));
+  const v = { persist: !!(GH.token && GH.repo), epoch: SCORE_EPOCH }; for (const k of ['stage', 'kills', 'deep', 'coop']) v[k] = scores[k].slice(0, SCORE_VIEW).map((r) => ({ name: r.name, hero: r.hero, stage: r.stage, label: r.label, deep: r.deep, kills: r.kills, victory: r.victory, party: r.party, ...(r.title ? { title: r.title } : {}) }));
   const raw = Buffer.from(JSON.stringify(v)); scoresView = { raw, gz: zlib.gzipSync(raw), etag: '"s' + crypto.createHash('sha1').update(raw).digest('base64').slice(0, 12) + '"' };
   return scoresView;
 }
@@ -141,8 +179,8 @@ try { const j = JSON.parse(fs.readFileSync(TEL_FILE, 'utf8')); if (j && j.agg) t
 let telDid = new Set(tel.dids || []);
 const telIpAt = new Map(), TEL_ID = /^[a-z0-9_]{1,40}$/;
 function telBump(map, key, win, stage, kills, sec) { if (!TEL_ID.test(key)) return; const r = map[key] || (map[key] = { n: 0, w: 0, st: 0, k: 0, s: 0 }); r.n++; if (win) r.w++; r.st += stage; r.k += kills; r.s += sec; }
-function telRecord(ip, b) {
-  const now = Date.now(), rk = ip + '|' + (b.type === 'tut' ? 'tut' : 'run'); if (now - (telIpAt.get(rk) || 0) < 8000) return false; telIpAt.set(rk, now); /* 너무 자주 보내기 막기 (종류마다 따로) */ if (telIpAt.size > 5000) telIpAt.clear();
+function telRecord(ip, b, checked) {
+  const now = Date.now(), rk = ip + '|' + (b.type === 'tut' ? 'tut' : 'run'); if (!checked && now - (telIpAt.get(rk) || 0) < 8000) return false; telIpAt.set(rk, now); /* 너무 자주 보내기 막기 (종류마다 따로) */ if (telIpAt.size > 5000) telIpAt.clear();
   const n = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0))), A = tel.agg, did = /^[a-z0-9]{10}$/.test(b.did || '') ? b.did : '';
   if (did && !telDid.has(did) && telDid.size < 50000) telDid.add(did);
   if (b.type === 'tut') { const st = n(b.step, 20); if (b.skipped) A.tut.skip[st] = (A.tut.skip[st] || 0) + 1; else A.tut.done++; telDirty = true; return true; }
@@ -185,24 +223,35 @@ const server = http.createServer((req, res) => {
   let p; try { p = decodeURIComponent((req.url || '/').split('?')[0]); } catch (e) { res.writeHead(400); res.end('bad request'); return; } // 잘못된 주소(%가 깨진 것 등)로 서버가 꺼지지 않게
   if (p.startsWith('/api/acct/')) { const ip = req.headers['x-forwarded-for'] ? String(req.headers['x-forwarded-for']).split(',')[0].trim() : req.socket.remoteAddress; Accounts.handle(req, res, p, ip).catch(() => { try { res.writeHead(500); res.end(); } catch (e) { /* 무시 */ } }); return; }
   if (p === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ok ' + rooms.size + ' rooms'); return; }
+  if (p === '/api/run') { // 한 판 요약: 플레이 데이터 + (확인되면) 랭킹
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
+    if (req.method === 'OPTIONS') { res.writeHead(204, cors); res.end(); return; }
+    if (req.method !== 'POST') { res.writeHead(405, cors); res.end(); return; }
+    let body = ''; req.on('data', (c) => { body += c; if (body.length > 4000) req.destroy(); });
+    req.on('end', async () => { let b = {}; try { b = JSON.parse(body); } catch (e) { /* 무시 */ } const ip = req.headers['x-forwarded-for'] ? String(req.headers['x-forwarded-for']).split(',')[0].trim() : req.socket.remoteAddress;
+      let out; try { out = await submitRun(ip, b || {}, req); } catch (e) { out = { ok: false, error: 'server' }; }
+      res.writeHead(out.retry ? 429 : 200, Object.assign({ 'Content-Type': 'application/json' }, cors)); res.end(JSON.stringify(out)); }); return;
+  }
   if (p === '/api/scores') { // 랭킹판
     const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
     if (req.method === 'OPTIONS') { res.writeHead(204, cors); res.end(); return; }
     if (req.method === 'GET') { const v = scoresResponse(), h = Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', ETag: v.etag, Vary: 'Accept-Encoding' }, cors);
       if ((req.headers['if-none-match'] || '') === v.etag) { res.writeHead(304, h); res.end(); return; }
       const gz = /\bgzip\b/.test(req.headers['accept-encoding'] || ''); if (gz) h['Content-Encoding'] = 'gzip'; res.writeHead(200, h); res.end(gz ? v.gz : v.raw); return; }
-    if (req.method === 'POST') { let body = ''; req.on('data', (c) => { body += c; if (body.length > 4000) req.destroy(); });
+    if (req.method === 'POST') { res.writeHead(410, Object.assign({ 'Content-Type': 'application/json' }, cors)); res.end(JSON.stringify({ ok: false, error: '게임을 새로고침해 주세요 (기록 방식이 바뀌었습니다)' })); return; } // 예전 방식(검증 없는 기록)은 받지 않음
+    if (req.method === 'POST_OLD') { let body = ''; req.on('data', (c) => { body += c; if (body.length > 4000) req.destroy(); });
       req.on('end', () => { let b = {}; try { b = JSON.parse(body); } catch (e) { /* 무시 */ } const err = submitScore(req.headers['x-forwarded-for'] ? String(req.headers['x-forwarded-for']).split(',')[0].trim() : req.socket.remoteAddress, b);
         res.writeHead(err ? 429 : 200, Object.assign({ 'Content-Type': 'application/json' }, cors)); res.end(JSON.stringify({ ok: !err, error: err })); }); return; }
     res.writeHead(405, cors); res.end(); return;
   }
   if (p === '/api/title' && (req.method === 'POST' || req.method === 'OPTIONS')) { /* 칭호만 갱신 (이미 있는 기록에만, 새 기록은 만들지 않음) */
-    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
     if (req.method === 'OPTIONS') { res.writeHead(204, cors); res.end(); return; }
     let body = ''; req.on('data', (c) => { body += c; if (body.length > 2000) req.destroy(); });
     req.on('end', () => { let b = {}; try { b = JSON.parse(body); } catch (e) { /* 무시 */ } const ip = req.headers['x-forwarded-for'] ? String(req.headers['x-forwarded-for']).split(',')[0].trim() : req.socket.remoteAddress;
       const name = String(b.name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12), key = ip + '|' + name, now = Date.now(); let ok = false;
-      if (name && now - (titleIpAt.get(key) || 0) >= 10000) { titleIpAt.set(key, now); if (titleIpAt.size > 5000) titleIpAt.clear(); ok = setTitle(name, cleanTitle(b.title)); }
+      if (name && Accounts.owns(name) && !Accounts.tokenFor(req, name)) { /* 온라인 계정 이름은 그 계정으로만 */ }
+      else if (name && now - (titleIpAt.get(key) || 0) >= 10000) { titleIpAt.set(key, now); if (titleIpAt.size > 5000) titleIpAt.clear(); ok = setTitle(name, cleanTitle(b.title)); }
       res.writeHead(200, Object.assign({ 'Content-Type': 'application/json' }, cors)); res.end(JSON.stringify({ ok })); }); return;
   }
   if (p === '/api/scores/restore' && (req.method === 'POST' || req.method === 'OPTIONS')) {

@@ -606,7 +606,7 @@ Object.assign(Game.prototype, {
     const stages = d.stages || 0, bosses = d.bosses || 0, gold = Math.max(0, d.gold != null ? d.gold : (this.gold || 0)), goldBonus = goldCrystals(gold), reward = stages * CUR.perStage + bosses * CUR.perBoss + (d.victory ? CUR.victory : 0) + goldBonus; /* 골드는 파티가 함께 씀 → 남은 골드 보너스도 모두 같게 */
     this.overlay = { type: 'result', victory: !!d.victory, stages, bosses, reward, gold, goldBonus, coop: true, after: d.disconnected ? '연결이 끊겨 탐험이 끝났습니다' : d.hostLeft ? '방장이 나가서 탐험이 끝났습니다' : d.quit ? '탐험에서 나왔습니다' : '함께한 탐험이 끝났습니다' };
     writeSave(this.save);
-    if (d.row && this.profile && !this.admin) Net.submitScore(Object.assign({}, d.row, { name: this.profile.name, hero: this.player && this.player.hero ? this.player.hero.id : this.save.selected }));
+    // 파티 랭킹 기록은 방장이 한 판 요약으로 보냄 (서버가 확인)
     this.coopRunKey = null; this.coopPartyMembersList = null; this.coopPartyIdsList = null; this.coopRunData = null; this.coopReviveUsed = false;
   }
 });

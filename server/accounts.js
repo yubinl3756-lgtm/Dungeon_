@@ -179,4 +179,7 @@ async function handle(req, res, p, ip) {
   } catch (e) { console.log('accounts error', e && e.message); send(res, 500, { error: '서버 오류' }); return true; }
 }
 
-module.exports = { handle, flush, PERSIST };
+// 랭킹: 온라인 계정 이름인지 · 그 계정으로 로그인한 요청인지 (남의 이름으로 기록 올리기 막기)
+function owns(name) { return !!db.users[String(name || '').trim().toLowerCase()]; }
+function tokenFor(req, name) { const A = auth(req); return !!(A && A.u.id.toLowerCase() === String(name || '').trim().toLowerCase()); }
+module.exports = { handle, flush, PERSIST, owns, tokenFor };
