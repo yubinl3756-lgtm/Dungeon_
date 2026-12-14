@@ -24,7 +24,7 @@ function pauseMenuItems(game) {
     { id: 'shake', label: screenShakeEnabled() ? '화면 흔들림: 켜짐' : '화면 흔들림: 꺼짐', key: '', act: () => G.toggleScreenShake(), stay: true },
     { id: 'mute', label: sv.muted ? '소리 켜기' : '소리 끄기', key: 'M', code: 'KeyM', act: () => G.toggleMute(), stay: true },
     { id: 'tutorial', label: '튜토리얼 안내 끄기', key: '', act: () => { Tutorial.turnOff(); SFX.play('ui'); }, hide: typeof Tutorial === 'undefined' || !Tutorial.active() || !!G.coop }, // [사용자 결정] 튜토리얼은 처음 한 번만 — 다시 보기 없음, 남은 안내만 끌 수 있음
-    { id: 'telemetry', label: typeof Telemetry !== 'undefined' && Telemetry.enabled() ? '플레이 데이터 보내기: 켜짐' : '플레이 데이터 보내기: 꺼짐', key: '', act: () => { Telemetry.toggle(); SFX.play('ui'); }, stay: true, hide: typeof Telemetry === 'undefined' },
+    { id: 'telemetry', label: typeof Telemetry !== 'undefined' && Telemetry.enabled() ? '플레이 데이터(닉네임): 켜짐' : '플레이 데이터(닉네임): 꺼짐', key: '', act: () => { Telemetry.toggle(); SFX.play('ui'); }, stay: true, hide: typeof Telemetry === 'undefined' },
     { id: 'prologue', label: '프롤로그 다시 보기', key: 'P', code: 'KeyP', act: go({ type: 'story', lines: PROLOGUE_LINES, i: 0, t: 0, done: () => {} }), hide: !lobby },
     lobby ? { id: 'logout', label: '로그아웃', key: 'L', code: 'KeyL', act: () => G.logout(), danger: true }
       : { id: 'giveup', label: '포기하고 로비로', key: 'L', code: 'KeyL', act: () => { G._telQuit = true; G.player.state = 'DEAD'; G.endRun(false); }, danger: true, confirm: '한 번 더 누르면 이번 탐험을 포기해요' }

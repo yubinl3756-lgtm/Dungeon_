@@ -141,7 +141,7 @@ async function submitRun(ip, b, req) {
   const key = ip + '|run'; if (now - (runIpAt.get(key) || 0) < 4000) return { ok: false, error: '잠시 뒤에 다시 보내 주세요', retry: true }; runIpAt.set(key, now); if (runIpAt.size > 5000) runIpAt.clear();
   const C = checkRun(r);
   const who = String(b.who || b.name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12), acct = !!(who && Accounts.owns(who) && Accounts.tokenFor(req, who));
-  if (C.ok && b.tel !== false) telRecord(ip, Object.assign({}, r, { type: 'run', did: b.did, mob: b.mob, stage: C.stage, deep: C.deep, label: C.label, who: who && who !== '게스트' && (acct || !Accounts.owns(who)) ? who : '', acct }), true); // 플레이 데이터 (닉네임 포함)
+  if (C.ok && b.tel !== false) telRecord(ip, Object.assign({}, r, { type: 'run', did: b.did, mob: b.mob, stage: C.stage, deep: C.deep, label: C.label, who: who && who !== '게스트' && (acct || !Accounts.owns(who)) ? who : '', acct, party: Array.isArray(b.partyNames) ? b.partyNames.map((x) => String(x).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12)).filter((x) => x && x !== '게스트').slice(0, 4) : [] }), true); // 플레이 데이터 (닉네임 포함)
   if (!C.ok) { console.log('run rejected:', C.why); return { ok: false, error: '기록을 확인하지 못했습니다', why: C.why }; }
   const name = String(b.name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12);
   if (!name || name === '게스트' || b.rank === false) return { ok: true, ranked: false };
@@ -195,7 +195,9 @@ function telRecord(ip, b, checked) {
   const who = String(b.who || '').slice(0, 12); if (!tel.player) tel.player = {}; // 예전 형식 데이터 대비
   if (who && (tel.player[who] || Object.keys(tel.player).length < 20000)) { const P = tel.player[who] || (tel.player[who] = { n: 0, w: 0, k: 0, s: 0, best: 0, bestDeep: 0, last: 0, acct: false, hero: {} }); // 플레이어별 집계 [사용자 요청]
     P.n++; if (win) P.w++; P.k += kills; P.s += sec; P.best = Math.max(P.best, stage); P.bestDeep = Math.max(P.bestDeep, deep); P.last = now; if (b.acct) P.acct = true; P.hero[b.hero] = (P.hero[b.hero] || 0) + 1; }
-  tel.recent.push({ at: now, who, acct: !!b.acct, hero: b.hero, line: TEL_ID.test(b.line || '') ? b.line : '', weapons, stage, label: String(b.label || '').slice(0, 12), deep, kills, win, quit: !!b.quit, sec, boss: TEL_ID.test(b.boss || '') ? b.boss : '', bossRoom: !!b.bossRoom, mob: !!b.mob, coop: n(b.coop, 4) || 1 });
+  for (const nm of new Set(b.party || [])) { if (nm === who || (!tel.player[nm] && Object.keys(tel.player).length >= 20000)) continue; // 멀티: 참가자도 플레이어별 집계에 (캐릭터·처치는 파티 기준이라 판 수·도달·시간만)
+    const P = tel.player[nm] || (tel.player[nm] = { n: 0, w: 0, k: 0, s: 0, best: 0, bestDeep: 0, last: 0, acct: false, hero: {} }); P.n++; if (win) P.w++; P.s += sec; P.best = Math.max(P.best, stage); P.bestDeep = Math.max(P.bestDeep, deep); P.last = now; P.hero.coop = (P.hero.coop || 0) + 1; }
+  tel.recent.push({ at: now, who, acct: !!b.acct, party: (b.party || []).length > 1 ? b.party.join(' · ') : '', hero: b.hero, line: TEL_ID.test(b.line || '') ? b.line : '', weapons, stage, label: String(b.label || '').slice(0, 12), deep, kills, win, quit: !!b.quit, sec, boss: TEL_ID.test(b.boss || '') ? b.boss : '', bossRoom: !!b.bossRoom, mob: !!b.mob, coop: n(b.coop, 4) || 1 });
   if (tel.recent.length > 1000) tel.recent.splice(0, tel.recent.length - 1000);
   telDirty = true; return true;
 }

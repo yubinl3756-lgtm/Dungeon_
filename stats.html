@@ -83,9 +83,9 @@ fetch('/api/telemetry', { cache: 'no-cache' }).then((r) => r.json()).then((d) =>
   const who = (v, r) => (v ? esc(v) + (r.acct ? ' ✓' : '') : '<span class="sub">-</span>');
   document.getElementById('byplayer').appendChild(table((d.byPlayer || []).map((r) => Object.assign({}, r, { when: new Date(r.last).toLocaleString('ko-KR') })), [
     { k: 'name', t: '닉네임 (✓ 온라인 계정)', f: who }, { k: 'runs', t: '판 수', num: true }, { k: 'wins', t: '승리', num: true }, { k: 'best', t: '최고 스테이지', num: true, f: stageName }, { k: 'bestDeep', t: '최고 심층', num: true },
-    { k: 'avgKills', t: '평균 처치', num: true }, { k: 'hours', t: '시간', num: true }, { k: 'main', t: '주 캐릭터', f: (v) => esc(hero(v)) }, { k: 'when', t: '마지막' }]));
+    { k: 'avgKills', t: '평균 처치', num: true }, { k: 'hours', t: '시간', num: true }, { k: 'main', t: '주 캐릭터', f: (v) => (v === 'coop' ? '멀티 참가' : esc(hero(v))) }, { k: 'when', t: '마지막' }]));
   document.getElementById('recent').appendChild(table(d.recent.map((r) => Object.assign({}, r, { when: new Date(r.at).toLocaleString('ko-KR') })), [
-    { k: 'when', t: '언제' }, { k: 'who', t: '닉네임', f: who }, { k: 'hero', t: '캐릭터', f: (v) => esc(hero(v)) }, { k: 'label', t: '도달' }, { k: 'deep', t: '심층', num: true }, { k: 'kills', t: '처치', num: true },
+    { k: 'when', t: '언제' }, { k: 'who', t: '닉네임', f: (v, r) => who(v, r) + (r.party ? '<br><span class="sub">' + esc(r.party) + '</span>' : '') }, { k: 'hero', t: '캐릭터', f: (v) => esc(hero(v)) }, { k: 'label', t: '도달' }, { k: 'deep', t: '심층', num: true }, { k: 'kills', t: '처치', num: true },
     { k: 'win', t: '결과', f: (v, r) => (v ? '승리' : r.quit ? '포기' : '쓰러짐') }, { k: 'boss', t: '보스', f: (v) => (v ? esc(enemy(v)) : '') }, { k: 'sec', t: '분', num: true, f: (v) => (v / 60).toFixed(1) },
     { k: 'weapons', t: '무기', f: (v) => esc((v || []).map(weap).join(', ')) }]));
 }).catch((e) => { document.getElementById('sub').innerHTML = '<span class="err">불러오지 못했습니다: ' + esc(e.message) + '</span>'; });
