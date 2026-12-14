@@ -66,7 +66,10 @@ async function ghSave() {
     if (r.status === 404) { const main = await (await ghApi('/git/ref/heads/main')).json(); await ghApi('/git/refs', { method: 'POST', body: JSON.stringify({ ref: 'refs/heads/' + GH.branch, sha: main.object.sha }) }); }
     if (!GH.sha) { const m = await ghApi('/contents/' + GH.file + '?ref=' + GH.branch); if (m.ok) GH.sha = (await m.json()).sha; }
     r = await ghApi('/contents/' + GH.file, { method: 'PUT', body: JSON.stringify({ message: 'accounts update', branch: GH.branch, sha: GH.sha || undefined, content: pack(db).toString('base64') }) });
-    if (r.ok) GH.sha = (await r.json()).content.sha; else { if (r.status === 409 || r.status === 422) GH.sha = null; ghDirty = true; console.log('accounts: GitHub save failed', r.status); }
+    if (!r.ok && (r.status === 409 || r.status === 422)) { // GitHub 사본이 그사이 바뀜 (재배포 때 이전 서버가 마지막으로 저장 등) → 읽어서 합친 뒤 다시 저장
+      const o = await ghLoad(); if (o) merge(o);
+      if (!broken) r = await ghApi('/contents/' + GH.file, { method: 'PUT', body: JSON.stringify({ message: 'accounts update', branch: GH.branch, sha: GH.sha || undefined, content: pack(db).toString('base64') }) }); }
+    if (r.ok) GH.sha = (await r.json()).content.sha; else { GH.sha = null; ghDirty = true; console.log('accounts: GitHub save failed', r.status); }
   } catch (e) { ghDirty = true; console.log('accounts: GitHub save failed', e.message); }
   ghBusy = false;
 }
@@ -82,8 +85,14 @@ async function init() {
 }
 const readyP = init();
 setInterval(() => { if (dirty) { dirty = false; writeLocal(); } }, 30000);
-setInterval(() => { ghSave(); }, 3 * 60000);
-async function flush() { if (!ready) return; writeLocal(); ghDirty = ghDirty || dirty; dirty = false; await ghSave(); } // 서버가 꺼질 때
+// GitHub 사본: 바뀌면 10초 안에 저장 (예전엔 3분마다 → 재배포 직전 저장이 사라지던 문제)
+setInterval(() => { if (ghDirty) ghSave(); }, 10000);
+// 재배포 직후: 이전 서버가 꺼지면서 마지막으로 올린 사본을 몇 번 더 읽어 합침 (계정마다 더 최근 rev가 이김)
+for (const t of [20, 45, 90, 180]) setTimeout(async () => { if (!PERSIST || broken || ghBusy) return; const o = await ghLoad(); if (o) { const before = JSON.stringify(Object.values(db.users).map((u) => u.rev)); merge(o); if (JSON.stringify(Object.values(db.users).map((u) => u.rev)) !== before) { dirty = true; console.log('accounts: merged newer remote copy'); } } }, t * 1000);
+async function flush() { // 서버가 꺼질 때: 진행 중인 저장이 끝나길 기다렸다가 한 번 더
+  if (!ready) return; writeLocal(); ghDirty = ghDirty || dirty; dirty = false;
+  for (let i = 0; i < 40 && ghBusy; i++) await new Promise((r) => setTimeout(r, 100));
+  ghDirty = true; await ghSave(); }
 
 // ── 비밀번호 · 토큰
 const scrypt = (pw, salt) => new Promise((res, rej) => crypto.scrypt(pw, salt, 64, { N: 16384, r: 8, p: 1 }, (e, k) => (e ? rej(e) : res(k.toString('hex')))));
@@ -182,4 +191,4 @@ async function handle(req, res, p, ip) {
 // 랭킹: 온라인 계정 이름인지 · 그 계정으로 로그인한 요청인지 (남의 이름으로 기록 올리기 막기)
 function owns(name) { return !!db.users[String(name || '').trim().toLowerCase()]; }
 function tokenFor(req, name) { const A = auth(req); return !!(A && A.u.id.toLowerCase() === String(name || '').trim().toLowerCase()); }
-module.exports = { handle, flush, PERSIST, owns, tokenFor };
+module.exports = { handle, flush, PERSIST, owns, tokenFor, _t: { db: () => db, ghSave, touch, ready: () => readyP } }; // _t: 시험용
