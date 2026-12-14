@@ -128,7 +128,7 @@ Object.assign(Game.prototype, {
     if (this.coop.host) {
       if (d.k === 'setup') { if (!this.coopRestoreRemote(m.from, d)) this.coopAddRemote(m.from, d); }
       else if (d.k === 'rf') { this.coop.snapN = 0; } // 참가자가 전부 다시 요청 (불러오는 중·순서 어긋남) → 다음 화면 공유는 전부
-      else if (d.k === 'in') { const R = this.remotes.get(m.from); if (!R) return; if (d.wp === R.warp) { R.rx = d.x; R.ry = d.y; } /* 방장이 옮긴 뒤 참가자가 확인하기 전의 옛 위치는 무시 */ R.aim = { x: d.ax, y: d.ay }; R.vin.mouse.down = !!d.md; R.dash = !!d.d; for (const e of d.ev || []) if (COOP.events.includes(e)) R.vin.pressed.add(e); }
+      else if (d.k === 'in') { const R = this.remotes.get(m.from); if (!R) return; if (d.wp === R.warp) { R.rx = d.x; R.ry = d.y; coopVel(R.sm || (R.sm = {}), d.x, d.y, performance.now()); } /* 방장이 옮긴 뒤 참가자가 확인하기 전의 옛 위치는 무시 */ R.aim = { x: d.ax, y: d.ay }; R.vin.mouse.down = !!d.md; R.dash = !!d.d; for (const e of d.ev || []) if (COOP.events.includes(e)) R.vin.pressed.add(e); }
       else if (d.k === 'ov') { const R = this.remotes.get(m.from); if (R) this.coopRemoteOverlay(R, d); }
       else if (d.k === 'trpick') { const R = this.remotes.get(m.from), T = DATA_TREASURES.find((t) => t.id === d.id); if (R && T && !R.p.treasure) { R.p.treasure = T; R.p.treasureCd = 0; } } // 성역에서 고른 보구를 이번 탐험부터
       else if (d.k === 'variant') { const R = this.remotes.get(m.from); const L = R && jobLines(R.p.hero.id).find((l) => l.id === d.id); if (L && (R.p.rank === 0 || this.runDeep) && !R.variantSet) { R.variantSet = true; const keep = R.p.weapons.slice(), rk = R.p.rank; /* 복사해 둠 (갈래 시작 무기가 같은 목록을 바꾸므로) */ this.withPlayer(R.p, () => { this.applyVariant(L); if (this.runDeep) { R.p.weapons = keep; this.setJob(R.p, L, rk); } }); } }
@@ -236,13 +236,13 @@ Object.assign(Game.prototype, {
       for (let k = 0; k < 16; k++) { const a = (i * 2.3 + k * 0.9), d = 16 + k * 4, tx = base.x + Math.cos(a) * d, ty = base.y + Math.sin(a) * d;
         if (!overlapsSolid(tx, ty, p.half, map) && map.isFullyInside({ x: tx, y: ty, half: p.half }, r)) { x = tx; y = ty; break; } }
       p.x = x; p.y = y; this.effects.ring(x, y, 14, '#7affc0');
-      const R = [...this.remotes.values()].find((q) => q.p === p); if (R) { R.warp++; R.rx = undefined; } // 참가자 화면도 옮김
+      const R = [...this.remotes.values()].find((q) => q.p === p); if (R) { R.warp++; R.rx = undefined; R.sm = null; } // 참가자 화면도 옮김
     }
   },
   coopOnStage() { // 새 스테이지: 모두 시작 방으로, 쓰러진 사람 부활, 맵 보내기
     const s = this.map.startRoom, c = this.map.tileCenter(s.cx, s.cy); let i = 1;
     for (const p of this.allPlayers()) { if (p.state === 'DEAD') { p.state = 'NORMAL'; p.deathTimer = 0; p.hp = Math.max(1, Math.round(p.maxHp * COOP.reviveRatio)); p.hurtInvuln = 2; } }
-    for (const R of this.remotes.values()) { R.p.x = c.x + (i % 2 ? 14 : -14) * Math.ceil(i / 2); R.p.y = c.y + 10; R.p.shield = R.p.maxShield; R.warp++; R.rx = undefined; i++; }
+    for (const R of this.remotes.values()) { R.p.x = c.x + (i % 2 ? 14 : -14) * Math.ceil(i / 2); R.p.y = c.y + 10; R.p.shield = R.p.maxShield; R.warp++; R.rx = undefined; R.sm = null; i++; }
     this.coopSendMap();
   },
   coopSendMap(to) {
@@ -298,7 +298,11 @@ Object.assign(Game.prototype, {
       const p = R.p;
       if (p.state === 'DEAD') { p.deathTimer += dt; R.vin.endStep(); continue; }
       if (R.setX !== undefined) { const dx = p.x - R.setX, dy = p.y - R.setY, d = Math.hypot(dx, dy); if (d > 0.01 && d <= 12) { R.px = (R.px || 0) + dx; R.py = (R.py || 0) + dy; } } // 방장 쪽에서 끌려가거나 밀린 만큼 → 참가자에게 전달
-      if (R.rx !== undefined && !overlapsSolid(R.rx, R.ry, p.half - 1, this.map)) { p.x = R.rx + (R.px || 0); p.y = R.ry + (R.py || 0); if (overlapsSolid(p.x, p.y, p.half - 1, this.map)) { p.x = R.rx; p.y = R.ry; } }
+      if (R.rx !== undefined && !overlapsSolid(R.rx, R.ry, p.half - 1, this.map)) { // 참가자가 보낸 위치로 — 패킷 사이는 속도로 이어 부드럽게 (방장 화면에서 뚝뚝 끊기지 않게) [사용자 요청]
+        let tx = R.rx + (R.px || 0), ty = R.ry + (R.py || 0); if (overlapsSolid(tx, ty, p.half - 1, this.map)) { tx = R.rx; ty = R.ry; }
+        const sm = R.sm, age = sm && sm.snapT ? Math.min(0.08, (performance.now() - sm.snapT) / 1000) : 0; // 마지막 패킷 뒤 지난 시간만큼 앞으로 (최대 0.08초)
+        let gx = tx + (sm && sm.vx || 0) * age, gy = ty + (sm && sm.vy || 0) * age; if (overlapsSolid(gx, gy, p.half - 1, this.map)) { gx = tx; gy = ty; }
+        const far = Math.hypot(gx - p.x, gy - p.y); if (far > 48) { p.x = gx; p.y = gy; } else { const k = Math.min(1, dt * 22), nx = p.x + (gx - p.x) * k, ny = p.y + (gy - p.y) * k; if (!overlapsSolid(nx, ny, p.half - 1, this.map)) { p.x = nx; p.y = ny; } else { p.x = tx; p.y = ty; } } }
       if (R.dash) p.dashInvuln = Math.max(p.dashInvuln, 0.06);
       this.withPlayer(p, () => {
         const oi = this.input; this.input = R.vin; this.coop.aim = R.aim; const bx = p.x, by = p.y;
@@ -307,7 +311,7 @@ Object.assign(Game.prototype, {
         if (R.vin.wasPressed('KeyF') || R.vin.wasPressed('Mouse2')) this.useSkill();
         if (R.vin.wasPressed('KeyR')) this.useTreasure();
         if (R.vin.wasPressed('KeyE') && !R.overlay) { const ov = this.overlay; this.updateInteraction(R.vin); if (this.overlay !== ov) { R.overlay = this.overlay; this.overlay = ov; this.coopSendOverlay(R); } } // 창이 뜨는 상호작용은 그 사람 화면에 띄움
-        if (Math.hypot(p.x - bx, p.y - by) > 12 || p._coopForceWarp) { R.warp++; R.rx = undefined; p._coopForceWarp = false; } // 순간이동은 거리가 짧아도 참가자 화면에 강제 동기화
+        if (Math.hypot(p.x - bx, p.y - by) > 12 || p._coopForceWarp) { R.warp++; R.rx = undefined; R.sm = null; p._coopForceWarp = false; } // 순간이동은 거리가 짧아도 참가자 화면에 강제 동기화
         this.coop.aim = null; this.input = oi;
       });
       R.setX = p.x; R.setY = p.y;
@@ -444,8 +448,9 @@ Object.assign(Game.prototype, {
       const p = mine ? this.player : o.p; if (!mine) seen.add(s.id);
       if (!mine) { coopVel(p, s.x, s.y, nowS); if (Math.hypot(p.x - s.x, p.y - s.y) > 80) { p.x = s.x; p.y = s.y; p.vx = p.vy = 0; } p.aimVis = s.a; p.faceVis = s.f; p.moving = !!s.mv; p.hurtInvuln = s.inv ? 0.1 : 0; }
       const base = this.data.heroes.get(s.h); if (base) p.hero = s.lk ? heroWithLook(base, s.lk) : base; if ('sk' in s) p.skinShown = skinSpriteOk(s.sk);
-      else if (s.wp !== C.warp) { p.x = s.x; p.y = s.y; C.warp = s.wp; } // 방장이 옮겼을 때만 내 위치를 맞춤
-      else if (s.px || s.py) moveAndCollide(p, s.px || 0, s.py || 0, this.map); // 끌려감·밀림
+      if (mine) { // 주의: 위 스킨 줄과 else로 이어지면 안 됨 (예전에 이어져서 방장이 참가자 위치를 계속 버리던 버그) [사용자 요청]
+        if (s.wp !== C.warp) { p.x = s.x; p.y = s.y; C.warp = s.wp; } // 방장이 옮겼을 때만 내 위치를 맞춤
+        else if (s.px || s.py) moveAndCollide(p, s.px || 0, s.py || 0, this.map); } // 끌려감·밀림
       p.reviveT = s.rv * COOP.reviveTime; p.hybridTitle = s.hy; p.aegisT = s.ag ? Math.max(p.aegisT || 0, 0.3) : 0; p.scabbardT = s.sb ? Math.max(p.scabbardT || 0, 1.2) : 0; /* 방패·칼집 그림 */ if (mine) C.fr = s.fr || 1;
       if (mine && s.hp + s.sh < p.hp + p.shield - 0.5) { this.addShake(0.15, 3); if (s.hp < p.hp) { this.hurtFlash = 0.35; SFX.play('hurt'); } else SFX.play('shield'); this.effects.text(p.x, p.y - 16, '-' + Math.round(p.hp + p.shield - s.hp - s.sh), '#ff6b6b', true); } // 내가 맞음
       if (mine && s.st === 'X' && p.state !== 'DEAD') this.showBanner('쓰러졌습니다', '동료가 곁에 3초 서 있으면 일어나고, 아니면 다음 스테이지에서 부활합니다', '#ff8a8a');
