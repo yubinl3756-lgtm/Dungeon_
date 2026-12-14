@@ -75,12 +75,13 @@ const LoginUI = {
       <input class="lg-in" id="lg-upw" type="password" maxlength="64" placeholder="비밀번호" autocomplete="current-password">
       <label class="lg-chk"><input type="checkbox" id="lg-cauto" checked> 자동 로그인</label>
       <div class="lg-err" id="lg-cerr"></div>
-      <div class="lg-row2"><button class="lg-btn lg-main" id="lg-clogin">로그인</button><button class="lg-btn" id="lg-creg">회원가입</button></div></div>`;
+      <div class="lg-row2"><button class="lg-btn lg-main" id="lg-clogin">로그인</button><button class="lg-btn" id="lg-creg">회원가입</button></div><div class="lg-cwarn" id="lg-cwarn"></div></div>`;
   },
   bindCloud() {
     const $ = (q) => this.root.querySelector(q);
     if ($('#lg-ccont')) { $('#lg-ccont').onclick = () => this.cloudContinue(); $('#lg-cout').onclick = async () => { await Cloud.signOut(); this.renderList('이 기기에서 로그아웃했습니다'); }; return; }
     const id = $('#lg-uid'), pw = $('#lg-upw'), err = $('#lg-cerr'), btn = $('#lg-clogin'); let busy = false;
+    Cloud.req('status', {}, 70000).then((r) => { const w = this.root.querySelector('#lg-cwarn'); if (w && r.ok && !r.j.persist) w.textContent = r.j.broken ? '⚠ 서버 계정 저장소를 열 수 없습니다 — 관리자 확인 중' : '⚠ 서버 저장 설정 전이라, 서버가 다시 시작되면 계정이 사라질 수 있어요 (지금은 시험용)'; }).catch(() => {}); // 서버가 계정을 영구 저장하는지
     const go = async () => {
       if (busy) return; if (!id.value.trim() || !pw.value) { err.textContent = '아이디와 비밀번호를 입력해 주세요'; return; }
       busy = true; btn.textContent = '서버 연결 중…'; err.textContent = ''; const slow = setTimeout(() => { err.textContent = '서버를 깨우는 중입니다 (최대 1분)…'; err.style.color = '#c8b8e0'; }, 4000);
