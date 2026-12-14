@@ -10,7 +10,9 @@ Auth.migrateLegacy();
 if (new URLSearchParams(location.search).has('guest')) { game.login(null); game.save.prologueSeen = true; window.__toolMode = true; }
 else {
   Auth.fixAdmin(); const auto = Auth.getAuto(); // '다음부터 바로 시작'을 켠 계정 (관리자 제외)
-  if (auto) { game.login(auto); game.showBanner(`자동 로그인 — ${auto.name}`, '로비에서 Esc → L로 로그아웃하면 자동 로그인이 꺼집니다', '#ffd84a'); }
+  const cs = typeof Cloud !== 'undefined' && Cloud.sess();
+  if (cs && cs.auto) { game.locked = true; LoginUI.show(game); LoginUI.cloudContinue(); } // 온라인 계정 자동 로그인: 서버의 최신 진행도를 받고 시작
+  else if (auto) { game.login(auto); game.showBanner(`자동 로그인 — ${auto.name}`, '로비에서 Esc → L로 로그아웃하면 자동 로그인이 꺼집니다', '#ffd84a'); }
   else { game.locked = true; LoginUI.show(game); }
 }
 Net.wake(); // 멀티·랭킹 서버를 미리 깨움

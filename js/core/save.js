@@ -65,4 +65,5 @@ function writeSave(s) {
   if (!Auth.current) return;
   try { localStorage.setItem(Auth.saveKeyOf(Auth.current), JSON.stringify(s)); } catch (e) { /* 무시 */ }
   Auth.touch();
+  if (Auth.current.cloud && typeof Cloud !== 'undefined') Cloud.markDirty(); // 온라인 계정: 잠시 모았다가 서버에 올림
 }

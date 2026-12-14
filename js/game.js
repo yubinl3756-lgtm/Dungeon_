@@ -1406,7 +1406,8 @@ class Game {
     this._jobRefund = 0;
   }
   logout() {
-    writeSave(this.save); Auth.current = null; this.profile = null; Auth.setAuto(null);
+    writeSave(this.save); if (Auth.current && Auth.current.cloud && typeof Cloud !== 'undefined') Cloud.signOut().finally(() => { if (typeof LoginUI !== 'undefined' && LoginUI.root && LoginUI.root.style.display !== 'none') LoginUI.renderList('온라인 계정에서 로그아웃했습니다'); }); // 온라인 계정: 남은 진행도를 올리고 로그아웃 → 로그인칸
+    Auth.current = null; this.profile = null; Auth.setAuto(null);
     this.overlay = null; this.locked = true; this.enterLobby();
     if (typeof LoginUI !== 'undefined') LoginUI.show(this); // const 전역은 window 속성이 아니므로 typeof로 확인
   }

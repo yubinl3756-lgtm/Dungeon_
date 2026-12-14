@@ -1,3 +1,5 @@
 node_modules/
 dist/
 server/telemetry.json
+server/accounts.enc
+server/accounts.json

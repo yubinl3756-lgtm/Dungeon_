@@ -20,3 +20,5 @@ services:
         value: yubinl3756-lgtm/Dungeon_ # 저장소 이름이 바뀌었음 (예전 이름도 GitHub가 연결해 주지만 새 이름으로)
       - key: GH_BRANCH
         value: scores
+      - key: ACCT_KEY # 온라인 계정 파일 암호화 키 (Render가 처음 한 번 무작위로 만듦 — 바꾸면 저장된 계정을 못 엶, 절대 바꾸지 말 것). 계정은 accounts 브랜치에 암호화돼 저장됨
+        generateValue: true

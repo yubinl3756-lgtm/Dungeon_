@@ -11,6 +11,7 @@ const path = require('path');
 const zlib = require('zlib');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
+const Accounts = require('./accounts'); // 온라인 계정 (아이디·비밀번호 → 기기 간 진행도 동기화)
 // 마지막 안전장치: 예상 못 한 오류가 나도 서버(방·랭킹)가 통째로 꺼지지 않게 기록만 하고 계속
 process.on('uncaughtException', (e) => { console.error('uncaught', e && e.stack || e); });
 process.on('unhandledRejection', (e) => { console.error('unhandled', e && e.stack || e); });
@@ -114,7 +115,7 @@ const markDirty = () => { fileDirty = true; scoresView = null; };
 setInterval(() => { if (fileDirty) { fileDirty = false; try { fs.writeFileSync(SCORE_FILE, JSON.stringify(scores)); } catch (e) { /* 무시 */ } } }, 60000);
 setInterval(() => { ghSave(); }, 5 * 60000);
 let shuttingDown = false;
-process.on('SIGTERM', async () => { if (shuttingDown) return; shuttingDown = true; try { fs.writeFileSync(SCORE_FILE, JSON.stringify(scores)); } catch (e) { /* 무시 */ } try { fs.writeFileSync(TEL_FILE, telSnapshot()); } catch (e) { /* 무시 */ } if (telDirty) { telDirty = false; TEL_GH.dirty = true; } try { await Promise.race([Promise.all([ghSave(), telGhSave()]), new Promise((r) => setTimeout(r, 8000))]); } catch (e) { /* 무시 */ } process.exit(0); });
+process.on('SIGTERM', async () => { if (shuttingDown) return; shuttingDown = true; try { await Promise.race([Accounts.flush(), new Promise((r) => setTimeout(r, 8000))]); } catch (e) { /* 무시 */ } try { fs.writeFileSync(SCORE_FILE, JSON.stringify(scores)); } catch (e) { /* 무시 */ } try { fs.writeFileSync(TEL_FILE, telSnapshot()); } catch (e) { /* 무시 */ } if (telDirty) { telDirty = false; TEL_GH.dirty = true; } try { await Promise.race([Promise.all([ghSave(), telGhSave()]), new Promise((r) => setTimeout(r, 8000))]); } catch (e) { /* 무시 */ } process.exit(0); });
 // 보여 줄 랭킹은 분야별 상위 15개만, 한 번 만든 응답(압축본·ETag)을 바뀔 때까지 재사용 → 같은 내용이면 304(내용 없음)
 const SCORE_VIEW = 15;
 let scoresView = null;
@@ -177,6 +178,7 @@ telGhLoad();
 // ── 정적 파일
 const server = http.createServer((req, res) => {
   let p; try { p = decodeURIComponent((req.url || '/').split('?')[0]); } catch (e) { res.writeHead(400); res.end('bad request'); return; } // 잘못된 주소(%가 깨진 것 등)로 서버가 꺼지지 않게
+  if (p.startsWith('/api/acct/')) { const ip = req.headers['x-forwarded-for'] ? String(req.headers['x-forwarded-for']).split(',')[0].trim() : req.socket.remoteAddress; Accounts.handle(req, res, p, ip).catch(() => { try { res.writeHead(500); res.end(); } catch (e) { /* 무시 */ } }); return; }
   if (p === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ok ' + rooms.size + ' rooms'); return; }
   if (p === '/api/scores') { // 랭킹판
     const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };

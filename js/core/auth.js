@@ -29,7 +29,7 @@ const Auth = {
     if (pin && !/^\d{4}$/.test(pin)) throw new Error('PIN은 숫자 4자리이거나 비워 두세요');
     const all = this.list();
     if (all.some((p) => p.name === name)) throw new Error('이미 있는 닉네임입니다');
-    if (all.filter((p) => !p.admin).length >= 8) throw new Error('계정은 최대 8개까지 만들 수 있습니다');
+    if (all.filter((p) => !p.admin && !p.cloud).length >= 8) throw new Error('계정은 최대 8개까지 만들 수 있습니다');
     const salt = Array.from(crypto.getRandomValues ? crypto.getRandomValues(new Uint8Array(8)) : [Date.now() & 255]).map((b) => b.toString(16)).join('');
     const p = { id: 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), name, salt,
       pinHash: pin ? await this.hashPin(pin, salt) : null, created: Date.now(), last: Date.now() };
