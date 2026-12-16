@@ -229,7 +229,7 @@ telGhLoad();
 const server = http.createServer((req, res) => {
   let p; try { p = decodeURIComponent((req.url || '/').split('?')[0]); } catch (e) { res.writeHead(400); res.end('bad request'); return; } // 잘못된 주소(%가 깨진 것 등)로 서버가 꺼지지 않게
   if (p.startsWith('/api/acct/')) { const ip = req.headers['x-forwarded-for'] ? String(req.headers['x-forwarded-for']).split(',')[0].trim() : req.socket.remoteAddress; Accounts.handle(req, res, p, ip).catch(() => { try { res.writeHead(500); res.end(); } catch (e) { /* 무시 */ } }); return; }
-  if (p === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ok ' + rooms.size + ' rooms'); return; }
+  if (p === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain', 'Access-Control-Allow-Origin': '*' }); /* 내려받은 파일(zip)로 열어도 서버 깨우기 요청이 막히지 않게 */ res.end('ok ' + rooms.size + ' rooms'); return; }
   if (p === '/api/run') { // 한 판 요약: 플레이 데이터 + (확인되면) 랭킹
     const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
     if (req.method === 'OPTIONS') { res.writeHead(204, cors); res.end(); return; }
